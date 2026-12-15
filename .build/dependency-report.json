@@ -1,0 +1,18 @@
+{
+  "runtime": {
+    "node": "v24.15.0",
+    "npm": "11.12.1",
+    "postgresql": "18.3 (Connected: gbs_uimdes & gbs_uimdes_test)",
+    "redis": "3.0.504 (Connected: 127.0.0.1:6379; PostgreSQL durable queue fallback enabled for Redis < 5.0)",
+    "git": "2.54.0.windows.1"
+  },
+  "backendModuleSystem": "CommonJS",
+  "backendDependencies": [
+    "bcryptjs", "bullmq", "cors", "csv-parse", "dotenv", "express",
+    "express-rate-limit", "helmet", "ioredis", "jsonwebtoken", "multer",
+    "nodemailer", "otplib", "pdfkit", "pg", "socket.io", "uuid", "winston", "xlsx", "zod"
+  ],
+  "devDependencies": ["jest", "supertest"],
+  "frontendDependencies": [],
+  "lastUpdated": "2026-12-15T00:19:00Z"
+}

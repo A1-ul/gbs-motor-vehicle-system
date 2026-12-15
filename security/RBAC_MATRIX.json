@@ -1,0 +1,150 @@
+{
+  "version": "1.0.0",
+  "enforcement": "BACKEND_AND_DATABASE_MANDATORY",
+  "roles": {
+    "DEVELOPER": {
+      "scope": "GLOBAL_CROSS_TENANT",
+      "competenceTier": 5,
+      "hiddenFromTenants": true,
+      "mfaRequired": true,
+      "deviceVerificationRequired": true,
+      "permissions": [
+        "developer:control_center",
+        "developer:tenant_onboarding",
+        "developer:tenant_lifecycle",
+        "developer:countdown_monitor",
+        "developer:live_gps_locations",
+        "developer:system_monitoring",
+        "developer:remote_management",
+        "developer:backup_recovery",
+        "developer:enterprise_diagnostics",
+        "developer:audit_global",
+        "migration:execute_any"
+      ]
+    },
+    "TENANT_ADMIN": {
+      "scope": "SINGLE_TENANT",
+      "competenceTier": 4,
+      "permissions": [
+        "users:role_counts_droplist",
+        "users:verify_approve",
+        "users:manage_status",
+        "machines:manage",
+        "diagnostics:read",
+        "maintenance:manage",
+        "reports:read_export",
+        "migration:execute_tenant",
+        "billing:manage_tenant",
+        "audit:read_tenant",
+        "consultation:read"
+      ],
+      "explicitlyDenied": [
+        "developer:*",
+        "developer:live_gps_locations",
+        "tenant:create_other",
+        "tenant:view_other"
+      ]
+    },
+    "MANUFACTURER_TECH": {
+      "scope": "SINGLE_TENANT",
+      "competenceTier": 4,
+      "permissions": [
+        "devices:connect",
+        "devices:oem_protocols",
+        "devices:authorize_active_test",
+        "diagnostics:full_scan",
+        "diagnostics:deep_analysis",
+        "diagnostics:heavy_duty",
+        "diagnostics:verify_repair",
+        "firmware:diagnose",
+        "firmware:validate_update",
+        "anatomy:full_3d",
+        "repair:oem_procedures",
+        "parts:verify_compatibility",
+        "reports:generate_certify",
+        "consultation:host"
+      ],
+      "explicitlyDenied": [
+        "developer:*",
+        "users:role_counts_droplist"
+      ]
+    },
+    "ENGINEER": {
+      "scope": "SINGLE_TENANT",
+      "competenceTier": 3,
+      "permissions": [
+        "devices:connect",
+        "devices:motherboard_signal",
+        "diagnostics:full_scan",
+        "diagnostics:deep_analysis",
+        "diagnostics:heavy_duty",
+        "diagnostics:root_cause_confirm",
+        "diagnostics:verify_repair",
+        "firmware:diagnose",
+        "anatomy:full_3d",
+        "repair:supervised_procedures",
+        "parts:verify_compatibility",
+        "reports:generate_certify",
+        "consultation:host"
+      ],
+      "explicitlyDenied": [
+        "developer:*",
+        "users:role_counts_droplist"
+      ]
+    },
+    "MECHANIC": {
+      "scope": "SINGLE_TENANT",
+      "competenceTier": 2,
+      "permissions": [
+        "devices:connect_cable_guide",
+        "diagnostics:full_scan",
+        "diagnostics:read",
+        "anatomy:workshop_3d",
+        "repair:approved_standard",
+        "repair:submit_for_verification",
+        "parts:lookup",
+        "consultation:join"
+      ],
+      "explicitlyDenied": [
+        "developer:*",
+        "repair:uncertified_high_voltage",
+        "firmware:flash_unauthorized",
+        "diagnostics:close_without_verification"
+      ]
+    },
+    "OPERATOR": {
+      "scope": "SINGLE_TENANT",
+      "competenceTier": 1,
+      "permissions": [
+        "machines:read_assigned",
+        "safety:view_restrictions",
+        "diagnostics:submit_symptom",
+        "consultation:request"
+      ],
+      "explicitlyDenied": [
+        "developer:*",
+        "repair:dismantle",
+        "repair:high_voltage",
+        "repair:hydraulic_pressurized",
+        "diagnostics:clear_dtc"
+      ]
+    },
+    "VEHICLE_OWNER": {
+      "scope": "SINGLE_TENANT",
+      "competenceTier": 0,
+      "permissions": [
+        "machines:read_owned",
+        "safety:view_simple_explanation",
+        "reports:read_owned",
+        "consultation:request"
+      ],
+      "explicitlyDenied": [
+        "developer:*",
+        "repair:dismantle",
+        "repair:high_voltage",
+        "repair:hydraulic_pressurized",
+        "diagnostics:clear_dtc"
+      ]
+    }
+  }
+}

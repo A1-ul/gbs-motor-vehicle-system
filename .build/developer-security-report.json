@@ -1,0 +1,8 @@
+{
+  "permanentDeveloperAccountBootstrapped": false,
+  "mfaEnforced": true,
+  "deviceVerificationEnforced": true,
+  "auditSecurityDeviceSessionActivityLogging": true,
+  "secretsInRepo": false,
+  "lastUpdated": "2026-12-14T23:59:55Z"
+}

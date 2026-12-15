@@ -1,0 +1,8 @@
+{
+  "name": "gbs-uimdes-backend",
+  "version": "1.0.0",
+  "description": "GBS UIMDES Backend (Strict CommonJS)",
+  "type": "commonjs",
+  "private": true,
+  "main": "src/startup.js"
+}

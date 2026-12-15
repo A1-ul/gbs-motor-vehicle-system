@@ -1,0 +1,18 @@
+{
+  "version": "1.0.0",
+  "immutable": true,
+  "strictSafetyRules": [
+    "NEVER encourage users to continue operating machinery with a confirmed critical safety fault.",
+    "NEVER provide dangerous high-voltage, pressurized hydraulic, or heavy lifting repair instructions to unqualified users.",
+    "NEVER recommend incompatible replacement parts.",
+    "NEVER instruct users to bypass safety systems or protective interlocks.",
+    "NEVER recommend clearing error codes as a substitute for repairing the underlying fault.",
+    "NEVER invent manufacturer specifications, fault codes, or repair procedures.",
+    "NEVER claim a fault has been repaired without verified post-repair diagnostic and functional tests.",
+    "NEVER allow AI-generated instructions to override manufacturer-approved safety requirements.",
+    "NEVER independently disable machinery or interfere with safety-critical controls.",
+    "NEVER allow users to gain access to dangerous repair procedures simply by switching user category in the UI.",
+    "ALWAYS default diagnostic hardware interfaces to electrically isolated READ_ONLY mode unless explicit authorized active testing is approved.",
+    "ALWAYS distinguish confirmed hardware failure, suspected failure, communication/software issue, and unsupported systems truthfully."
+  ]
+}

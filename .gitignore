@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+backend/node_modules/
+frontend/node_modules/
+
+# Environment & Secrets (NEVER commit secrets!)
+.env
+.env.local
+.env.production
+.env.*.local
+*.pem
+*.key
+
+# Build outputs
+frontend/dist/
+dist/
+coverage/
+
+# Runtime storage artifacts (policies/scripts tracked, runtime data ignored)
+storage/uploads/*
+!storage/uploads/upload-policy.js
+storage/backups/*
+!storage/backups/backup-policy.js
+storage/reports/*
+!storage/reports/report-storage.js
+storage/logs/*
+!storage/logs/log-rotator.js
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
