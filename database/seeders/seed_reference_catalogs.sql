@@ -1,0 +1,339 @@
+-- =============================================================================
+-- Reference Seeder 1: Enterprise Roles, Permissions, Subscription Plans,
+-- OEM Manufacturers, Version-Controlled Machine Generations, MAAIE Anatomy,
+-- 3D Component Coordinates, Assembly Sequences, Torque Specs & Operating Guides.
+-- STRICT NO-MOCK RULE: Contains ZERO fake tenants, ZERO fake users, ZERO fake faults.
+-- =============================================================================
+
+-- 1. All 7 Enterprise Roles
+INSERT INTO roles (code, display_name, scope, competence_tier, is_hidden, description) VALUES
+  ('DEVELOPER', 'Platform Developer', 'GLOBAL_CROSS_TENANT', 5, TRUE, 'Hidden enterprise super-authority controlling tenant onboarding, subscriptions, global telemetry, live tenant GPS, remote controls and backups.'),
+  ('TENANT_ADMIN', 'Organization Administrator', 'SINGLE_TENANT', 4, FALSE, 'Manages workshop/fleet organization, approves staff signups, verifies exact DB-backed role counts, oversees machines, reports, billing and data migration.'),
+  ('MANUFACTURER_TECH', 'Authorized Manufacturer Technician', 'SINGLE_TENANT', 4, FALSE, 'OEM-certified specialist authorized for licensed OEM protocols, active tests, validated firmware diagnostics and complex repair sign-off.'),
+  ('ENGINEER', 'Professional Engineer', 'SINGLE_TENANT', 3, FALSE, 'Senior diagnostic engineer performing deep ECU/motherboard/hydraulic/wear root-cause isolation, 3D anatomy inspection, report certification and live video consultations.'),
+  ('MECHANIC', 'Certified Mechanic', 'SINGLE_TENANT', 2, FALSE, 'Workshop technician executing visual cable connections, automatic scans, AI step-by-step guided repairs and spare-part verification.'),
+  ('OPERATOR', 'Driver / Equipment Operator', 'SINGLE_TENANT', 1, FALSE, 'Vehicle or heavy-machinery operator viewing safety restrictions, critical stop alerts, pre-operation checks and requesting assistance.'),
+  ('VEHICLE_OWNER', 'Ordinary Vehicle / Device Owner', 'SINGLE_TENANT', 0, FALSE, 'Vehicle or device owner viewing plain-language explanations, safe visual observations, repair history, cost estimates and professional referrals.')
+ON CONFLICT (code) DO NOTHING;
+
+-- 2. Enterprise RBAC Permissions
+INSERT INTO permissions (code, module_name, description) VALUES
+  ('developer:control_center', 'Developer Platform', 'Access hidden Developer Control Center'),
+  ('developer:live_gps_locations', 'Developer Location Services', 'Exclusive Developer access to live tenant GPS map, history and geofencing'),
+  ('users:role_counts_droplist', 'User Management', 'View exact DB-backed registered user counts per role upon drop-list click'),
+  ('users:verify_approve', 'User Management', 'Approve, activate, disable or remove tenant user accounts'),
+  ('machines:manage', 'Machine Registry', 'Create, update and assign version-controlled registered machines'),
+  ('devices:connect_cable_guide', 'Universal Connector', 'Match verified diagnostic cables, inspect port locations and establish read-only connections'),
+  ('devices:oem_protocols', 'Protocol Adapter Hub', 'Execute licensed OEM diagnostic protocol packages'),
+  ('devices:authorize_active_test', 'Hardware Safety Gate', 'Authorize temporary active testing beyond default READ_ONLY mode'),
+  ('diagnostics:full_scan', 'Deep Diagnostics', 'Run automatic full-system scans and engine health assessments'),
+  ('diagnostics:heavy_duty', 'Heavy-Duty Expansion', 'Execute 15-point excavator, hydraulic, wear, load and structural diagnostics'),
+  ('diagnostics:root_cause_confirm', 'Root Cause Engine', 'Confirm physical/electrical root cause and approve smallest-component replacement'),
+  ('diagnostics:verify_repair', 'Repair Verification', 'Run post-repair verification tests and certify resolution or reopen unresolved faults'),
+  ('anatomy:full_3d', 'MAAIE 3D Engine', 'Access full 3D exploded views, internal construction, blueprints and dependency-locked assembly sequences'),
+  ('repair:approved_standard', 'AI Repair Guidance', 'Follow AI step-by-step repair, disassembly and reassembly guidance within competence tier'),
+  ('repair:oem_procedures', 'AI Repair Guidance', 'Execute OEM-restricted high-voltage and pressurized hydraulic procedures'),
+  ('firmware:validate_update', 'Firmware Management', 'Diagnose ECU firmware and validate safety pre-checks prior to manufacturer updates'),
+  ('parts:verify_compatibility', 'Spare Parts Intelligence', 'Verify OEM, approved replacement and aftermarket part compatibility'),
+  ('reports:generate_certify', 'Engineering Reports', 'Generate and export official tamper-evident GBS Engineering Reports'),
+  ('consultation:host', 'Live Video Consultation', 'Host live HD video/voice mesh consultations and invite specialists'),
+  ('consultation:request', 'Live Video Consultation', 'Request live engineering video/voice consultation and share camera snapshots'),
+  ('migration:execute_tenant', 'Enterprise Data Migration', 'Upload, map, preview, approve and rollback tenant bulk data migrations'),
+  ('billing:manage_tenant', 'Subscription & Billing', 'View tenant subscription status, invoices and execute plan payments')
+ON CONFLICT (code) DO NOTHING;
+
+INSERT INTO role_permissions (role_code, permission_code) VALUES
+  ('DEVELOPER', 'developer:control_center'),
+  ('DEVELOPER', 'developer:live_gps_locations'),
+  ('DEVELOPER', 'migration:execute_tenant'),
+  ('TENANT_ADMIN', 'users:role_counts_droplist'),
+  ('TENANT_ADMIN', 'users:verify_approve'),
+  ('TENANT_ADMIN', 'machines:manage'),
+  ('TENANT_ADMIN', 'reports:generate_certify'),
+  ('TENANT_ADMIN', 'migration:execute_tenant'),
+  ('TENANT_ADMIN', 'billing:manage_tenant'),
+  ('TENANT_ADMIN', 'consultation:request'),
+  ('MANUFACTURER_TECH', 'devices:connect_cable_guide'),
+  ('MANUFACTURER_TECH', 'devices:oem_protocols'),
+  ('MANUFACTURER_TECH', 'devices:authorize_active_test'),
+  ('MANUFACTURER_TECH', 'diagnostics:full_scan'),
+  ('MANUFACTURER_TECH', 'diagnostics:heavy_duty'),
+  ('MANUFACTURER_TECH', 'diagnostics:root_cause_confirm'),
+  ('MANUFACTURER_TECH', 'diagnostics:verify_repair'),
+  ('MANUFACTURER_TECH', 'anatomy:full_3d'),
+  ('MANUFACTURER_TECH', 'repair:approved_standard'),
+  ('MANUFACTURER_TECH', 'repair:oem_procedures'),
+  ('MANUFACTURER_TECH', 'firmware:validate_update'),
+  ('MANUFACTURER_TECH', 'parts:verify_compatibility'),
+  ('MANUFACTURER_TECH', 'reports:generate_certify'),
+  ('MANUFACTURER_TECH', 'consultation:host'),
+  ('ENGINEER', 'devices:connect_cable_guide'),
+  ('ENGINEER', 'diagnostics:full_scan'),
+  ('ENGINEER', 'diagnostics:heavy_duty'),
+  ('ENGINEER', 'diagnostics:root_cause_confirm'),
+  ('ENGINEER', 'diagnostics:verify_repair'),
+  ('ENGINEER', 'anatomy:full_3d'),
+  ('ENGINEER', 'repair:approved_standard'),
+  ('ENGINEER', 'parts:verify_compatibility'),
+  ('ENGINEER', 'reports:generate_certify'),
+  ('ENGINEER', 'consultation:host'),
+  ('MECHANIC', 'devices:connect_cable_guide'),
+  ('MECHANIC', 'diagnostics:full_scan'),
+  ('MECHANIC', 'anatomy:full_3d'),
+  ('MECHANIC', 'repair:approved_standard'),
+  ('MECHANIC', 'parts:verify_compatibility'),
+  ('MECHANIC', 'consultation:request'),
+  ('OPERATOR', 'consultation:request'),
+  ('VEHICLE_OWNER', 'consultation:request')
+ON CONFLICT DO NOTHING;
+
+-- 3. Enterprise Subscription Plans
+INSERT INTO subscription_plans (plan_code, plan_name, description, monthly_price_usd, annual_price_usd, trial_days, max_users, max_machines, heavy_duty_enabled, live_video_enabled, features) VALUES
+  ('STARTER_WORKSHOP', 'GBS Workshop Starter', 'Automotive & light commercial diagnostic intelligence with visual cable guide, AI repair guidance and official GBS reports.', 99.00, 990.00, 30, 15, 250, FALSE, TRUE, '["Visual Cable ID","Auto Full-System Scan","AI Step-by-Step Repair","3D Exploded Viewer","Live Video Consultation"]'::jsonb),
+  ('PRO_ENGINEERING', 'GBS Heavy-Duty & Fleet Pro', 'Full automotive, EV/hybrid and heavy-duty machinery diagnostics (CAT, Komatsu, Volvo CE, JCB, Liebherr) with hydraulic, wear & predictive analytics.', 299.00, 2990.00, 30, 75, 2500, TRUE, TRUE, '["All Starter Features","8 Heavy-Duty Engines","15-Point Excavator Checklist","Hydraulic & Wear Analytics","Enterprise Data Migration"]'::jsonb),
+  ('ENTERPRISE_OEM', 'GBS Enterprise OEM Network', 'Unlimited multi-branch engineering workshops, licensed OEM protocol profiles, priority specialist mesh conferencing and enterprise SLA.', 799.00, 7990.00, 30, 500, 25000, TRUE, TRUE, '["All Pro Features","Licensed OEM Protocols","Active Test Authorization Gate","Encrypted Automated Backups","Dedicated Enterprise Support"]'::jsonb)
+ON CONFLICT (plan_code) DO NOTHING;
+
+-- 4. Reference Manufacturers (Vehicles, EVs, Heavy-Duty Machinery, Industrial & Electronics)
+INSERT INTO manufacturers (code, name, sector, country) VALUES
+  ('TOYOTA', 'Toyota Motor Corporation', 'AUTOMOTIVE', 'Japan'),
+  ('AUDI', 'Audi AG', 'AUTOMOTIVE', 'Germany'),
+  ('BMW', 'BMW Group', 'ELECTRIC_VEHICLE', 'Germany'),
+  ('HONDA', 'Honda Motor Co.', 'AUTOMOTIVE', 'Japan'),
+  ('TESLA', 'Tesla, Inc.', 'ELECTRIC_VEHICLE', 'United States'),
+  ('CAT', 'Caterpillar (CAT)', 'HEAVY_DUTY', 'United States'),
+  ('KOMATSU', 'Komatsu Ltd.', 'HEAVY_DUTY', 'Japan'),
+  ('VOLVO_CE', 'Volvo Construction Equipment', 'HEAVY_DUTY', 'Sweden'),
+  ('JCB', 'JCB (J.C. Bamford Excavators)', 'HEAVY_DUTY', 'United Kingdom'),
+  ('HITACHI', 'Hitachi Construction Machinery', 'HEAVY_DUTY', 'Japan'),
+  ('JOHN_DEERE', 'John Deere', 'AGRICULTURAL', 'United States'),
+  ('LIEBHERR', 'Liebherr Group', 'HEAVY_DUTY', 'Switzerland'),
+  ('CASE_CE', 'CASE Construction Equipment', 'HEAVY_DUTY', 'United States'),
+  ('SIEMENS', 'Siemens Industrial Motors & Drives', 'INDUSTRIAL', 'Germany'),
+  ('DELL_OEM', 'Dell Enterprise Computing Systems', 'ELECTRONICS', 'United States')
+ON CONFLICT (code) DO NOTHING;
+
+-- 5. Representative Reference Machine Models (Automotive, Hybrid/EV, Heavy Excavator, Industrial Motor, Electronics)
+INSERT INTO machine_models (manufacturer_id, model_code, model_name, machine_category, heavy_category, powertrain_type)
+SELECT id, 'AUDI-A6-C9', 'Audi A6 (MLB Evo Next Gen)', 'HYBRID_VEHICLE', NULL, 'HYBRID' FROM manufacturers WHERE code = 'AUDI'
+ON CONFLICT (manufacturer_id, model_code) DO NOTHING;
+
+INSERT INTO machine_models (manufacturer_id, model_code, model_name, machine_category, heavy_category, powertrain_type)
+SELECT id, 'TOYOTA-PRIUS-XW60', 'Toyota Prius Hybrid Synergy Drive', 'HYBRID_VEHICLE', NULL, 'HYBRID' FROM manufacturers WHERE code = 'TOYOTA'
+ON CONFLICT (manufacturer_id, model_code) DO NOTHING;
+
+INSERT INTO machine_models (manufacturer_id, model_code, model_name, machine_category, heavy_category, powertrain_type)
+SELECT id, 'CAT-336-GC', 'Caterpillar 336 Hydraulic Excavator', 'HEAVY_EXCAVATOR', 'EXCAVATION', 'HYDRAULIC_DIESEL' FROM manufacturers WHERE code = 'CAT'
+ON CONFLICT (manufacturer_id, model_code) DO NOTHING;
+
+INSERT INTO machine_models (manufacturer_id, model_code, model_name, machine_category, heavy_category, powertrain_type)
+SELECT id, 'KOMATSU-PC210LC', 'Komatsu PC210LC-11 Hydraulic Excavator', 'HEAVY_EXCAVATOR', 'EXCAVATION', 'HYDRAULIC_DIESEL' FROM manufacturers WHERE code = 'KOMATSU'
+ON CONFLICT (manufacturer_id, model_code) DO NOTHING;
+
+INSERT INTO machine_models (manufacturer_id, model_code, model_name, machine_category, heavy_category, powertrain_type)
+SELECT id, 'VOLVO-A40G', 'Volvo A40G Articulated Hauler', 'MINING_HAUL_TRUCK', 'TRANSPORTATION', 'DIESEL' FROM manufacturers WHERE code = 'VOLVO_CE'
+ON CONFLICT (manufacturer_id, model_code) DO NOTHING;
+
+INSERT INTO machine_models (manufacturer_id, model_code, model_name, machine_category, heavy_category, powertrain_type)
+SELECT id, 'SIEMENS-1LE1', 'Siemens SIMOTICS 3-Phase Induction Motor', 'INDUSTRIAL_MACHINE', 'INDUSTRIAL', 'AC_DC_ELECTRONIC' FROM manufacturers WHERE code = 'SIEMENS'
+ON CONFLICT (manufacturer_id, model_code) DO NOTHING;
+
+INSERT INTO machine_models (manufacturer_id, model_code, model_name, machine_category, heavy_category, powertrain_type)
+SELECT id, 'DELL-POWEREDGE-MB', 'Enterprise Workstation / Server Motherboard', 'COMPUTER_LAPTOP', NULL, 'AC_DC_ELECTRONIC' FROM manufacturers WHERE code = 'DELL_OEM'
+ON CONFLICT (manufacturer_id, model_code) DO NOTHING;
+
+-- 6. Version-Controlled Production Generations
+INSERT INTO machine_generations (model_id, generation_code, year_start, year_end, blueprint_revision, construction_summary, specifications)
+SELECT id, 'GEN-2026-MLBEVO', 2025, 2027, 'REV-2026.1',
+  'Next-gen MLB Evo hybrid sedan architecture with 48V MHEV / 400V PHEV thermal management, multi-link suspension and DoIP Ethernet diagnostic gateway.',
+  '{"platform":"MLB Evo Next Gen","systemVoltage":"48V/400V","protocol":"DoIP + CAN FD + OBD-II","powerKw":"204-270"}'::jsonb
+FROM machine_models WHERE model_code = 'AUDI-A6-C9'
+ON CONFLICT (model_id, generation_code) DO NOTHING;
+
+INSERT INTO machine_generations (model_id, generation_code, year_start, year_end, blueprint_revision, construction_summary, specifications)
+SELECT id, 'GEN-2023-XW60', 2023, 2026, 'REV-2025.2',
+  'Fifth-generation Toyota Hybrid Synergy Drive featuring 2.0L Atkinson-cycle engine, inverter/converter assembly, HV battery cooling fan and CAN FD diagnostic bus.',
+  '{"engine":"2.0L M20A-FXS","hvBatteryVoltage":"222V","coolantTempNormalC":"82-95","protocol":"CAN FD + OBD-II"}'::jsonb
+FROM machine_models WHERE model_code = 'TOYOTA-PRIUS-XW60'
+ON CONFLICT (model_id, generation_code) DO NOTHING;
+
+INSERT INTO machine_generations (model_id, generation_code, year_start, year_end, blueprint_revision, construction_summary, specifications)
+SELECT id, 'GEN-CAT336-NEXTGEN', 2022, 2026, 'REV-CAT-336.4',
+  'Caterpillar 336 Next-Gen heavy hydraulic excavator with Cat C7.1/C9.3B diesel engine, electro-hydraulic main pump, 350 bar implement circuit, swing drive and SAE J1939 + CAT CDL gateway.',
+  '{"engine":"Cat C9.3B","ratedHydraulicPressureBar":350,"operatingWeightTonnes":36.5,"protocol":"SAE J1939 + CAT Data Link"}'::jsonb
+FROM machine_models WHERE model_code = 'CAT-336-GC'
+ON CONFLICT (model_id, generation_code) DO NOTHING;
+
+INSERT INTO machine_generations (model_id, generation_code, year_start, year_end, blueprint_revision, construction_summary, specifications)
+SELECT id, 'GEN-1LE1-IE4', 2021, 2026, 'REV-IEC-132',
+  'IE4 3-phase squirrel-cage induction motor with cast-iron finned frame, laminated stator windings, rotor shaft, front/rear ball bearings, oil seals, terminal box and rear cooling fan.',
+  '{"voltage":"400V 3-Phase","frequencyHz":50,"ratedBearingTempMaxC":85,"insulationClass":"F"}'::jsonb
+FROM machine_models WHERE model_code = 'SIEMENS-1LE1'
+ON CONFLICT (model_id, generation_code) DO NOTHING;
+
+-- 7. MAAIE Machine Systems & 3D Components for Toyota Prius Hybrid (Cooling & HV Battery Reference)
+INSERT INTO machine_systems (generation_id, system_code, system_name, system_category, description, sort_order)
+SELECT id, 'SYS-COOLING', 'Engine & Hybrid Cooling System', 'COOLING', 'Closed-loop pressurized coolant circulation serving engine block, thermostat housing, radiator, electric cooling fan and inverter heat exchanger.', 1
+FROM machine_generations WHERE generation_code = 'GEN-2023-XW60'
+ON CONFLICT (generation_id, system_code) DO NOTHING;
+
+INSERT INTO machine_systems (generation_id, system_code, system_name, system_category, description, sort_order)
+SELECT id, 'SYS-HV-BATTERY', 'High-Voltage Hybrid Battery & Cooling Assembly', 'FUEL_BATTERY', '222V lithium-ion traction battery pack with BMS controller, thermal sensors, blower cooling fan and high-voltage service interlock.', 2
+FROM machine_generations WHERE generation_code = 'GEN-2023-XW60'
+ON CONFLICT (generation_id, system_code) DO NOTHING;
+
+INSERT INTO components (generation_id, system_id, component_code, name, oem_part_number, manufacturer_name, part_classification, location_description, assembly_position, function_description, technical_specs, pos_x, pos_y, pos_z, explode_x, explode_y, explode_z, mesh_shape, mesh_color, is_smallest_replaceable_unit, requires_high_voltage_isolation, rated_lifespan_hours)
+SELECT g.id, s.id, 'CMP-WATER-PUMP', 'Electric Engine Water Pump', '161A0-29015', 'Toyota / Aisin OEM', 'OEM',
+  'Front passenger-side of cylinder block beneath intake air duct', 'Front Accessory Belt-Free Housing',
+  'Circulates coolant through engine block, cylinder head and radiator according to ECM PWM duty signal.',
+  '{"operatingVoltageV":12,"nominalFlowLpm":38,"mountingTorqueNm":21}'::jsonb,
+  0.8, 0.2, 0.5, 2.2, 0.4, 1.4, 'CYLINDER', '#0ea5e9', TRUE, FALSE, 6000
+FROM machine_generations g JOIN machine_systems s ON s.generation_id = g.id AND s.system_code = 'SYS-COOLING'
+WHERE g.generation_code = 'GEN-2023-XW60'
+ON CONFLICT (generation_id, component_code) DO NOTHING;
+
+INSERT INTO components (generation_id, system_id, component_code, name, oem_part_number, manufacturer_name, part_classification, location_description, assembly_position, function_description, technical_specs, pos_x, pos_y, pos_z, explode_x, explode_y, explode_z, mesh_shape, mesh_color, is_smallest_replaceable_unit, requires_high_voltage_isolation, rated_lifespan_hours)
+SELECT g.id, s.id, 'CMP-THERMOSTAT', 'Engine Coolant Thermostat Assembly', '90916-03144', 'Toyota OEM', 'OEM',
+  'Coolant inlet housing on lower front left of engine block', 'Water Inlet Housing',
+  'Regulates coolant bypass and radiator flow to maintain engine temperature between 82C and 95C.',
+  '{"openingTempC":82,"fullOpenTempC":95,"housingBoltTorqueNm":10}'::jsonb,
+  -0.6, 0.1, 0.6, -2.0, 0.2, 1.5, 'CYLINDER', '#f59e0b', TRUE, FALSE, 5000
+FROM machine_generations g JOIN machine_systems s ON s.generation_id = g.id AND s.system_code = 'SYS-COOLING'
+WHERE g.generation_code = 'GEN-2023-XW60'
+ON CONFLICT (generation_id, component_code) DO NOTHING;
+
+INSERT INTO components (generation_id, system_id, component_code, name, oem_part_number, manufacturer_name, part_classification, location_description, assembly_position, function_description, technical_specs, pos_x, pos_y, pos_z, explode_x, explode_y, explode_z, mesh_shape, mesh_color, is_smallest_replaceable_unit, requires_high_voltage_isolation, rated_lifespan_hours)
+SELECT g.id, s.id, 'CMP-COOLANT-SENSOR', 'Engine Coolant Temperature (ECT) Sensor', '89422-33030', 'Denso / Toyota OEM', 'OEM',
+  'Threaded into cylinder head coolant outlet flange', 'Cylinder Head Rear-Left Outlet',
+  'Measures coolant temperature via NTC thermistor and sends voltage signal to ECM.',
+  '{"resistanceAt20COhm":"2320-2590","resistanceAt80COhm":"310-326","torqueNm":19.6}'::jsonb,
+  -0.2, 0.8, -0.3, -0.5, 2.2, -0.9, 'CYLINDER', '#10b981', TRUE, FALSE, 8000
+FROM machine_generations g JOIN machine_systems s ON s.generation_id = g.id AND s.system_code = 'SYS-COOLING'
+WHERE g.generation_code = 'GEN-2023-XW60'
+ON CONFLICT (generation_id, component_code) DO NOTHING;
+
+INSERT INTO components (generation_id, system_id, component_code, name, oem_part_number, manufacturer_name, part_classification, location_description, assembly_position, function_description, technical_specs, pos_x, pos_y, pos_z, explode_x, explode_y, explode_z, mesh_shape, mesh_color, is_smallest_replaceable_unit, requires_high_voltage_isolation, rated_lifespan_hours)
+SELECT g.id, s.id, 'CMP-RADIATOR', 'Main Aluminum Crossflow Radiator', '16400-37310', 'Denso OEM', 'OEM',
+  'Front core support behind bumper grille', 'Front Cooling Stack',
+  'Dissipates thermal energy from engine coolant to ambient airflow.',
+  '{"capPressureKpa":108,"coreMaterial":"Aluminum"}'::jsonb,
+  0.0, 0.0, 1.5, 0.0, 0.0, 3.2, 'BOX', '#64748b', TRUE, FALSE, 10000
+FROM machine_generations g JOIN machine_systems s ON s.generation_id = g.id AND s.system_code = 'SYS-COOLING'
+WHERE g.generation_code = 'GEN-2023-XW60'
+ON CONFLICT (generation_id, component_code) DO NOTHING;
+
+INSERT INTO components (generation_id, system_id, component_code, name, oem_part_number, manufacturer_name, part_classification, location_description, assembly_position, function_description, technical_specs, pos_x, pos_y, pos_z, explode_x, explode_y, explode_z, mesh_shape, mesh_color, is_smallest_replaceable_unit, requires_high_voltage_isolation, rated_lifespan_hours)
+SELECT g.id, s.id, 'CMP-HV-BATT-TEMP-SENSOR', 'HV Battery Pack Temperature Sensor #2', '82165-47090', 'Toyota OEM', 'OEM',
+  'Clipped to center module bus inside traction battery enclosure (HV isolation required)', 'Traction Battery Center Bank',
+  'Monitors traction battery module temperature to protect lithium-ion cells from thermal runaway.',
+  '{"normalRangeC":"15-45","criticalCutoffC":60,"hvIsolationRequired":true}'::jsonb,
+  0.0, -0.4, -1.6, 0.0, 1.4, -3.0, 'SPHERE', '#ef4444', TRUE, TRUE, 10000
+FROM machine_generations g JOIN machine_systems s ON s.generation_id = g.id AND s.system_code = 'SYS-HV-BATTERY'
+WHERE g.generation_code = 'GEN-2023-XW60'
+ON CONFLICT (generation_id, component_code) DO NOTHING;
+
+-- 8. MAAIE Systems & 3D Components for Caterpillar 336 Hydraulic Excavator
+INSERT INTO machine_systems (generation_id, system_code, system_name, system_category, description, sort_order)
+SELECT id, 'SYS-CAT-HYDRAULICS', 'Main Electro-Hydraulic Implement System', 'HYDRAULICS', 'Dual axial-piston main hydraulic pump, main control valve bank, boom/stick/bucket cylinders, high-pressure hoses and return filters.', 1
+FROM machine_generations WHERE generation_code = 'GEN-CAT336-NEXTGEN'
+ON CONFLICT (generation_id, system_code) DO NOTHING;
+
+INSERT INTO components (generation_id, system_id, component_code, name, oem_part_number, manufacturer_name, part_classification, location_description, assembly_position, function_description, technical_specs, pos_x, pos_y, pos_z, explode_x, explode_y, explode_z, mesh_shape, mesh_color, is_smallest_replaceable_unit, requires_hydraulic_depressurization, rated_lifespan_hours)
+SELECT g.id, s.id, 'CMP-CAT-MAIN-PUMP', 'CAT Variable Displacement Main Hydraulic Pump', '525-5492', 'Caterpillar OEM', 'OEM',
+  'Right rear pump compartment directly coupled to C9.3B engine flywheel housing', 'Rear Pump Bay',
+  'Supplies high-pressure hydraulic oil up to 350 bar to boom, stick, bucket, swing and travel circuits.',
+  '{"ratedPressureBar":350,"maxFlowLpm":280,"mountingBoltTorqueNm":105}'::jsonb,
+  0.9, 0.3, -0.8, 2.5, 0.9, -2.0, 'CYLINDER', '#eab308', TRUE, TRUE, 12000
+FROM machine_generations g JOIN machine_systems s ON s.generation_id = g.id AND s.system_code = 'SYS-CAT-HYDRAULICS'
+WHERE g.generation_code = 'GEN-CAT336-NEXTGEN'
+ON CONFLICT (generation_id, component_code) DO NOTHING;
+
+INSERT INTO components (generation_id, system_id, component_code, name, oem_part_number, manufacturer_name, part_classification, location_description, assembly_position, function_description, technical_specs, pos_x, pos_y, pos_z, explode_x, explode_y, explode_z, mesh_shape, mesh_color, is_smallest_replaceable_unit, requires_hydraulic_depressurization, rated_lifespan_hours)
+SELECT g.id, s.id, 'CMP-CAT-PRESS-SENSOR', 'Main Hydraulic Delivery Pressure Sensor', '344-7391', 'Caterpillar OEM', 'OEM',
+  'Threaded into pump outlet manifold port P1', 'Main Pump Outlet Manifold',
+  'Reports live hydraulic delivery pressure (bar) over J1939 to Machine ECM.',
+  '{"supplyVoltageV":5,"rangeBar":"0-420","torqueNm":45}'::jsonb,
+  0.9, 0.8, -0.5, 2.2, 2.1, -1.2, 'SPHERE', '#22c55e', TRUE, TRUE, 8000
+FROM machine_generations g JOIN machine_systems s ON s.generation_id = g.id AND s.system_code = 'SYS-CAT-HYDRAULICS'
+WHERE g.generation_code = 'GEN-CAT336-NEXTGEN'
+ON CONFLICT (generation_id, component_code) DO NOTHING;
+
+INSERT INTO components (generation_id, system_id, component_code, name, oem_part_number, manufacturer_name, part_classification, location_description, assembly_position, function_description, technical_specs, pos_x, pos_y, pos_z, explode_x, explode_y, explode_z, mesh_shape, mesh_color, is_smallest_replaceable_unit, requires_hydraulic_depressurization, rated_lifespan_hours)
+SELECT g.id, s.id, 'CMP-CAT-BOOM-CYL', 'Main Boom Hydraulic Cylinder Seal Kit & Cylinder', '511-4520', 'Caterpillar OEM', 'OEM',
+  'Mounted between upper revolving frame and primary boom pivot', 'Front Boom Assembly',
+  'Converts hydraulic pressure into linear lifting force for boom elevation.',
+  '{"workingPressureBar":350,"rodDiameterMm":105}'::jsonb,
+  0.0, 1.1, 1.4, 0.0, 2.6, 3.0, 'CYLINDER', '#f97316', TRUE, TRUE, 9000
+FROM machine_generations g JOIN machine_systems s ON s.generation_id = g.id AND s.system_code = 'SYS-CAT-HYDRAULICS'
+WHERE g.generation_code = 'GEN-CAT336-NEXTGEN'
+ON CONFLICT (generation_id, component_code) DO NOTHING;
+
+-- 9. Dependency-Locked Assembly Sequence & Fastener Torque Specs (Prius Cooling Example)
+INSERT INTO assembly_sequences (generation_id, system_id, sequence_mode, step_number, component_id, depends_on_step_number, action_title, simple_instruction, technical_instruction, required_tools, connectors_to_handle, inspection_check, verification_test, safety_lock_reason, min_competence_tier)
+SELECT g.id, s.id, 'DISASSEMBLY', 1, c.id, NULL,
+  'Depressurize & Drain Cooling System Safely',
+  'Switch off engine and verify coolant temperature is below 35C before slowly opening reservoir cap and draining coolant.',
+  'Confirm engine off, verify ECT < 35C via scan tool, disconnect 12V negative terminal, drain radiator drain cock into sealed catch pan.',
+  '["Infrared thermometer","10mm socket","Coolant drain pan","Safety goggles & gloves"]'::jsonb,
+  '["12V Negative Battery Terminal"]'::jsonb,
+  'Verify zero residual radiator pressure and check coolant for oil contamination.',
+  'Confirm system completely drained before disconnecting lower hoses.',
+  'BURN HAZARD: Opening pressurized coolant system above 40C causes severe scalding.',
+  2
+FROM machine_generations g
+JOIN machine_systems s ON s.generation_id = g.id AND s.system_code = 'SYS-COOLING'
+JOIN components c ON c.generation_id = g.id AND c.component_code = 'CMP-RADIATOR'
+WHERE g.generation_code = 'GEN-2023-XW60'
+ON CONFLICT (generation_id, system_id, sequence_mode, step_number) DO NOTHING;
+
+INSERT INTO assembly_sequences (generation_id, system_id, sequence_mode, step_number, component_id, depends_on_step_number, action_title, simple_instruction, technical_instruction, required_tools, connectors_to_handle, inspection_check, verification_test, safety_lock_reason, min_competence_tier)
+SELECT g.id, s.id, 'DISASSEMBLY', 2, c.id, 1,
+  'Disconnect & Remove Electric Water Pump',
+  'Unplug the water pump electrical connector, release the 3 mounting bolts in cross order, and remove the pump cleanly without dismantling the engine.',
+  'Disconnect 4-pin PWM connector A24, inspect pins for corrosion, remove 3x M8 flange bolts (21 Nm on reinstall), inspect mating O-ring groove.',
+  '["12mm socket & ratchet","Torque wrench (10-40 Nm)","Pick tool for connector lock"]'::jsonb,
+  '["Connector A24 (4-Pin Electric Water Pump PWM)"]'::jsonb,
+  'Inspect impeller for seizure, shaft play, or internal coolant intrusion.',
+  'Measure coil resistance and verify replacement pump gasket seating.',
+  'Step 1 (coolant depressurization & drain) MUST be completed first.',
+  2
+FROM machine_generations g
+JOIN machine_systems s ON s.generation_id = g.id AND s.system_code = 'SYS-COOLING'
+JOIN components c ON c.generation_id = g.id AND c.component_code = 'CMP-WATER-PUMP'
+WHERE g.generation_code = 'GEN-2023-XW60'
+ON CONFLICT (generation_id, system_id, sequence_mode, step_number) DO NOTHING;
+
+-- 10. Reference Compatible Spare Parts Catalog
+INSERT INTO spare_parts_catalog (part_number, part_name, manufacturer_name, classification, specifications, estimated_unit_cost_usd, pricing_verified) VALUES
+  ('161A0-29015', 'Toyota/Aisin Electric Water Pump OEM', 'Aisin / Toyota OEM', 'OEM', '{"voltage":"12V","flowLpm":38,"includesGasket":true}'::jsonb, 245.00, TRUE),
+  ('WPT-190A', 'Aisin Approved Replacement Electric Water Pump', 'Aisin Aftermarket Approved', 'APPROVED_REPLACEMENT', '{"voltage":"12V","flowLpm":38,"includesGasket":true}'::jsonb, 178.50, TRUE),
+  ('90916-03144', 'Toyota OEM Coolant Thermostat 82C', 'Toyota OEM', 'OEM', '{"openingTempC":82}'::jsonb, 38.00, TRUE),
+  ('89422-33030', 'Denso OEM Coolant Temperature Sensor', 'Denso OEM', 'OEM', '{"type":"NTC Thermistor"}'::jsonb, 32.50, TRUE),
+  ('344-7391', 'CAT OEM Hydraulic Delivery Pressure Sensor', 'Caterpillar OEM', 'OEM', '{"rangeBar":"0-420","connector":"3-pin Deutsch DT"}'::jsonb, 195.00, TRUE),
+  ('525-5492', 'CAT OEM Variable Displacement Main Hydraulic Pump', 'Caterpillar OEM', 'OEM', '{"ratedPressureBar":350}'::jsonb, 6850.00, TRUE)
+ON CONFLICT (part_number) DO NOTHING;
+
+-- 11. Role Operating Guides & AI Voice Assistant Scripts (All 7 Roles)
+INSERT INTO role_operating_guides (role_code, section_order, title, voice_script, visual_steps, presentation_duration_sec) VALUES
+  ('TENANT_ADMIN', 1, 'Organization Governance & Role Registration Verification',
+    'Welcome Organization Administrator. Your dashboard gives full visibility over your workshop fleet, staff approvals, subscriptions, reports, and data migration. To inspect exact registered user counts per role, click the Registered Users Drop-List button—counts are queried live from PostgreSQL and cross-check one-to-one with your user management list.',
+    '["Open Admin Dashboard","Click Role Registration Count Drop-List","Verify Pending User Approvals","Review Active Machines & Billing","Launch 12-Stage Data Migration"]'::jsonb, 60),
+  ('ENGINEER', 1, 'Deep Diagnostics, 3D Anatomy & Root-Cause Confirmation',
+    'Welcome Professional Engineer. Begin by verifying your visual diagnostic cable match, then launch an Automatic Full-System Scan. Inspect motherboard signals, hydraulic pressures, and component-level evidence inside the interactive 3D Exploded Viewer. Confirm physical root causes before approving replacement, host live HD video consultations, and certify official GBS Engineering Reports.',
+    '["Verify Cable & Protocol","Run Automatic Full-System Scan","Inspect 3D Exploded Anatomy","Confirm Root Cause Evidence","Verify Post-Repair Tests & Certify Report"]'::jsonb, 75),
+  ('MECHANIC', 1, 'Visual Cable Connection & AI Step-by-Step Guided Repair',
+    'Welcome Certified Mechanic. Never guess which diagnostic cable to plug in—use the Visual Diagnostic Cable Guide to confirm both connector ends and vehicle port location. Follow the AI Step-by-Step Repair Guidance Engine to choose the simplest safe procedure without unnecessary dismantling, confirm each step with torque specs, and submit completed work for diagnostic verification.',
+    '["Match Verified Cable & Port","Run Full Scan","Follow Step-by-Step Repair Guide","Confirm Torque & Reassembly","Submit for Diagnostic Verification"]'::jsonb, 65),
+  ('MANUFACTURER_TECH', 1, 'Licensed OEM Protocols, Firmware Gating & Active Tests',
+    'Welcome Authorized Manufacturer Technician. You hold OEM technical clearance for licensed manufacturer protocol packages, safety-interlocked active component testing beyond read-only default mode, validated ECU firmware diagnostics, and complex heavy-duty or high-voltage sign-offs.',
+    '["Select Licensed OEM Protocol","Authorize Active Test with Isolation Check","Validate Firmware Safety Pre-Checks","Certify Complex Repairs"]'::jsonb, 60),
+  ('OPERATOR', 1, 'Safety Restrictions, Pre-Operation Checks & Hazard Alerts',
+    'Welcome Machine Operator. Your dashboard prioritizes immediate operational safety. Watch for CRITICAL stop-operation warnings, observe operating restrictions on heavy equipment or vehicles, complete pre-operation checks, report abnormal noises or leaks with photos, and request live engineering assistance whenever needed. Dangerous dismantling procedures remain locked for your safety.',
+    '["Check Live Machine Safety Status","Review Active Operating Restrictions","Submit Symptom or Photo Report","Request Live Engineering Assistance"]'::jsonb, 55),
+  ('VEHICLE_OWNER', 1, 'Plain-Language Health Summary & Safe Professional Referral',
+    'Welcome Vehicle and Device Owner. GBS UIMDES translates complex engineering diagnostics into simple, clear language. Review your machine health status, safe visual checks, verified repair history, and transparent cost estimates, or connect directly with a qualified technician via live video consultation.',
+    '["View Plain-Language Fault Summary","Review Safe Observations","Inspect Verified Repair History","Request Qualified Technician or Live Video Help"]'::jsonb, 50),
+  ('DEVELOPER', 1, 'Hidden Developer Control Center Operations',
+    'Welcome GBS Platform Developer. You are operating inside the hidden, MFA and device-verified Developer Control Center. From here you exclusively govern tenant onboarding, automated provisioning, real-time server countdowns, Developer-only live tenant GPS mapping, real infrastructure telemetry, remote controls, and verified encrypted backups.',
+    '["Authenticate via MFA & Trusted Device","Approve & Provision Tenants","Monitor Real-Time Countdowns","Inspect Developer-Only Live GPS Map","Verify Encrypted Backups & Telemetry"]'::jsonb, 60)
+ON CONFLICT (role_code, section_order) DO NOTHING;

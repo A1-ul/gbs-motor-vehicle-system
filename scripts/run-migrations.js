@@ -1,0 +1,206 @@
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { getPool, closePool } = require('../backend/src/config/database');
+
+const MIGRATIONS_DIR = path.resolve(__dirname, '../database/migrations');
+const ROLLBACKS_DIR = path.resolve(__dirname, '../database/rollbacks');
+const SEEDERS_DIR = path.resolve(__dirname, '../database/seeders');
+
+function sha256(content) {
+  return crypto.createHash('sha256').update(content, 'utf8').digest('hex');
+}
+
+async function ensureMigrationsTable(client) {
+  await client.query(`
+    CREATE TABLE IF NOT EXISTS public.schema_migrations (
+      id SERIAL PRIMARY KEY,
+      version VARCHAR(16) NOT NULL UNIQUE,
+      filename VARCHAR(255) NOT NULL UNIQUE,
+      checksum VARCHAR(64) NOT NULL,
+      applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+}
+
+function listMigrationFiles() {
+  return fs
+    .readdirSync(MIGRATIONS_DIR)
+    .filter((f) => /^\d{3}_.*\.sql$/.test(f))
+    .sort();
+}
+
+async function migrateUp(options = {}) {
+  const pool = getPool();
+  const client = await pool.connect();
+  const applied = [];
+
+  try {
+    await ensureMigrationsTable(client);
+    const existingRes = await client.query('SELECT version, filename, checksum FROM public.schema_migrations ORDER BY version ASC');
+    const existingMap = new Map(existingRes.rows.map((r) => [r.version, r]));
+    const files = listMigrationFiles();
+
+    for (const filename of files) {
+      const version = filename.slice(0, 3);
+      const fullPath = path.join(MIGRATIONS_DIR, filename);
+      const sql = fs.readFileSync(fullPath, 'utf8');
+      const checksum = sha256(sql);
+
+      if (existingMap.has(version)) {
+        const prev = existingMap.get(version);
+        if (prev.checksum !== checksum) {
+          throw new Error(`Migration checksum mismatch for ${filename}! Existing=${prev.checksum}, Disk=${checksum}`);
+        }
+        continue;
+      }
+
+      await client.query('BEGIN');
+      try {
+        await client.query(sql);
+        await client.query(
+          'INSERT INTO public.schema_migrations (version, filename, checksum) VALUES ($1, $2, $3)',
+          [version, filename, checksum]
+        );
+        await client.query('COMMIT');
+        applied.push(filename);
+        if (!options.silent) {
+          console.log(`[MIGRATE UP  ] Applied ${filename}`);
+        }
+      } catch (err) {
+        await client.query('ROLLBACK');
+        throw new Error(`Failed applying migration ${filename}: ${err.message}`);
+      }
+    }
+
+    return { applied, totalMigrations: files.length };
+  } finally {
+    client.release();
+  }
+}
+
+async function migrateDown(options = {}) {
+  const pool = getPool();
+  const client = await pool.connect();
+  const rolledBack = [];
+  const all = Boolean(options.all);
+
+  try {
+    await ensureMigrationsTable(client);
+    const existingRes = await client.query('SELECT version, filename FROM public.schema_migrations ORDER BY version DESC');
+    const targets = all ? existingRes.rows : existingRes.rows.slice(0, 1);
+
+    for (const row of targets) {
+      const downFile = `${row.version}_down.sql`;
+      const downPath = path.join(ROLLBACKS_DIR, downFile);
+      if (!fs.existsSync(downPath)) {
+        throw new Error(`Missing rollback script: ${downFile}`);
+      }
+      const sql = fs.readFileSync(downPath, 'utf8');
+      await client.query('BEGIN');
+      try {
+        await client.query(sql);
+        await client.query('DELETE FROM public.schema_migrations WHERE version = $1', [row.version]);
+        await client.query('COMMIT');
+        rolledBack.push(downFile);
+        if (!options.silent) {
+          console.log(`[MIGRATE DOWN] Rolled back ${row.filename} via ${downFile}`);
+        }
+      } catch (err) {
+        await client.query('ROLLBACK');
+        throw new Error(`Failed rolling back ${downFile}: ${err.message}`);
+      }
+    }
+
+    return { rolledBack };
+  } finally {
+    client.release();
+  }
+}
+
+async function seedReferenceCatalogs(options = {}) {
+  const pool = getPool();
+  const client = await pool.connect();
+  const seederFiles = ['seed_reference_catalogs.sql', 'seed_cable_protocols.sql'];
+  const executed = [];
+
+  try {
+    for (const file of seederFiles) {
+      const fullPath = path.join(SEEDERS_DIR, file);
+      if (!fs.existsSync(fullPath)) {
+        throw new Error(`Missing reference seeder: ${file}`);
+      }
+      const sql = fs.readFileSync(fullPath, 'utf8');
+      await client.query('BEGIN');
+      try {
+        await client.query(sql);
+        await client.query('COMMIT');
+        executed.push(file);
+        if (!options.silent) {
+          console.log(`[SEED REF    ] Executed ${file}`);
+        }
+      } catch (err) {
+        await client.query('ROLLBACK');
+        throw new Error(`Failed executing reference seeder ${file}: ${err.message}`);
+      }
+    }
+    return { executed };
+  } finally {
+    client.release();
+  }
+}
+
+async function migrationStatus() {
+  const pool = getPool();
+  const client = await pool.connect();
+  try {
+    await ensureMigrationsTable(client);
+    const res = await client.query('SELECT version, filename, applied_at FROM public.schema_migrations ORDER BY version ASC');
+    const diskFiles = listMigrationFiles();
+    const appliedSet = new Set(res.rows.map((r) => r.filename));
+    return {
+      applied: res.rows,
+      pending: diskFiles.filter((f) => !appliedSet.has(f))
+    };
+  } finally {
+    client.release();
+  }
+}
+
+if (require.main === module) {
+  const cmd = process.argv[2] || 'status';
+  (async () => {
+    try {
+      if (cmd === 'up') {
+        const res = await migrateUp();
+        console.log(`Migrations complete: ${res.applied.length} newly applied (${res.totalMigrations} total).`);
+      } else if (cmd === 'down') {
+        const res = await migrateDown({ all: false });
+        console.log(`Rollback complete: ${res.rolledBack.join(', ') || 'nothing to roll back'}`);
+      } else if (cmd === 'down-all') {
+        const res = await migrateDown({ all: true });
+        console.log(`Full rollback complete: ${res.rolledBack.length} migrations rolled back.`);
+      } else if (cmd === 'seed-ref') {
+        const res = await seedReferenceCatalogs();
+        console.log(`Reference catalogs seeded: ${res.executed.join(', ')}`);
+      } else {
+        const st = await migrationStatus();
+        console.log(JSON.stringify(st, null, 2));
+      }
+      await closePool();
+    } catch (err) {
+      console.error('Migration runner error:', err.message);
+      await closePool();
+      process.exit(1);
+    }
+  })();
+}
+
+module.exports = {
+  migrateUp,
+  migrateDown,
+  seedReferenceCatalogs,
+  migrationStatus
+};

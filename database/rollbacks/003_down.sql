@@ -1,0 +1,12 @@
+DROP TABLE IF EXISTS fastener_torque_specs;
+DROP TABLE IF EXISTS assembly_sequences;
+DROP TABLE IF EXISTS digital_twins;
+DROP TABLE IF EXISTS component_failure_history;
+DROP TABLE IF EXISTS component_connections;
+DROP TABLE IF EXISTS components;
+DROP TABLE IF EXISTS manufacturing_blueprints;
+DROP TABLE IF EXISTS machine_systems;
+DROP TABLE IF EXISTS registered_machines;
+DROP TABLE IF EXISTS machine_generations;
+DROP TABLE IF EXISTS machine_models;
+DROP TABLE IF EXISTS manufacturers;

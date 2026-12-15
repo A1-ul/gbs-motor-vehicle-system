@@ -1,11 +1,11 @@
 {
   "totalRequirements": 54,
-  "satisfiedCount": 2,
-  "pendingCount": 52,
+  "satisfiedCount": 3,
+  "pendingCount": 51,
   "requirements": {
     "REQ-001": { "phase": 1, "title": "Server Startup Verification Log & Health API", "status": "COMPLETE" },
     "REQ-002": { "phase": 1, "title": "Persistent .build/ Build Memory", "status": "COMPLETE" },
-    "REQ-003": { "phase": 2, "title": "CommonJS & PostgreSQL Versioned Migrations/Rollbacks", "status": "PENDING" },
+    "REQ-003": { "phase": 2, "title": "CommonJS & PostgreSQL Versioned Migrations/Rollbacks", "status": "COMPLETE" },
     "REQ-004": { "phase": 3, "title": "Compulsory Role-Specific Auth & Verification", "status": "PENDING" },
     "REQ-005": { "phase": 3, "title": "Admin Drop-List Role Registration Count & Cross-Check", "status": "PENDING" },
     "REQ-006": { "phase": 3, "title": "RBAC & 6-Layer Multi-Tenant Isolation", "status": "PENDING" },

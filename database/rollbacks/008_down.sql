@@ -1,0 +1,9 @@
+DROP TABLE IF EXISTS activity_logs;
+DROP TABLE IF EXISTS security_events;
+DROP TABLE IF EXISTS audit_logs;
+DROP TABLE IF EXISTS notification_deliveries;
+DROP TABLE IF EXISTS notifications;
+DROP TABLE IF EXISTS durable_job_queue;
+DROP TABLE IF EXISTS migration_row_logs;
+DROP TABLE IF EXISTS migration_jobs;
+DROP TABLE IF EXISTS migration_templates;

@@ -1,0 +1,16 @@
+DROP TABLE IF EXISTS component_lifespan_estimates;
+DROP TABLE IF EXISTS predictive_assessments;
+DROP TABLE IF EXISTS structural_inspections;
+DROP TABLE IF EXISTS load_profiles;
+DROP TABLE IF EXISTS wear_assessments;
+DROP TABLE IF EXISTS hydraulic_diagnostics;
+DROP TABLE IF EXISTS excavator_checklists;
+DROP TABLE IF EXISTS heavy_equipment_profiles;
+DROP TABLE IF EXISTS fault_evidence_items;
+DROP TABLE IF EXISTS root_cause_investigations;
+DROP TABLE IF EXISTS early_warnings;
+DROP TABLE IF EXISTS detected_faults;
+DROP TABLE IF EXISTS sensor_readings;
+DROP TABLE IF EXISTS engine_health_assessments;
+DROP TABLE IF EXISTS scan_subsystem_results;
+DROP TABLE IF EXISTS diagnostic_scans;

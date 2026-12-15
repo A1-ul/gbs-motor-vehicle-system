@@ -24,6 +24,12 @@
       "phase": 1,
       "action": "PHASE_1_COMPLETED_AND_VERIFIED",
       "details": "Live server boot verified all 11 startup checks with exit code 0; 6/6 Jest automated tests passed with zero open handles."
+    },
+    {
+      "timestamp": "2026-12-15T00:38:00Z",
+      "phase": 2,
+      "action": "PHASE_2_COMPLETED_AND_VERIFIED",
+      "details": "Created ERD.md, transactional migration runner, 8 versioned SQL migrations (90 domain tables + schema_migrations), 8 exact rollback scripts, and idempotent reference seeders. Applied cleanly to gbs_uimdes & gbs_uimdes_test; 11/11 Jest tests passed including full rollback & re-apply and CHECK constraint rejection."
     }
   ]
 }

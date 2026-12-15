@@ -1,0 +1,12 @@
+DROP TABLE IF EXISTS recovery_validations;
+DROP TABLE IF EXISTS backup_records;
+DROP TABLE IF EXISTS crash_reports;
+DROP TABLE IF EXISTS system_controls;
+DROP TABLE IF EXISTS system_telemetry;
+DROP TABLE IF EXISTS geofences;
+DROP TABLE IF EXISTS location_history;
+DROP TABLE IF EXISTS tenant_locations;
+DROP TABLE IF EXISTS developer_audit_logs;
+DROP TABLE IF EXISTS developer_sessions;
+DROP TABLE IF EXISTS developer_devices;
+DROP TABLE IF EXISTS developer_accounts;

@@ -1,0 +1,9 @@
+DROP TABLE IF EXISTS active_test_authorizations;
+DROP TABLE IF EXISTS signal_captures;
+DROP TABLE IF EXISTS motherboard_readings;
+DROP TABLE IF EXISTS device_connections;
+DROP TABLE IF EXISTS hardware_devices;
+DROP TABLE IF EXISTS manufacturer_protocol_profiles;
+DROP TABLE IF EXISTS communication_protocols;
+DROP TABLE IF EXISTS vehicle_port_locations;
+DROP TABLE IF EXISTS diagnostic_cables;

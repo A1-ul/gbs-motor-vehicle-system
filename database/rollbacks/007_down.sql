@@ -1,0 +1,11 @@
+DROP TABLE IF EXISTS consultation_artifacts;
+DROP TABLE IF EXISTS consultation_participants;
+DROP TABLE IF EXISTS consultations;
+DROP TABLE IF EXISTS service_history;
+DROP TABLE IF EXISTS maintenance_schedules;
+DROP TABLE IF EXISTS engineering_reports;
+DROP TABLE IF EXISTS firmware_update_logs;
+DROP TABLE IF EXISTS firmware_versions;
+DROP TABLE IF EXISTS replacement_decisions;
+DROP TABLE IF EXISTS part_compatibility_matrix;
+DROP TABLE IF EXISTS spare_parts_catalog;
