@@ -2,6 +2,10 @@
 
 const express = require('express');
 const monitoringRoutes = require('../monitoring/monitoring.routes');
+const authRoutes = require('../authentication/auth.routes');
+const usersRoutes = require('../users/users.routes');
+const notificationRoutes = require('../notifications/notification.routes');
+const auditRoutes = require('../audit/audit.routes');
 const { MODULE_REGISTRY } = require('../config/constants');
 const { config } = require('../config/env');
 
@@ -21,5 +25,9 @@ router.get('/', (_req, res) => {
 });
 
 router.use('/health', monitoringRoutes);
+router.use('/auth', authRoutes);
+router.use('/users', usersRoutes);
+router.use('/notifications', notificationRoutes);
+router.use('/audit', auditRoutes);
 
 module.exports = router;

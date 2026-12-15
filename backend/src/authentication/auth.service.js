@@ -1,0 +1,273 @@
+'use strict';
+
+const repo = require('./auth.repository');
+const { validatePasswordStrength, hashPassword, verifyPassword } = require('../security/password.service');
+const { signAccessToken, generateRefreshToken } = require('../security/token.service');
+const { sha256Hex } = require('../security/crypto.service');
+const { recordAuditLog, recordSecurityEvent } = require('../audit/audit.service');
+const { notifyTenantAdmins } = require('../notifications/notification.service');
+
+const SELF_SIGNUP_ROLES = ['MANUFACTURER_TECH', 'ENGINEER', 'MECHANIC', 'OPERATOR', 'VEHICLE_OWNER'];
+
+function createHttpError(statusCode, code, message, details = null) {
+  const err = new Error(message);
+  err.statusCode = statusCode;
+  err.code = code;
+  if (details) err.details = details;
+  return err;
+}
+
+async function registerUser({ tenantCode, roleCode, fullName, email, phone, password, certificationRef, ipAddress, userAgent }) {
+  if (!SELF_SIGNUP_ROLES.includes(roleCode)) {
+    throw createHttpError(
+      403,
+      'ROLE_SELF_SIGNUP_FORBIDDEN',
+      `Role ${roleCode} cannot be self-registered. Allowed signup roles: ${SELF_SIGNUP_ROLES.join(', ')}.`
+    );
+  }
+
+  const strength = validatePasswordStrength(password);
+  if (!strength.valid) {
+    throw createHttpError(400, 'WEAK_PASSWORD', 'Password does not meet enterprise security requirements.', strength.issues);
+  }
+
+  const tenant = await repo.findTenantByCode(tenantCode);
+  if (!tenant) {
+    throw createHttpError(404, 'TENANT_NOT_FOUND', 'Organization tenant code was not found.');
+  }
+  if (tenant.is_locked || !['ACTIVE_TRIAL', 'TRIAL_EXPIRING', 'ACTIVE_PAID', 'GRACE_PERIOD'].includes(tenant.status)) {
+    throw createHttpError(403, 'TENANT_NOT_ACCEPTING_SIGNUPS', `Organization is not active for registrations (status: ${tenant.status}).`);
+  }
+
+  const existing = await repo.findUserByTenantAndEmail(tenant.id, email);
+  if (existing) {
+    throw createHttpError(409, 'DUPLICATE_EMAIL', 'An account with this email is already registered under this organization.');
+  }
+
+  const passwordHash = await hashPassword(password);
+  const created = await repo.createUser({
+    tenantId: tenant.id,
+    roleCode,
+    fullName,
+    email,
+    phone,
+    passwordHash,
+    certificationRef,
+    approvalStatus: 'PENDING_REVIEW',
+    accountStatus: 'INACTIVE'
+  });
+
+  await recordAuditLog({
+    tenantId: tenant.id,
+    actorType: 'USER',
+    actorId: created.id,
+    actorRole: roleCode,
+    action: 'USER_REGISTERED_PENDING_APPROVAL',
+    entityType: 'users',
+    entityId: created.id,
+    ipAddress,
+    userAgent,
+    afterState: { roleCode, email: created.email, approvalStatus: created.approval_status, accountStatus: created.account_status }
+  });
+
+  await notifyTenantAdmins(tenant.id, {
+    category: 'USER_REGISTRATION',
+    severity: 'INFO',
+    title: `New ${roleCode} Registration Awaiting Approval`,
+    message: `${created.full_name} (${created.email}) signed up for role ${roleCode} and requires administrator verification before login.`,
+    actionUrl: '/dashboard/admin?tab=users',
+    sendEmail: true
+  });
+
+  return {
+    user: created,
+    requiresAdminApproval: true,
+    message: 'Registration received. Your account is pending administrator verification and approval before login is permitted.'
+  };
+}
+
+async function loginUser({ tenantCode, roleCode, email, password, deviceFingerprint, ipAddress, userAgent }) {
+  if (roleCode === 'DEVELOPER') {
+    await recordSecurityEvent({
+      eventType: 'DEVELOPER_LOGIN_ATTEMPT_ON_PUBLIC_ENDPOINT',
+      severity: 'HIGH',
+      actorEmail: email,
+      ipAddress,
+      details: { tenantCode }
+    });
+    throw createHttpError(403, 'INVALID_PORTAL', 'Unauthorized login portal.');
+  }
+
+  const tenant = await repo.findTenantByCode(tenantCode);
+  if (!tenant) {
+    throw createHttpError(401, 'INVALID_CREDENTIALS', 'Invalid organization code, role, email, or password.');
+  }
+
+  const user = await repo.findUserByTenantAndEmail(tenant.id, email);
+  if (!user) {
+    await recordSecurityEvent({
+      tenantId: tenant.id,
+      eventType: 'LOGIN_FAILED_UNKNOWN_EMAIL',
+      severity: 'LOW',
+      actorEmail: email,
+      ipAddress,
+      details: { roleCode }
+    });
+    throw createHttpError(401, 'INVALID_CREDENTIALS', 'Invalid organization code, role, email, or password.');
+  }
+
+  if (user.locked_until && new Date(user.locked_until) > new Date()) {
+    throw createHttpError(423, 'ACCOUNT_TEMPORARILY_LOCKED', 'Account is temporarily locked due to repeated failed login attempts.');
+  }
+
+  const passwordValid = await verifyPassword(password, user.password_hash);
+  if (!passwordValid) {
+    const attemptState = await repo.recordFailedLogin(user.id);
+    await recordSecurityEvent({
+      tenantId: tenant.id,
+      eventType: 'LOGIN_FAILED_BAD_PASSWORD',
+      severity: attemptState.failed_login_attempts >= 5 ? 'HIGH' : 'LOW',
+      actorEmail: email,
+      ipAddress,
+      details: { failedAttempts: attemptState.failed_login_attempts }
+    });
+    throw createHttpError(401, 'INVALID_CREDENTIALS', 'Invalid organization code, role, email, or password.');
+  }
+
+  if (user.role_code !== roleCode) {
+    await recordSecurityEvent({
+      tenantId: tenant.id,
+      eventType: 'LOGIN_ROLE_MISMATCH',
+      severity: 'MEDIUM',
+      actorEmail: email,
+      ipAddress,
+      details: { expectedRole: user.role_code, requestedRole: roleCode }
+    });
+    throw createHttpError(403, 'ROLE_PORTAL_MISMATCH', `This account is registered under role ${user.role_code}, not ${roleCode}. Please sign in through the matching role portal.`);
+  }
+
+  if (user.approval_status !== 'APPROVED') {
+    throw createHttpError(403, 'APPROVAL_REQUIRED', `Your account approval status is ${user.approval_status}. Administrator approval is required before access is granted.`);
+  }
+
+  if (user.account_status !== 'ACTIVE') {
+    throw createHttpError(403, 'ACCOUNT_NOT_ACTIVE', `Your account is currently ${user.account_status}. Contact your organization administrator.`);
+  }
+
+  if (tenant.is_locked || ['SUSPENDED', 'LOCKED', 'CANCELLED', 'ARCHIVED', 'TRIAL_EXPIRED'].includes(tenant.status)) {
+    throw createHttpError(403, 'TENANT_ACCESS_RESTRICTED', `Organization access is restricted (status: ${tenant.status}).`);
+  }
+
+  await repo.recordSuccessfulLogin(user.id, tenant.id);
+  const permissions = await repo.getRolePermissions(user.role_code);
+  const accessToken = signAccessToken({
+    userId: user.id,
+    tenantId: tenant.id,
+    roleCode: user.role_code,
+    competenceTier: Number(user.competence_tier)
+  });
+
+  const refresh = generateRefreshToken();
+  await repo.createSession({
+    userId: user.id,
+    tenantId: tenant.id,
+    refreshTokenHash: refresh.tokenHash,
+    deviceFingerprint,
+    ipAddress,
+    userAgent,
+    expiresAt: refresh.expiresAt
+  });
+
+  await recordAuditLog({
+    tenantId: tenant.id,
+    actorType: 'USER',
+    actorId: user.id,
+    actorRole: user.role_code,
+    action: 'USER_LOGIN_SUCCESS',
+    entityType: 'user_sessions',
+    entityId: user.id,
+    ipAddress,
+    userAgent
+  });
+
+  return {
+    accessToken,
+    refreshToken: refresh.rawToken,
+    user: {
+      id: user.id,
+      tenantId: tenant.id,
+      tenantCode: tenant.tenant_code,
+      tenantName: tenant.name,
+      isDemoSandbox: Boolean(tenant.is_demo_sandbox),
+      roleCode: user.role_code,
+      roleDisplayName: user.role_display_name,
+      competenceTier: Number(user.competence_tier),
+      fullName: user.full_name,
+      email: user.email,
+      permissions
+    }
+  };
+}
+
+async function refreshSession({ refreshToken, deviceFingerprint, ipAddress, userAgent }) {
+  const tokenHash = sha256Hex(refreshToken);
+  const session = await repo.findActiveSessionByHash(tokenHash);
+  if (!session) {
+    throw createHttpError(401, 'INVALID_REFRESH_TOKEN', 'Refresh session is invalid, expired, or revoked.');
+  }
+
+  if (session.approval_status !== 'APPROVED' || session.account_status !== 'ACTIVE' || session.tenant_locked) {
+    await repo.revokeSessionById(session.id);
+    throw createHttpError(403, 'SESSION_REVOKED_STATUS_CHANGED', 'Account or organization status is no longer active.');
+  }
+
+  await repo.revokeSessionById(session.id);
+
+  const nextRefresh = generateRefreshToken();
+  await repo.createSession({
+    userId: session.user_id,
+    tenantId: session.tenant_id,
+    refreshTokenHash: nextRefresh.tokenHash,
+    deviceFingerprint,
+    ipAddress,
+    userAgent,
+    expiresAt: nextRefresh.expiresAt
+  });
+
+  const accessToken = signAccessToken({
+    userId: session.user_id,
+    tenantId: session.tenant_id,
+    roleCode: session.role_code,
+    competenceTier: Number(session.competence_tier)
+  });
+
+  return {
+    accessToken,
+    refreshToken: nextRefresh.rawToken
+  };
+}
+
+async function logoutSession({ refreshToken, user, ipAddress, userAgent }) {
+  const revoked = refreshToken ? await repo.revokeSessionByHash(sha256Hex(refreshToken)) : false;
+  if (user) {
+    await recordAuditLog({
+      tenantId: user.tenantId,
+      actorType: 'USER',
+      actorId: user.id,
+      actorRole: user.roleCode,
+      action: 'USER_LOGOUT',
+      entityType: 'user_sessions',
+      entityId: user.id,
+      ipAddress,
+      userAgent
+    });
+  }
+  return { loggedOut: true, sessionRevoked: revoked };
+}
+
+module.exports = {
+  registerUser,
+  loginUser,
+  refreshSession,
+  logoutSession
+};
