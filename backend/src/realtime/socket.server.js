@@ -89,6 +89,69 @@ function initSocketServer(httpServer) {
 
   consultationNs.on('connection', (socket) => {
     logger.info('Socket connected to /consultation', { socketId: socket.id });
+
+    socket.on('consultation:join-room', async ({ roomCode } = {}, ack) => {
+      try {
+        if (!socket.user || !socket.user.tenantId || !roomCode) {
+          if (typeof ack === 'function') ack({ ok: false, error: 'AUTH_AND_ROOM_REQUIRED' });
+          return;
+        }
+        const roomRes = await query(
+          `SELECT id, room_code, status FROM consultations WHERE room_code = $1 AND tenant_id = $2`,
+          [roomCode, socket.user.tenantId]
+        );
+        if (roomRes.rows.length === 0) {
+          if (typeof ack === 'function') ack({ ok: false, error: 'CONSULTATION_ROOM_NOT_FOUND' });
+          return;
+        }
+        const roomKey = `consultation:${roomCode}`;
+        await socket.join(roomKey);
+        socket.to(roomKey).emit('consultation:peer-joined', {
+          socketId: socket.id,
+          userId: socket.user.sub,
+          roleCode: socket.user.roleCode,
+          roomCode
+        });
+        if (typeof ack === 'function') ack({ ok: true, roomCode, consultationId: roomRes.rows[0].id });
+      } catch (err) {
+        if (typeof ack === 'function') ack({ ok: false, error: err.message });
+      }
+    });
+
+    const relayMeshSignal = (eventName) => {
+      socket.on(eventName, (payload = {}) => {
+        const roomCode = payload.roomCode;
+        const roomKey = roomCode ? `consultation:${roomCode}` : null;
+        if (!roomKey || !socket.rooms.has(roomKey)) return;
+        const outbound = {
+          ...payload,
+          fromSocketId: socket.id,
+          fromUserId: socket.user ? socket.user.sub : null
+        };
+        if (payload.toSocketId) {
+          consultationNs.to(payload.toSocketId).emit(eventName, outbound);
+        } else {
+          socket.to(roomKey).emit(eventName, outbound);
+        }
+      });
+    };
+
+    relayMeshSignal('consultation:webrtc-offer');
+    relayMeshSignal('consultation:webrtc-answer');
+    relayMeshSignal('consultation:ice-candidate');
+    relayMeshSignal('consultation:guidance-note');
+
+    socket.on('consultation:leave-room', ({ roomCode } = {}) => {
+      if (!roomCode) return;
+      const roomKey = `consultation:${roomCode}`;
+      socket.leave(roomKey);
+      socket.to(roomKey).emit('consultation:peer-left', {
+        socketId: socket.id,
+        userId: socket.user ? socket.user.sub : null,
+        roomCode
+      });
+    });
+
     socket.on('disconnect', () => {
       logger.info('Socket disconnected from /consultation', { socketId: socket.id });
     });

@@ -125,16 +125,16 @@ const MODULE_REGISTRY = Object.freeze([
   { id: 'M31', name: 'Heavy Equipment Safety Intelligence', phase: 7, status: 'ACTIVE' },
   { id: 'M32', name: 'AI Step-by-Step Repair & Reassembly Guidance Engine', phase: 8, status: 'ACTIVE' },
   { id: 'M33', name: 'AI Fault Response, User Protection & Guided Resolution Engine', phase: 8, status: 'ACTIVE' },
-  { id: 'M34', name: 'Live Engineering Video & Voice Mesh Consultation Engine', phase: 9, status: 'PENDING_PHASE_9' },
+  { id: 'M34', name: 'Live Engineering Video & Voice Mesh Consultation Engine', phase: 9, status: 'ACTIVE' },
   { id: 'M35', name: 'Hardware Interface & Safe Read-Only Layer', phase: 5, status: 'ACTIVE' },
   { id: 'M36', name: 'Server Startup Verification & Health Telemetry Engine', phase: 1, status: 'ACTIVE' },
   { id: 'M37', name: 'Enterprise Auth, RBAC & Admin Role Registration Counts', phase: 3, status: 'ACTIVE' },
   { id: 'M38', name: 'Hidden Enterprise Developer Control Center', phase: 4, status: 'ACTIVE' },
   { id: 'M39', name: 'Multi-Tenant Provisioning & Real-Time Countdown Engine', phase: 4, status: 'ACTIVE' },
   { id: 'M40', name: 'Developer-Only Live Tenant GPS Location Services', phase: 4, status: 'ACTIVE' },
-  { id: 'M41', name: 'Enterprise Data Migration Service (BullMQ)', phase: 9, status: 'PENDING_PHASE_9' },
+  { id: 'M41', name: 'Enterprise Data Migration Service (BullMQ)', phase: 9, status: 'ACTIVE' },
   { id: 'M42', name: 'Encrypted Backup, Verification & Recovery Engine', phase: 4, status: 'ACTIVE' },
-  { id: 'M43', name: 'Presentational Guides, AI Voice Assistant & Isolated Demo Sandbox', phase: 9, status: 'PENDING_PHASE_9' }
+  { id: 'M43', name: 'Presentational Guides, AI Voice Assistant & Isolated Demo Sandbox', phase: 9, status: 'ACTIVE' }
 ]);
 
 module.exports = {

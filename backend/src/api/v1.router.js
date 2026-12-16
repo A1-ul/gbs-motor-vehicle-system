@@ -18,6 +18,10 @@ const partsRoutes = require('../parts/parts.routes');
 const firmwareRoutes = require('../firmware/firmware.routes');
 const reportsRoutes = require('../reports/reports.routes');
 const maintenanceRoutes = require('../maintenance/maintenance.routes');
+const consultationRoutes = require('../consultation/consultation.routes');
+const migrationRoutes = require('../migration/migration.routes');
+const guidesRoutes = require('../guides/guides.routes');
+const demoRoutes = require('../demo/demo.routes');
 const { MODULE_REGISTRY } = require('../config/constants');
 const { config } = require('../config/env');
 
@@ -52,6 +56,10 @@ router.use('/parts', partsRoutes);
 router.use('/firmware', firmwareRoutes);
 router.use('/reports', reportsRoutes);
 router.use('/maintenance', maintenanceRoutes);
+router.use('/consultations', consultationRoutes);
+router.use('/migrations', migrationRoutes);
+router.use('/guides', guidesRoutes);
+router.use('/demo', demoRoutes);
 // Hidden Developer Control Center (excluded from tenant/public discovery payloads)
 router.use('/dev-control', developerRoutes);
 

@@ -1,8 +1,8 @@
 {
   "system": "GBS_MOTOR_VEHICLE_SYSTEM",
-  "status": "AWAITING_AUTHORIZATION_FOR_PHASE_9",
-  "currentPhase": 8,
-  "currentProcedure": 8,
+  "status": "AWAITING_AUTHORIZATION_FOR_PHASE_10",
+  "currentPhase": 9,
+  "currentProcedure": 9,
   "moduleSystemBackend": "CommonJS",
   "databaseEngine": "PostgreSQL 18.3 (90 domain tables + schema_migrations, 9 migrations)",
   "apiChanges": [
@@ -20,18 +20,23 @@
     "GET/POST /api/v1/parts/* (catalog, verify-compatibility, recommendations)",
     "POST/GET /api/v1/firmware/* (diagnose, apply)",
     "POST/GET /api/v1/reports/* (engineering, :reportId, :reportId/download)",
-    "GET/POST /api/v1/maintenance/* (schedules, service-history)"
+    "GET/POST /api/v1/maintenance/* (schedules, service-history)",
+    "POST/GET /api/v1/consultations/* (request, start, invite, join, leave, artifacts, complete + /consultation WebRTC Socket.IO mesh)",
+    "POST/GET /api/v1/migrations/jobs/* (upload, map, preview, approve, rollback via BullMQ + durable_job_queue)",
+    "GET/POST /api/v1/guides/* (public role walkthroughs excluding DEVELOPER, AI voice assistant)",
+    "POST/GET/DELETE /api/v1/demo/sessions/* (isolated is_demo_sandbox = TRUE demo sandbox)"
   ],
   "errorsDiscovered": [
-    "PostgreSQL 22001 length truncation: diagnostic_scans.overall_status VARCHAR(32) < 'PARTIALLY_SCANNED_TESTS_REMAINING' (33 chars) and manufacturing_blueprints.documentation_completeness VARCHAR(24) < 'AWAITING_OEM_DOCUMENTATION' (26 chars)",
-    "PostgreSQL 42P08 reused boolean parameter $6 inside CASE WHEN $6 THEN NOW() in runAutomaticFullScan"
+    "consultation.service.js queried non-existent sensor_code/reading_value/anomaly_flag -> aligned to sensor_readings columns (sensor_category, measured_value, is_abnormal)",
+    "migration.worker.js and demo.service.js included non-existent telemetry_snapshot column in digital_twins insert",
+    "token.service.js signAccessToken expects { userId } rather than { sub }, and generateRefreshToken() rather than signRefreshToken"
   ],
   "errorsFixed": [
-    "Added transactional migration 009_schema_enum_length_fixes.sql (+ 009_down.sql) widening overall_status to VARCHAR(48) and documentation_completeness to VARCHAR(40)",
-    "Replaced reused parameter CASE expression with explicit $11 completed_at timestamp and added PostgreSQL 22P02 -> 400 mapping in error-handler.middleware.js — verified 39/39 tests passing"
+    "Aligned sensor_readings and digital_twins SQL columns with migrations 003 and 005",
+    "Updated demo.service.js JWT payload to { userId } + generateRefreshToken(), verified 42/42 tests passing across 10 suites"
   ],
   "unresolvedErrors": [],
-  "lastCompletedTask": "Phase 8 AI Fault Response & User Protection, AI Step-by-Step Repair Guidance, Spare Parts Compatibility, ECU Firmware Voltage/Safety Gate, Repair Verification with Auto-Reopen, Official PDFKit Engineering Reports & Maintenance Scheduling (39/39 tests passing, CP-008)",
-  "exactNextTask": "Phase 9 / Procedure 9 — Live Video & Voice Mesh Consultation, BullMQ Async Data Migration Pipeline, AI Voice Assistant & Isolated Demo Sandbox Mode (M34, M41, M43 / REQ-035, REQ-036, REQ-037)",
-  "lastUpdated": "2026-12-16T22:50:00Z"
+  "lastCompletedTask": "Phase 9 Live Video & Voice Mesh Consultation, 12-Stage BullMQ/Durable Enterprise Data Migration, Role Operating Guides & AI Voice Assistant, and Isolated Demo Sandbox Mode (all 43/43 backend modules ACTIVE, 42/42 tests passing, CP-009)",
+  "exactNextTask": "Phase 10 / Procedure 10 — Real-Life Photographic Assets & Complete Production React Frontend (all role-specific dashboards, 3D Exploded Viewer, Developer Control Center UI, Consultation Room UI, Demo Sandbox Switcher)",
+  "lastUpdated": "2026-12-16T23:01:00Z"
 }

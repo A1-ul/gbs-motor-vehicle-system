@@ -10,6 +10,7 @@ const { setStartupVerificationReport } = require('./monitoring/health.controller
 const { logger } = require('./monitoring/logger');
 const { runStartupVerification, formatStartupBanner } = require('../../scripts/startup-verifier');
 const { startCountdownScheduler, stopCountdownScheduler } = require('./queues/countdown.scheduler');
+const { closeMigrationQueue } = require('./queues/migration.worker');
 
 async function startServer(options = {}) {
   const port = options.port !== undefined ? options.port : config.port;
@@ -60,6 +61,7 @@ async function startServer(options = {}) {
   async function shutdown() {
     logger.info('Shutting down GBS UIMDES Server cleanly...');
     stopCountdownScheduler();
+    await closeMigrationQueue();
     await closeSocketServer();
     if (httpServer.listening) {
       await new Promise((resolve) => httpServer.close(() => resolve()));
