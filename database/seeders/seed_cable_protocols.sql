@@ -77,7 +77,18 @@ INSERT INTO diagnostic_cables (cable_code, cable_name, vehicle_end_connector, di
    '["COMPUTER_LAPTOP","SMARTPHONE_TABLET","ELECTRONIC_EQUIPMENT","INDUSTRIAL_MACHINE","MEDICAL_LAB"]'::jsonb,
    3.00,
    '["1. Wear grounded ESD wrist strap and verify board power supply is isolated before attaching clips.","2. Connect ground reference clip to designated PCB GND test point first.","3. Attach Channel 1/2 probes to verified test points per Manufacturing Blueprint.","4. Confirm Signal Analyzer shows READ_ONLY high-impedance mode before powering rail."]'::jsonb,
-   'WARNING: NEVER probe high-voltage EV orange busbars (>60V DC) with standard low-voltage PCB leads. High-voltage CAT III 1000V probes and certified isolation are mandatory.')
+   'WARNING: NEVER probe high-voltage EV orange busbars (>60V DC) with standard low-voltage PCB leads. High-voltage CAT III 1000V probes and certified isolation are mandatory.'),
+  ('GBS-CBL-CAT-14P', 'GBS Caterpillar 14-Pin Heavy-Duty / CDL Diagnostic Cable',
+   '14-Pin Caterpillar Service Port Plug (Heavy Machine Cab Side)',
+   'DB26 Ruggedized Twist-Lock Connector (GBS Protocol Adapter Hub Side)',
+   '/assets/images/cable-j1939-heavy.png',
+   '/assets/images/cable-j1939-heavy.png',
+   '/assets/images/dashboard-heavy-excavator.png',
+   '["MANUFACTURER_PROPRIETARY","SAE_J1939","CAN"]'::jsonb,
+   '["HEAVY_EXCAVATOR","BULLDOZER","WHEEL_LOADER","MOTOR_GRADER","MINING_HAUL_TRUCK","BACKHOE_LOADER"]'::jsonb,
+   5.00,
+   '["1. Park heavy equipment on level ground, lower boom/blade/bucket and raise hydraulic safety lockout lever.","2. Locate the 14-pin CAT service receptacle in the cab diagnostic panel.","3. Align the 14-pin circular keying tab and rotate locking ring until seated.","4. Connect opposite DB26 end to GBS Protocol Adapter Hub in READ_ONLY isolated mode.","5. Turn key switch ON and verify CAT Data Link / J1939 handshake before scanning."]'::jsonb,
+   'WARNING: Dedicated to 14-pin Caterpillar CDL/J1939 heavy-equipment receptacles. Do NOT force onto 9-pin Deutsch or 16-pin OBD-II sockets.')
 ON CONFLICT (cable_code) DO NOTHING;
 
 -- 4. Verified Vehicle & Heavy-Machine Port Locations

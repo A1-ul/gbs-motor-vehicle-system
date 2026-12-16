@@ -92,8 +92,8 @@ const HARDWARE_CATEGORIES = Object.freeze([
 ]);
 
 const MODULE_REGISTRY = Object.freeze([
-  { id: 'M01', name: 'Universal Connection Engine (+ Visual Cable ID)', phase: 5, status: 'PENDING_PHASE_5' },
-  { id: 'M02', name: 'Motherboard Intelligence Engine', phase: 5, status: 'PENDING_PHASE_5' },
+  { id: 'M01', name: 'Universal Connection Engine (+ Visual Cable ID)', phase: 5, status: 'ACTIVE' },
+  { id: 'M02', name: 'Motherboard Intelligence Engine', phase: 5, status: 'ACTIVE' },
   { id: 'M03', name: 'Deep Fault Detection Engine', phase: 7, status: 'PENDING_PHASE_7' },
   { id: 'M04', name: 'Component Identification Engine', phase: 6, status: 'PENDING_PHASE_6' },
   { id: 'M05', name: 'Root Cause Investigation Engine', phase: 7, status: 'PENDING_PHASE_7' },
@@ -118,7 +118,7 @@ const MODULE_REGISTRY = Object.freeze([
   { id: 'M24', name: 'Heavy Equipment Intelligence Engine', phase: 7, status: 'PENDING_PHASE_7' },
   { id: 'M25', name: 'Hydraulic Intelligence Engine', phase: 7, status: 'PENDING_PHASE_7' },
   { id: 'M26', name: 'Mechanical Wear Detection Engine', phase: 7, status: 'PENDING_PHASE_7' },
-  { id: 'M27', name: 'Heavy-Duty Vehicle Communication Engine', phase: 5, status: 'PENDING_PHASE_5' },
+  { id: 'M27', name: 'Heavy-Duty Vehicle Communication Engine', phase: 5, status: 'ACTIVE' },
   { id: 'M28', name: 'Machine Load Analysis Engine', phase: 7, status: 'PENDING_PHASE_7' },
   { id: 'M29', name: 'Structural Inspection Intelligence', phase: 7, status: 'PENDING_PHASE_7' },
   { id: 'M30', name: 'Component Lifespan Prediction Engine', phase: 7, status: 'PENDING_PHASE_7' },
@@ -126,7 +126,7 @@ const MODULE_REGISTRY = Object.freeze([
   { id: 'M32', name: 'AI Step-by-Step Repair & Reassembly Guidance Engine', phase: 8, status: 'PENDING_PHASE_8' },
   { id: 'M33', name: 'AI Fault Response, User Protection & Guided Resolution Engine', phase: 8, status: 'PENDING_PHASE_8' },
   { id: 'M34', name: 'Live Engineering Video & Voice Mesh Consultation Engine', phase: 9, status: 'PENDING_PHASE_9' },
-  { id: 'M35', name: 'Hardware Interface & Safe Read-Only Layer', phase: 5, status: 'PENDING_PHASE_5' },
+  { id: 'M35', name: 'Hardware Interface & Safe Read-Only Layer', phase: 5, status: 'ACTIVE' },
   { id: 'M36', name: 'Server Startup Verification & Health Telemetry Engine', phase: 1, status: 'ACTIVE' },
   { id: 'M37', name: 'Enterprise Auth, RBAC & Admin Role Registration Counts', phase: 3, status: 'ACTIVE' },
   { id: 'M38', name: 'Hidden Enterprise Developer Control Center', phase: 4, status: 'ACTIVE' },
