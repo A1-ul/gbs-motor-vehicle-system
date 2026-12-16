@@ -1,0 +1,928 @@
+'use strict';
+
+const { query, getPool } = require('../config/database');
+const { getRedisClient } = require('../config/redis');
+const { verifyPassword, hashPassword, validatePasswordStrength } = require('../security/password.service');
+const { decryptText, randomHex, sha256Hex } = require('../security/crypto.service');
+const { verifyTotpCode } = require('../security/mfa.service');
+const { signDeveloperToken } = require('../security/token.service');
+const { collectLiveSystemTelemetry } = require('../monitoring/telemetry.service');
+const { getQueueHealthSummary } = require('../queues/queue.manager');
+const { createEncryptedDatabaseBackup } = require('../queues/backup.worker');
+const { verifyAndTestRestoreBackup } = require('../../../scripts/verify-backup');
+const { approveAndProvisionTenant } = require('../tenants/provisioning.service');
+const { computeCountdown, evaluateAllSubscriptionCountdowns } = require('../tenants/countdown.engine');
+const { broadcastDeveloperCountdowns, startCountdownScheduler, stopCountdownScheduler } = require('../queues/countdown.scheduler');
+const { notifyTenantAdmins } = require('../notifications/notification.service');
+const { getSocketServer } = require('../realtime/socket.server');
+const { listLogFiles } = require('../../../storage/logs/log-rotator');
+const { haversineMeters } = require('../config/geo');
+const devRepo = require('./developer.repository');
+
+function httpError(statusCode, code, message, details = null) {
+  const err = new Error(message);
+  err.statusCode = statusCode;
+  err.code = code;
+  if (details) err.details = details;
+  return err;
+}
+
+async function logAllFiveChannels({ developerId, action, targetTenantId = null, ipAddress = null, deviceFingerprint = null, metadata = {} }) {
+  const channels = ['AUDIT', 'SECURITY', 'DEVICE', 'SESSION', 'ACTIVITY'];
+  await Promise.all(
+    channels.map((channel) =>
+      devRepo.recordDeveloperLog({
+        developerId,
+        channel,
+        action,
+        targetTenantId,
+        ipAddress,
+        deviceFingerprint,
+        severity: 'INFO',
+        metadata
+      })
+    )
+  );
+}
+
+async function loginDeveloper({ email, password, totpCode, deviceFingerprint, deviceLabel, trustFirstDevice = false, ipAddress, userAgent }) {
+  const dev = await devRepo.findDeveloperByEmail(email);
+  if (!dev) {
+    await devRepo.recordDeveloperLog({
+      channel: 'SECURITY',
+      action: 'DEVELOPER_LOGIN_UNKNOWN_EMAIL',
+      ipAddress,
+      deviceFingerprint,
+      severity: 'HIGH',
+      metadata: { email }
+    });
+    throw httpError(401, 'INVALID_DEVELOPER_CREDENTIALS', 'Invalid developer credentials.');
+  }
+
+  if (dev.account_status !== 'ACTIVE') {
+    await devRepo.recordDeveloperLog({
+      developerId: dev.id,
+      channel: 'SECURITY',
+      action: 'DEVELOPER_LOGIN_LOCKED_ACCOUNT',
+      ipAddress,
+      deviceFingerprint,
+      severity: 'CRITICAL'
+    });
+    throw httpError(403, 'DEVELOPER_ACCOUNT_LOCKED', 'Developer account is locked.');
+  }
+
+  const passwordValid = await verifyPassword(password, dev.password_hash);
+  if (!passwordValid) {
+    await devRepo.recordDeveloperLog({
+      developerId: dev.id,
+      channel: 'SECURITY',
+      action: 'DEVELOPER_LOGIN_INVALID_PASSWORD',
+      ipAddress,
+      deviceFingerprint,
+      severity: 'HIGH'
+    });
+    throw httpError(401, 'INVALID_DEVELOPER_CREDENTIALS', 'Invalid developer credentials.');
+  }
+
+  const totpSecret = decryptText(dev.totp_secret_encrypted);
+  if (!verifyTotpCode(totpCode, totpSecret)) {
+    await devRepo.recordDeveloperLog({
+      developerId: dev.id,
+      channel: 'SECURITY',
+      action: 'DEVELOPER_LOGIN_INVALID_MFA',
+      ipAddress,
+      deviceFingerprint,
+      severity: 'HIGH'
+    });
+    throw httpError(401, 'INVALID_MFA_CODE', 'Invalid or expired TOTP MFA verification code.');
+  }
+
+  let device = await devRepo.findDevice(dev.id, deviceFingerprint);
+  const verifiedCount = await devRepo.countVerifiedDevices(dev.id);
+
+  if (!device || !device.is_verified) {
+    if (verifiedCount === 0 && trustFirstDevice) {
+      device = await devRepo.upsertDevice({
+        developerId: dev.id,
+        deviceFingerprint,
+        deviceLabel: deviceLabel || 'Primary Developer Workstation',
+        ipAddress,
+        userAgent,
+        isVerified: true
+      });
+      await devRepo.recordDeveloperLog({
+        developerId: dev.id,
+        channel: 'DEVICE',
+        action: 'PRIMARY_DEVELOPER_DEVICE_VERIFIED',
+        ipAddress,
+        deviceFingerprint,
+        severity: 'INFO',
+        metadata: { deviceId: device.id, deviceLabel: device.device_label }
+      });
+    } else {
+      const pendingDevice = await devRepo.upsertDevice({
+        developerId: dev.id,
+        deviceFingerprint,
+        deviceLabel: deviceLabel || 'Unverified Developer Device',
+        ipAddress,
+        userAgent,
+        isVerified: false
+      });
+      await devRepo.recordDeveloperLog({
+        developerId: dev.id,
+        channel: 'DEVICE',
+        action: 'DEVELOPER_UNVERIFIED_DEVICE_ATTEMPT',
+        ipAddress,
+        deviceFingerprint,
+        severity: 'HIGH',
+        metadata: { deviceId: pendingDevice.id }
+      });
+      throw httpError(
+        403,
+        'DEVICE_VERIFICATION_REQUIRED',
+        'This workstation/device is not yet verified. Complete device verification with MFA before accessing the Developer Control Center.',
+        { deviceId: pendingDevice.id, deviceFingerprint }
+      );
+    }
+  }
+
+  const sessionTokenRaw = randomHex(32);
+  const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000);
+  const session = await devRepo.createDeveloperSession({
+    developerId: dev.id,
+    deviceId: device.id,
+    tokenHash: sha256Hex(sessionTokenRaw),
+    ipAddress,
+    expiresAt
+  });
+
+  await query('UPDATE developer_accounts SET last_login_at = NOW(), updated_at = NOW() WHERE id = $1', [dev.id]);
+
+  const accessToken = signDeveloperToken({
+    developerId: dev.id,
+    sessionId: session.id,
+    deviceId: device.id,
+    mfaVerified: true
+  });
+
+  // Requirement: Every developer login records Audit, Security, Device, Session & Activity logs
+  await logAllFiveChannels({
+    developerId: dev.id,
+    action: 'DEVELOPER_LOGIN_VERIFIED',
+    ipAddress,
+    deviceFingerprint,
+    metadata: { sessionId: session.id, deviceId: device.id, mfaVerified: true }
+  });
+
+  return {
+    accessToken,
+    expiresAt: expiresAt.toISOString(),
+    developer: {
+      id: dev.id,
+      email: dev.email,
+      fullName: dev.full_name,
+      roleCode: 'DEVELOPER',
+      mfaVerified: true,
+      deviceId: device.id,
+      deviceFingerprint: device.device_fingerprint,
+      deviceLabel: device.device_label
+    }
+  };
+}
+
+async function verifyDeviceWithMfa({ email, password, totpCode, deviceFingerprint, deviceLabel, ipAddress, userAgent }) {
+  const dev = await devRepo.findDeveloperByEmail(email);
+  if (!dev || !(await verifyPassword(password, dev.password_hash))) {
+    throw httpError(401, 'INVALID_DEVELOPER_CREDENTIALS', 'Invalid developer credentials.');
+  }
+  const totpSecret = decryptText(dev.totp_secret_encrypted);
+  if (!verifyTotpCode(totpCode, totpSecret)) {
+    throw httpError(401, 'INVALID_MFA_CODE', 'Invalid TOTP MFA code.');
+  }
+
+  const device = await devRepo.upsertDevice({
+    developerId: dev.id,
+    deviceFingerprint,
+    deviceLabel: deviceLabel || 'Verified Developer Device',
+    ipAddress,
+    userAgent,
+    isVerified: true
+  });
+
+  await devRepo.recordDeveloperLog({
+    developerId: dev.id,
+    channel: 'DEVICE',
+    action: 'DEVELOPER_DEVICE_VERIFIED',
+    ipAddress,
+    deviceFingerprint,
+    severity: 'INFO',
+    metadata: { deviceId: device.id }
+  });
+
+  return { verified: true, device };
+}
+
+async function approveDeviceBySession(developer, deviceId, ipAddress) {
+  const res = await query(
+    `UPDATE developer_devices
+     SET is_verified = TRUE, verified_at = NOW()
+     WHERE id = $1 AND developer_id = $2
+     RETURNING id, device_fingerprint, device_label, is_verified, verified_at`,
+    [deviceId, developer.id]
+  );
+  if (res.rows.length === 0) {
+    throw httpError(404, 'DEVICE_NOT_FOUND', 'Developer device record not found.');
+  }
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'DEVICE',
+    action: 'DEVELOPER_DEVICE_APPROVED_BY_SESSION',
+    ipAddress,
+    deviceFingerprint: res.rows[0].device_fingerprint,
+    metadata: { approvedDeviceId: deviceId }
+  });
+  return res.rows[0];
+}
+
+async function logoutDeveloper(developer, ipAddress) {
+  await query('UPDATE developer_sessions SET revoked_at = NOW() WHERE id = $1', [developer.sessionId]);
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'SESSION',
+    action: 'DEVELOPER_LOGOUT',
+    ipAddress,
+    deviceFingerprint: developer.deviceFingerprint,
+    metadata: { sessionId: developer.sessionId }
+  });
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'AUDIT',
+    action: 'DEVELOPER_SESSION_REVOKED',
+    ipAddress,
+    deviceFingerprint: developer.deviceFingerprint
+  });
+  return { loggedOut: true };
+}
+
+async function verifyTenantContacts(tenantId, developer, { emailVerified = true, phoneVerified = true }, ipAddress) {
+  const res = await query(
+    `UPDATE tenants
+     SET email_verified = $2,
+         phone_verified = $3,
+         status = CASE WHEN status = 'PENDING' AND $2 = TRUE AND $3 = TRUE THEN 'APPROVED' WHEN status = 'PENDING' THEN 'VERIFICATION_REQUIRED' ELSE status END,
+         updated_at = NOW()
+     WHERE id = $1
+     RETURNING *`,
+    [tenantId, Boolean(emailVerified), Boolean(phoneVerified)]
+  );
+  if (res.rows.length === 0) {
+    throw httpError(404, 'TENANT_NOT_FOUND', 'Tenant not found.');
+  }
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'AUDIT',
+    action: 'TENANT_CONTACTS_VERIFIED',
+    targetTenantId: tenantId,
+    ipAddress,
+    metadata: { emailVerified, phoneVerified, status: res.rows[0].status }
+  });
+  return res.rows[0];
+}
+
+async function approveAndProvision(tenantId, developer, options = {}, ipAddress = null) {
+  const result = await approveAndProvisionTenant(tenantId, developer.id, options);
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'ACTIVITY',
+    action: 'TENANT_PROVISIONING_COMPLETED',
+    targetTenantId: tenantId,
+    ipAddress,
+    deviceFingerprint: developer.deviceFingerprint,
+    metadata: { tenantCode: result.tenantCode, trialEndAt: result.trialEndAt }
+  });
+  await broadcastDeveloperCountdowns().catch(() => {});
+  return result;
+}
+
+async function rejectTenantRegistration(tenantId, developer, reason = 'Rejected by GBS Developer review', ipAddress = null) {
+  const pool = getPool();
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const tRes = await client.query('SELECT t.*, s.id AS subscription_id FROM tenants t LEFT JOIN subscriptions s ON s.tenant_id = t.id WHERE t.id = $1 FOR UPDATE OF t', [tenantId]);
+    if (tRes.rows.length === 0) throw httpError(404, 'TENANT_NOT_FOUND', 'Tenant not found.');
+    const tenant = tRes.rows[0];
+    await client.query("UPDATE tenants SET status = 'CANCELLED', lock_reason = $2, updated_at = NOW() WHERE id = $1", [tenantId, reason]);
+    if (tenant.subscription_id) {
+      await client.query("UPDATE subscriptions SET status = 'CANCELLED', updated_at = NOW() WHERE id = $1", [tenant.subscription_id]);
+      await client.query(
+        `INSERT INTO subscription_history (subscription_id, tenant_id, previous_status, new_status, changed_by_actor_type, changed_by_actor_id, reason)
+         VALUES ($1, $2, $3, 'CANCELLED', 'DEVELOPER', $4, $5)`,
+        [tenant.subscription_id, tenantId, tenant.status, developer.id, reason]
+      );
+    }
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'AUDIT',
+    action: 'TENANT_REJECTED',
+    targetTenantId: tenantId,
+    ipAddress,
+    metadata: { reason }
+  });
+  return { tenantId, status: 'CANCELLED', reason };
+}
+
+async function executeTenantLifecycleCommand(tenantId, developer, command, payload = {}, ipAddress = null) {
+  const pool = getPool();
+  const client = await pool.connect();
+  let updatedTenant;
+  let newStatus;
+
+  try {
+    await client.query('BEGIN');
+    const res = await client.query(
+      `SELECT t.*, s.id AS subscription_id, s.status AS sub_status, s.trial_end_at, s.subscription_end_at
+       FROM tenants t
+       LEFT JOIN subscriptions s ON s.tenant_id = t.id
+       WHERE t.id = $1 FOR UPDATE OF t`,
+      [tenantId]
+    );
+    if (res.rows.length === 0) throw httpError(404, 'TENANT_NOT_FOUND', 'Tenant not found.');
+    const t = res.rows[0];
+    const reason = payload.reason || `Developer executed ${command}`;
+
+    if (command === 'SUSPEND') {
+      newStatus = 'SUSPENDED';
+      await client.query("UPDATE tenants SET status = 'SUSPENDED', lock_reason = $2, updated_at = NOW() WHERE id = $1", [tenantId, reason]);
+      await client.query("UPDATE subscriptions SET status = 'SUSPENDED', updated_at = NOW() WHERE id = $1", [t.subscription_id]);
+    } else if (command === 'LOCK') {
+      newStatus = 'LOCKED';
+      await client.query("UPDATE tenants SET status = 'LOCKED', is_locked = TRUE, lock_reason = $2, updated_at = NOW() WHERE id = $1", [tenantId, reason]);
+      await client.query("UPDATE subscriptions SET status = 'LOCKED', updated_at = NOW() WHERE id = $1", [t.subscription_id]);
+    } else if (command === 'UNLOCK' || command === 'ACTIVATE' || command === 'REACTIVATE' || command === 'RESTORE') {
+      newStatus = t.subscription_end_at && new Date(t.subscription_end_at).getTime() > Date.now() ? 'ACTIVE_PAID' : 'ACTIVE_TRIAL';
+      await client.query("UPDATE tenants SET status = $2, is_locked = FALSE, lock_reason = NULL, updated_at = NOW() WHERE id = $1", [tenantId, newStatus]);
+      await client.query("UPDATE subscriptions SET status = $2, updated_at = NOW() WHERE id = $1", [t.subscription_id, newStatus]);
+    } else if (command === 'ARCHIVE') {
+      newStatus = 'ARCHIVED';
+      await client.query("UPDATE tenants SET status = 'ARCHIVED', is_locked = TRUE, lock_reason = $2, updated_at = NOW() WHERE id = $1", [tenantId, reason]);
+      await client.query("UPDATE subscriptions SET status = 'ARCHIVED', updated_at = NOW() WHERE id = $1", [t.subscription_id]);
+    } else if (command === 'EXTEND_TRIAL') {
+      const days = Number(payload.days || 14);
+      if (!Number.isFinite(days) || days < 1 || days > 365) throw httpError(400, 'INVALID_DAYS', 'Days must be between 1 and 365.');
+      const baseMs = t.trial_end_at && new Date(t.trial_end_at).getTime() > Date.now() ? new Date(t.trial_end_at).getTime() : Date.now();
+      const nextTrialEnd = new Date(baseMs + days * 24 * 60 * 60 * 1000).toISOString();
+      newStatus = 'ACTIVE_TRIAL';
+      await client.query("UPDATE tenants SET status = 'ACTIVE_TRIAL', is_locked = FALSE, updated_at = NOW() WHERE id = $1", [tenantId]);
+      await client.query(
+        `UPDATE subscriptions
+         SET status = 'ACTIVE_TRIAL', trial_end_at = $2, warning_day14_sent = FALSE, warning_day7_sent = FALSE,
+             warning_day3_sent = FALSE, warning_day1_sent = FALSE, updated_at = NOW()
+         WHERE id = $1`,
+        [t.subscription_id, nextTrialEnd]
+      );
+    } else if (command === 'EXTEND_SUBSCRIPTION') {
+      const days = Number(payload.days || 30);
+      if (!Number.isFinite(days) || days < 1 || days > 1825) throw httpError(400, 'INVALID_DAYS', 'Days must be between 1 and 1825.');
+      const baseMs = t.subscription_end_at && new Date(t.subscription_end_at).getTime() > Date.now() ? new Date(t.subscription_end_at).getTime() : Date.now();
+      const nextSubEnd = new Date(baseMs + days * 24 * 60 * 60 * 1000).toISOString();
+      newStatus = 'ACTIVE_PAID';
+      await client.query("UPDATE tenants SET status = 'ACTIVE_PAID', is_locked = FALSE, lock_reason = NULL, updated_at = NOW() WHERE id = $1", [tenantId]);
+      await client.query(
+        `UPDATE subscriptions
+         SET status = 'ACTIVE_PAID', subscription_start_at = COALESCE(subscription_start_at, NOW()),
+             subscription_end_at = $2, updated_at = NOW()
+         WHERE id = $1`,
+        [t.subscription_id, nextSubEnd]
+      );
+    } else if (command === 'RESET_SUBSCRIPTION') {
+      const now = new Date();
+      const trialEnd = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+      newStatus = 'ACTIVE_TRIAL';
+      await client.query("UPDATE tenants SET status = 'ACTIVE_TRIAL', is_locked = FALSE, lock_reason = NULL, updated_at = NOW() WHERE id = $1", [tenantId]);
+      await client.query(
+        `UPDATE subscriptions
+         SET status = 'ACTIVE_TRIAL', trial_start_at = $2, trial_end_at = $3, subscription_end_at = NULL,
+             warning_day14_sent = FALSE, warning_day7_sent = FALSE, warning_day3_sent = FALSE, warning_day1_sent = FALSE, updated_at = NOW()
+         WHERE id = $1`,
+        [t.subscription_id, now.toISOString(), trialEnd.toISOString()]
+      );
+    } else if (command === 'RESET_ADMIN') {
+      const strength = validatePasswordStrength(payload.newPassword || '');
+      if (!strength.valid) throw httpError(400, 'WEAK_PASSWORD', 'New administrator password does not meet security policy.', strength.issues);
+      const newHash = await hashPassword(payload.newPassword);
+      const admRes = await client.query(
+        `UPDATE users
+         SET password_hash = $2, account_status = 'ACTIVE', approval_status = 'APPROVED',
+             failed_login_attempts = 0, locked_until = NULL, updated_at = NOW()
+         WHERE tenant_id = $1 AND role_code = 'TENANT_ADMIN'
+         RETURNING id, email`,
+        [tenantId, newHash]
+      );
+      if (admRes.rows.length === 0) throw httpError(404, 'TENANT_ADMIN_NOT_FOUND', 'No Tenant Admin account exists for this tenant.');
+      await client.query('UPDATE user_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL', [admRes.rows[0].id]);
+      newStatus = t.status;
+    } else {
+      throw httpError(400, 'INVALID_COMMAND', `Unsupported tenant lifecycle command: ${command}`);
+    }
+
+    if (t.subscription_id && newStatus && newStatus !== t.sub_status) {
+      await client.query(
+        `INSERT INTO subscription_history (subscription_id, tenant_id, previous_status, new_status, changed_by_actor_type, changed_by_actor_id, reason)
+         VALUES ($1, $2, $3, $4, 'DEVELOPER', $5, $6)`,
+        [t.subscription_id, tenantId, t.sub_status, newStatus, developer.id, reason]
+      );
+    }
+
+    const finalRes = await client.query('SELECT * FROM tenants WHERE id = $1', [tenantId]);
+    updatedTenant = finalRes.rows[0];
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'AUDIT',
+    action: `DEVELOPER_TENANT_${command}`,
+    targetTenantId: tenantId,
+    ipAddress,
+    deviceFingerprint: developer.deviceFingerprint,
+    severity: ['LOCK', 'SUSPEND', 'ARCHIVE', 'RESET_ADMIN'].includes(command) ? 'HIGH' : 'INFO',
+    metadata: { newStatus, reason: payload.reason || null, days: payload.days || null }
+  });
+
+  if (['SUSPEND', 'LOCK', 'UNLOCK', 'ACTIVATE', 'REACTIVATE', 'EXTEND_TRIAL', 'EXTEND_SUBSCRIPTION'].includes(command)) {
+    await notifyTenantAdmins(tenantId, {
+      category: 'SUBSCRIPTION_WARNING',
+      severity: ['SUSPEND', 'LOCK'].includes(command) ? 'CRITICAL' : 'INFO',
+      title: `Subscription Status Updated: ${newStatus}`,
+      message: payload.reason || `GBS Developer updated organization status to ${newStatus}.`
+    }).catch(() => {});
+  }
+
+  await broadcastDeveloperCountdowns().catch(() => {});
+  return updatedTenant;
+}
+
+async function listTenantsWithCountdowns(filters = {}) {
+  const rows = await devRepo.listTenantsWithDetails(filters);
+  return rows.map((row) => ({
+    ...row,
+    countdown: computeCountdown({
+      status: row.subscription_status || row.status,
+      trial_end_at: row.trial_end_at,
+      subscription_end_at: row.subscription_end_at,
+      grace_period_end_at: row.grace_period_end_at
+    })
+  }));
+}
+
+async function getTenantDetailedProfile(tenantId) {
+  const tenant = await devRepo.getTenantFullRecord(tenantId);
+  if (!tenant) throw httpError(404, 'TENANT_NOT_FOUND', 'Tenant not found.');
+
+  const [usersRes, machinesRes, invoicesRes, locationsRes, activityRes] = await Promise.all([
+    query('SELECT id, role_code, full_name, email, approval_status, account_status, last_login_at FROM users WHERE tenant_id = $1 ORDER BY created_at DESC', [tenantId]),
+    query('SELECT id, vin_or_serial, registration_plate, diagnostic_status, health_score, operating_hours FROM registered_machines WHERE tenant_id = $1 ORDER BY created_at DESC', [tenantId]),
+    query('SELECT * FROM invoices WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 20', [tenantId]),
+    query('SELECT * FROM tenant_locations WHERE tenant_id = $1 ORDER BY last_ping_at DESC', [tenantId]),
+    query('SELECT * FROM activity_logs WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 25', [tenantId])
+  ]);
+
+  return {
+    tenant,
+    countdown: computeCountdown({
+      status: tenant.subscription_status || tenant.status,
+      trial_end_at: tenant.trial_end_at,
+      subscription_end_at: tenant.subscription_end_at,
+      grace_period_end_at: tenant.grace_period_end_at
+    }),
+    usage: {
+      userCount: usersRes.rows.length,
+      maxUsers: tenant.max_users,
+      machineCount: machinesRes.rows.length,
+      maxMachines: tenant.max_machines,
+      storageUsedBytes: Number(tenant.storage_used_bytes || 0)
+    },
+    users: usersRes.rows,
+    machines: machinesRes.rows,
+    invoices: invoicesRes.rows,
+    locations: locationsRes.rows,
+    recentActivity: activityRes.rows
+  };
+}
+
+async function getCountdownsDashboard() {
+  const tenants = await listTenantsWithCountdowns();
+  return tenants.map((t) => ({
+    tenantId: t.id,
+    tenantUid: t.tenant_uid,
+    tenantCode: t.tenant_code,
+    tenantName: t.name,
+    planName: t.plan_name,
+    subscriptionStatus: t.subscription_status || t.status,
+    trialStartDate: t.trial_start_at,
+    trialEndDate: t.trial_end_at,
+    subscriptionEndDate: t.subscription_end_at,
+    lastActivity: t.last_activity_at,
+    lastLogin: t.last_user_login_at,
+    healthStatus: t.is_locked ? 'LOCKED' : (t.status === 'SUSPENDED' ? 'SUSPENDED' : 'OPERATIONAL'),
+    countdown: t.countdown
+  }));
+}
+
+async function getLiveGpsMapData(filters = {}) {
+  const [pins, stats, geofences] = await Promise.all([
+    devRepo.listLiveTenantLocations(filters),
+    devRepo.getLocationStats(),
+    query('SELECT g.*, t.name AS tenant_name, t.tenant_code FROM geofences g JOIN tenants t ON t.id = g.tenant_id WHERE g.is_active = TRUE ORDER BY g.created_at DESC')
+  ]);
+
+  const heatmapPoints = pins.map((p) => ({
+    lat: Number(p.latitude),
+    lng: Number(p.longitude),
+    intensity: p.emergency_flag ? 1.0 : Math.min(1, Math.max(0.2, (Number(p.active_machines_count) + 1) / 10)),
+    tenantId: p.tenant_id,
+    branchName: p.branch_name
+  }));
+
+  return {
+    developerOnlyAccess: true,
+    totalPins: pins.length,
+    onlineCount: pins.filter((p) => p.online_status === 'ONLINE').length,
+    emergencyCount: pins.filter((p) => p.emergency_flag).length,
+    pins,
+    heatmapPoints,
+    geofences: geofences.rows,
+    statistics: stats
+  };
+}
+
+async function getTenantRouteHistory(tenantId, limit = 100) {
+  const res = await query(
+    `SELECT lh.*, tl.branch_name, tl.city, tl.country
+     FROM location_history lh
+     JOIN tenant_locations tl ON tl.id = lh.tenant_location_id
+     WHERE lh.tenant_id = $1
+     ORDER BY lh.recorded_at DESC
+     LIMIT $2`,
+    [tenantId, Math.min(Number(limit) || 100, 500)]
+  );
+  return res.rows;
+}
+
+async function findNearestSupportTeams(latitude, longitude) {
+  const locations = await devRepo.listLiveTenantLocations({ status: 'ONLINE' });
+  return locations
+    .map((loc) => ({
+      tenantId: loc.tenant_id,
+      tenantName: loc.tenant_name,
+      branchName: loc.branch_name,
+      nearestSupportTeam: loc.nearest_support_team || 'GBS Regional Support Desk',
+      distanceKm: Number((haversineMeters(latitude, longitude, loc.latitude, loc.longitude) / 1000).toFixed(2))
+    }))
+    .sort((a, b) => a.distanceKm - b.distanceKm)
+    .slice(0, 10);
+}
+
+async function createGeofence(developer, payload, ipAddress) {
+  const res = await query(
+    `INSERT INTO geofences (tenant_id, name, center_latitude, center_longitude, radius_meters, alert_on_exit, created_by_developer_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
+     RETURNING *`,
+    [payload.tenantId, payload.name, payload.centerLatitude, payload.centerLongitude, payload.radiusMeters, payload.alertOnExit !== false, developer.id]
+  );
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'AUDIT',
+    action: 'GEOFENCE_CREATED',
+    targetTenantId: payload.tenantId,
+    ipAddress,
+    metadata: { geofenceId: res.rows[0].id, radiusMeters: payload.radiusMeters }
+  });
+  return res.rows[0];
+}
+
+async function deleteGeofence(developer, geofenceId, ipAddress) {
+  const res = await query('DELETE FROM geofences WHERE id = $1 RETURNING *', [geofenceId]);
+  if (res.rows.length === 0) throw httpError(404, 'GEOFENCE_NOT_FOUND', 'Geofence not found.');
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'AUDIT',
+    action: 'GEOFENCE_DELETED',
+    targetTenantId: res.rows[0].tenant_id,
+    ipAddress,
+    metadata: { geofenceId }
+  });
+  return { deleted: true, geofenceId };
+}
+
+async function dispatchEmergencyResponse(developer, tenantId, { supportTeam, notes }, ipAddress) {
+  const locRes = await query(
+    `UPDATE tenant_locations
+     SET online_status = 'EMERGENCY', emergency_flag = TRUE, nearest_support_team = COALESCE($2, nearest_support_team), updated_at = NOW()
+     WHERE tenant_id = $1
+     RETURNING *`,
+    [tenantId, supportTeam || null]
+  );
+  if (locRes.rows.length === 0) {
+    throw httpError(404, 'TENANT_LOCATION_NOT_FOUND', 'No GPS location pin registered for this tenant.');
+  }
+  const loc = locRes.rows[0];
+  await query(
+    `INSERT INTO location_history (tenant_location_id, tenant_id, latitude, longitude, event_type)
+     VALUES ($1, $2, $3, $4, 'EMERGENCY_DISPATCH')`,
+    [loc.id, tenantId, loc.latitude, loc.longitude]
+  );
+
+  const io = getSocketServer();
+  if (io) {
+    io.of('/developer').emit('developer:emergency-dispatch', {
+      tenantId,
+      supportTeam: loc.nearest_support_team,
+      notes: notes || '',
+      timestamp: new Date().toISOString()
+    });
+  }
+
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'ACTIVITY',
+    action: 'EMERGENCY_SUPPORT_DISPATCHED',
+    targetTenantId: tenantId,
+    ipAddress,
+    severity: 'CRITICAL',
+    metadata: { supportTeam: loc.nearest_support_team, notes }
+  });
+  return loc;
+}
+
+async function captureAndListTelemetry(developer = null) {
+  const live = await collectLiveSystemTelemetry();
+  const queues = await getQueueHealthSummary();
+  const io = getSocketServer();
+  const activeSockets = io ? io.of('/telemetry').sockets.size + io.of('/consultation').sockets.size + io.of('/developer').sockets.size : 0;
+  const pendingJobs = queues.queues
+    .filter((q) => ['QUEUED', 'PROCESSING'].includes(q.status))
+    .reduce((acc, q) => acc + q.count, 0);
+
+  await query(
+    `INSERT INTO system_telemetry (cpu_load_1m, memory_usage_percent, heap_used_mb, db_status, db_latency_ms, redis_status, active_sockets, queue_depth)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    [
+      live.host.loadAvg[0] || 0,
+      live.host.memoryUsagePercent,
+      live.process.heapUsedMB,
+      live.services.database.status,
+      live.services.database.latencyMs || 0,
+      live.services.redis.status,
+      activeSockets,
+      pendingJobs
+    ]
+  );
+
+  const history = await query('SELECT * FROM system_telemetry ORDER BY recorded_at DESC LIMIT 30');
+  if (developer) {
+    await devRepo.recordDeveloperLog({
+      developerId: developer.id,
+      channel: 'ACTIVITY',
+      action: 'TELEMETRY_SNAPSHOT_CAPTURED'
+    });
+  }
+
+  return {
+    live: { ...live, activeSockets, queueSummary: queues },
+    history: history.rows
+  };
+}
+
+async function runEnterpriseDiagnostics(developer, ipAddress) {
+  const [live, failedJobs, unresolvedCrashes, recentSecurityEvents, lockedOrExpired] = await Promise.all([
+    collectLiveSystemTelemetry(),
+    query("SELECT id, queue_name, job_type, last_error, created_at FROM durable_job_queue WHERE status = 'FAILED' ORDER BY created_at DESC LIMIT 25"),
+    query('SELECT id, service_name, error_code, message, severity, created_at FROM crash_reports WHERE resolved = FALSE ORDER BY created_at DESC LIMIT 25'),
+    query("SELECT id, event_type, severity, actor_email, created_at FROM security_events WHERE severity IN ('HIGH', 'CRITICAL') ORDER BY created_at DESC LIMIT 25"),
+    query("SELECT id, tenant_uid, name, status FROM tenants WHERE is_demo_sandbox = FALSE AND status IN ('TRIAL_EXPIRED', 'SUSPENDED', 'LOCKED')")
+  ]);
+
+  const findings = [];
+  if (live.services.database.status !== 'CONNECTED') findings.push({ component: 'PostgreSQL', severity: 'CRITICAL', detail: live.services.database.error });
+  if (!live.services.storage.allWritable) findings.push({ component: 'Storage', severity: 'CRITICAL', detail: 'One or more storage directories are not writable.' });
+  if (failedJobs.rows.length > 0) findings.push({ component: 'Queue', severity: 'HIGH', detail: `${failedJobs.rows.length} failed background jobs detected.` });
+  if (unresolvedCrashes.rows.length > 0) findings.push({ component: 'Runtime', severity: 'HIGH', detail: `${unresolvedCrashes.rows.length} unresolved crash reports.` });
+  if (recentSecurityEvents.rows.length > 0) findings.push({ component: 'Security', severity: 'MEDIUM', detail: `${recentSecurityEvents.rows.length} recent high/critical security events.` });
+
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'AUDIT',
+    action: 'ENTERPRISE_DIAGNOSTICS_EXECUTED',
+    ipAddress,
+    metadata: { findingsCount: findings.length }
+  });
+
+  return {
+    overallHealth: findings.some((f) => f.severity === 'CRITICAL') ? 'CRITICAL' : (findings.length > 0 ? 'ATTENTION_REQUIRED' : 'HEALTHY'),
+    findings,
+    failedQueueJobs: failedJobs.rows,
+    unresolvedCrashReports: unresolvedCrashes.rows,
+    highSeveritySecurityEvents: recentSecurityEvents.rows,
+    restrictedTenants: lockedOrExpired.rows,
+    liveTelemetry: live
+  };
+}
+
+async function listCrashReports() {
+  const res = await query('SELECT * FROM crash_reports ORDER BY resolved ASC, created_at DESC LIMIT 100');
+  return res.rows;
+}
+
+async function resolveCrashReport(developer, crashId, ipAddress) {
+  const res = await query(
+    `UPDATE crash_reports SET resolved = TRUE, resolved_by_developer_id = $2 WHERE id = $1 RETURNING *`,
+    [crashId, developer.id]
+  );
+  if (res.rows.length === 0) throw httpError(404, 'CRASH_REPORT_NOT_FOUND', 'Crash report not found.');
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'AUDIT',
+    action: 'CRASH_REPORT_RESOLVED',
+    ipAddress,
+    metadata: { crashId }
+  });
+  return res.rows[0];
+}
+
+async function setMaintenanceMode(developer, { enabled, message = 'Scheduled GBS system maintenance in progress.' }, ipAddress) {
+  const value = { enabled: Boolean(enabled), message, updatedAt: new Date().toISOString() };
+  await query(
+    `INSERT INTO system_controls (control_key, control_value, updated_by_developer_id, updated_at)
+     VALUES ('MAINTENANCE_MODE', $1, $2, NOW())
+     ON CONFLICT (control_key) DO UPDATE SET control_value = EXCLUDED.control_value, updated_by_developer_id = EXCLUDED.updated_by_developer_id, updated_at = NOW()`,
+    [JSON.stringify(value), developer.id]
+  );
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'AUDIT',
+    action: enabled ? 'MAINTENANCE_MODE_ENABLED' : 'MAINTENANCE_MODE_DISABLED',
+    ipAddress,
+    severity: 'HIGH',
+    metadata: value
+  });
+  const io = getSocketServer();
+  if (io) {
+    io.of('/developer').emit('developer:maintenance-mode', value);
+  }
+  return value;
+}
+
+async function executeRemoteControlAction(developer, action, ipAddress) {
+  let result = {};
+  if (action === 'CLEAR_CACHE') {
+    const client = getRedisClient();
+    if (!client) {
+      result = { status: 'UNCONFIGURED', message: 'Redis not configured; no cache keys flushed.' };
+    } else {
+      if (client.status === 'wait' || client.status === 'end') await client.connect();
+      const keys = await client.keys('gbs:*');
+      if (keys.length > 0) await client.del(...keys);
+      result = { status: 'CLEARED', keysRemoved: keys.length };
+    }
+  } else if (action === 'RESTART_SCHEDULER') {
+    stopCountdownScheduler();
+    startCountdownScheduler();
+    result = { status: 'RESTARTED', scheduler: 'countdown.scheduler' };
+  } else if (action === 'OPTIMIZE_DB') {
+    await query('ANALYZE');
+    result = { status: 'OPTIMIZED', operation: 'POSTGRESQL_ANALYZE_COMPLETE' };
+  } else if (action === 'ROTATE_LOGS') {
+    result = { status: 'VERIFIED', logFiles: listLogFiles() };
+  } else if (action === 'RUN_HEALTH_CHECK') {
+    result = await collectLiveSystemTelemetry();
+  } else {
+    throw httpError(400, 'UNKNOWN_REMOTE_ACTION', `Unsupported remote action: ${action}`);
+  }
+
+  await query(
+    `INSERT INTO system_controls (control_key, control_value, updated_by_developer_id, updated_at)
+     VALUES ($1, $2, $3, NOW())
+     ON CONFLICT (control_key) DO UPDATE SET control_value = EXCLUDED.control_value, updated_by_developer_id = EXCLUDED.updated_by_developer_id, updated_at = NOW()`,
+    [`LAST_REMOTE_${action}`, JSON.stringify({ executedAt: new Date().toISOString(), resultStatus: result.status || 'OK' }), developer.id]
+  );
+
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'ACTIVITY',
+    action: `REMOTE_ACTION_${action}`,
+    ipAddress,
+    metadata: { resultStatus: result.status || 'OK' }
+  });
+
+  return { action, result };
+}
+
+async function listBackupsWithValidations() {
+  const res = await query(
+    `SELECT b.*,
+            (SELECT row_to_json(rv.*) FROM recovery_validations rv WHERE rv.backup_id = b.id ORDER BY rv.validated_at DESC LIMIT 1) AS latest_validation
+     FROM backup_records b
+     ORDER BY b.created_at DESC
+     LIMIT 50`
+  );
+  return res.rows;
+}
+
+async function triggerEncryptedBackup(developer, { backupType = 'DATABASE', triggerMode = 'MANUAL' } = {}, ipAddress = null) {
+  const backup = await createEncryptedDatabaseBackup({ backupType, triggerMode, developerId: developer.id });
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'AUDIT',
+    action: 'ENCRYPTED_BACKUP_CREATED',
+    ipAddress,
+    metadata: { backupId: backup.id, backupType, sha256: backup.sha256_checksum }
+  });
+  return backup;
+}
+
+async function verifyRestoreBackup(developer, backupId, ipAddress = null) {
+  const out = await verifyAndTestRestoreBackup(backupId, developer.id);
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'AUDIT',
+    action: 'BACKUP_RESTORE_VERIFIED',
+    ipAddress,
+    metadata: { backupId, verificationStatus: out.verificationStatus }
+  });
+  return out;
+}
+
+async function listDeveloperAuditLogs({ channel = null, limit = 100 } = {}) {
+  const params = [];
+  let where = '';
+  if (channel) {
+    params.push(channel.toUpperCase());
+    where = `WHERE log_channel = $1`;
+  }
+  params.push(Math.min(Number(limit) || 100, 500));
+  const res = await query(
+    `SELECT * FROM developer_audit_logs ${where} ORDER BY created_at DESC LIMIT $${params.length}`,
+    params
+  );
+  return res.rows;
+}
+
+module.exports = {
+  loginDeveloper,
+  verifyDeviceWithMfa,
+  approveDeviceBySession,
+  logoutDeveloper,
+  listDeveloperDevices: devRepo.listDeveloperDevices,
+  getTenantConsoleSummary: devRepo.getTenantConsoleSummary,
+  listTenantsWithCountdowns,
+  getTenantDetailedProfile,
+  verifyTenantContacts,
+  approveAndProvision,
+  rejectTenantRegistration,
+  executeTenantLifecycleCommand,
+  getTenantAnalyticsData: devRepo.getTenantAnalyticsData,
+  getCountdownsDashboard,
+  triggerCountdownSweep: async (developer, ipAddress) => {
+    const res = await evaluateAllSubscriptionCountdowns();
+    await broadcastDeveloperCountdowns().catch(() => {});
+    await devRepo.recordDeveloperLog({
+      developerId: developer.id,
+      channel: 'ACTIVITY',
+      action: 'COUNTDOWN_SWEEP_TRIGGERED',
+      ipAddress,
+      metadata: res
+    });
+    return res;
+  },
+  getLiveGpsMapData,
+  getTenantRouteHistory,
+  findNearestSupportTeams,
+  createGeofence,
+  deleteGeofence,
+  dispatchEmergencyResponse,
+  captureAndListTelemetry,
+  runEnterpriseDiagnostics,
+  listCrashReports,
+  resolveCrashReport,
+  setMaintenanceMode,
+  executeRemoteControlAction,
+  listBackupsWithValidations,
+  triggerEncryptedBackup,
+  verifyRestoreBackup,
+  listDeveloperAuditLogs
+};

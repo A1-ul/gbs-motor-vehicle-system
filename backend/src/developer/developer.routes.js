@@ -1,0 +1,125 @@
+'use strict';
+
+const express = require('express');
+const { z } = require('zod');
+const controller = require('./developer.controller');
+const { authenticateDeveloper } = require('../middleware/developer-auth.middleware');
+const { validateRequest } = require('../middleware/validation.middleware');
+const { authRateLimiter } = require('../middleware/rate-limit.middleware');
+
+const router = express.Router();
+
+const devLoginSchema = z.object({
+  email: z.string().email().max(180),
+  password: z.string().min(1).max(200),
+  totpCode: z.string().min(6).max(10),
+  deviceFingerprint: z.string().min(4).max(160),
+  deviceLabel: z.string().max(120).optional(),
+  trustFirstDevice: z.boolean().optional()
+});
+
+const verifyDeviceSchema = z.object({
+  email: z.string().email().max(180),
+  password: z.string().min(1).max(200),
+  totpCode: z.string().min(6).max(10),
+  deviceFingerprint: z.string().min(4).max(160),
+  deviceLabel: z.string().max(120).optional()
+});
+
+const approveTenantSchema = z.object({
+  trialDays: z.number().int().min(1).max(365).optional()
+});
+
+const rejectTenantSchema = z.object({
+  reason: z.string().min(3).max(400)
+});
+
+const verifyContactsSchema = z.object({
+  emailVerified: z.boolean(),
+  phoneVerified: z.boolean()
+});
+
+const lifecycleCommandSchema = z.object({
+  reason: z.string().max(400).optional(),
+  days: z.number().int().min(1).max(1825).optional(),
+  newPassword: z.string().min(8).max(128).optional()
+});
+
+const geofenceSchema = z.object({
+  tenantId: z.string().uuid(),
+  name: z.string().min(2).max(120),
+  centerLatitude: z.number().min(-90).max(90),
+  centerLongitude: z.number().min(-180).max(180),
+  radiusMeters: z.number().positive().max(2000000),
+  alertOnExit: z.boolean().optional()
+});
+
+const emergencySchema = z.object({
+  supportTeam: z.string().max(160).optional(),
+  notes: z.string().max(400).optional()
+});
+
+const maintenanceSchema = z.object({
+  enabled: z.boolean(),
+  message: z.string().max(300).optional()
+});
+
+const remoteActionSchema = z.object({
+  action: z.enum(['CLEAR_CACHE', 'RESTART_SCHEDULER', 'OPTIMIZE_DB', 'ROTATE_LOGS', 'RUN_HEALTH_CHECK'])
+});
+
+const backupSchema = z.object({
+  backupType: z.enum(['DATABASE', 'MEDIA', 'DOCUMENTS', 'CONFIG', 'FULL']).optional(),
+  triggerMode: z.enum(['AUTOMATIC', 'MANUAL']).optional()
+});
+
+// Hidden Developer Auth (never exposed in tenant navigation)
+router.post('/auth/login', authRateLimiter, validateRequest(devLoginSchema), controller.login);
+router.post('/auth/verify-device', authRateLimiter, validateRequest(verifyDeviceSchema), controller.verifyDevice);
+
+router.use(authenticateDeveloper);
+
+router.post('/auth/logout', controller.logout);
+router.get('/auth/me', controller.me);
+router.get('/devices', controller.listDevices);
+router.patch('/devices/:deviceId/approve', controller.approveDevice);
+
+// Tenant Registration Console & Lifecycle Command Center
+router.get('/tenants/summary', controller.consoleSummary);
+router.get('/tenants', controller.listTenants);
+router.get('/tenants/:tenantId', controller.getTenantDetail);
+router.patch('/tenants/:tenantId/verify-contacts', validateRequest(verifyContactsSchema), controller.verifyContacts);
+router.post('/tenants/:tenantId/approve', validateRequest(approveTenantSchema), controller.approveTenant);
+router.post('/tenants/:tenantId/reject', validateRequest(rejectTenantSchema), controller.rejectTenant);
+router.post('/tenants/:tenantId/commands/:command', validateRequest(lifecycleCommandSchema), controller.commandTenant);
+
+// Analytics & Countdown Monitor
+router.get('/analytics', controller.analytics);
+router.get('/countdowns', controller.countdowns);
+router.post('/countdowns/sweep', controller.sweepCountdowns);
+
+// Developer-Only Live Tenant GPS Map & Geofencing
+router.get('/locations', controller.liveLocations);
+router.get('/locations/nearest-support', controller.nearestSupport);
+router.get('/locations/:tenantId/history', controller.locationHistory);
+router.post('/geofences', validateRequest(geofenceSchema), controller.createGeofence);
+router.delete('/geofences/:geofenceId', controller.deleteGeofence);
+router.post('/locations/:tenantId/emergency-dispatch', validateRequest(emergencySchema), controller.dispatchEmergency);
+
+// Telemetry, Enterprise Diagnostics & Remote System Management
+router.get('/telemetry', controller.telemetry);
+router.get('/diagnostics', controller.diagnostics);
+router.get('/crash-reports', controller.crashReports);
+router.patch('/crash-reports/:crashId/resolve', controller.resolveCrash);
+router.post('/remote/maintenance-mode', validateRequest(maintenanceSchema), controller.maintenanceMode);
+router.post('/remote/action', validateRequest(remoteActionSchema), controller.remoteAction);
+
+// Encrypted Backup & Test-Restore Verification
+router.get('/backups', controller.listBackups);
+router.post('/backups', validateRequest(backupSchema), controller.createBackup);
+router.post('/backups/:backupId/verify-restore', controller.verifyRestoreBackup);
+
+// Five-Channel Developer Audit Trail
+router.get('/logs', controller.logs);
+
+module.exports = router;

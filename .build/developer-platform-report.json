@@ -1,9 +1,10 @@
 {
   "subsystem": "Hidden Enterprise Developer Control Center",
-  "status": "PLANNED_PHASE_4",
+  "status": "ACTIVE_VERIFIED_BACKEND",
   "publicExposure": false,
   "tenantNavigationExposure": false,
   "adminNavigationExposure": false,
   "liveGpsRestrictedToDeveloperOnly": true,
-  "lastUpdated": "2026-12-14T23:59:55Z"
+  "socketNamespaceProtected": "/developer",
+  "lastUpdated": "2026-12-16T22:20:00Z"
 }

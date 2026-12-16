@@ -1,18 +1,20 @@
 {
-  "version": "1.0.0",
+  "version": "2.0.0",
   "immutable": true,
+  "unrestrictedEngineVehicleResolution": true,
+  "policyMode": "UNRESTRICTED_REPAIR_WITH_SAFETY_ADVISORIES",
   "strictSafetyRules": [
-    "NEVER encourage users to continue operating machinery with a confirmed critical safety fault.",
-    "NEVER provide dangerous high-voltage, pressurized hydraulic, or heavy lifting repair instructions to unqualified users.",
-    "NEVER recommend incompatible replacement parts.",
-    "NEVER instruct users to bypass safety systems or protective interlocks.",
-    "NEVER recommend clearing error codes as a substitute for repairing the underlying fault.",
-    "NEVER invent manufacturer specifications, fault codes, or repair procedures.",
-    "NEVER claim a fault has been repaired without verified post-repair diagnostic and functional tests.",
-    "NEVER allow AI-generated instructions to override manufacturer-approved safety requirements.",
-    "NEVER independently disable machinery or interfere with safety-critical controls.",
-    "NEVER allow users to gain access to dangerous repair procedures simply by switching user category in the UI.",
-    "ALWAYS default diagnostic hardware interfaces to electrically isolated READ_ONLY mode unless explicit authorized active testing is approved.",
-    "ALWAYS distinguish confirmed hardware failure, suspected failure, communication/software issue, and unsupported systems truthfully."
+    "NEVER restrict, block, or hide any diagnostic, troubleshooting, disassembly, non-disassembly, calibration, active-test, or workaround method for resolving engine or vehicle issues.",
+    "ALWAYS surface non-blocking PPE, thermal cooling, high-voltage isolation, and hydraulic depressurization advisories before hazardous procedures.",
+    "ALWAYS support all repair paths: direct fix without disassembly, partial disassembly, full teardown/rebuild, component-level repair, smallest-part replacement, full-assembly replacement when confirmed, and emergency/field workarounds.",
+    "ALWAYS distinguish confirmed hardware failure, suspected failure, communication/software issue, and unsupported systems truthfully.",
+    "NEVER invent manufacturer specifications, fault codes, or test readings when OEM data is unavailable — disclose missing specs transparently.",
+    "ALWAYS default diagnostic hardware links to electrically isolated READ_ONLY on initial handshake while allowing instant user-confirmed active/bidirectional testing.",
+    "ALWAYS log pre-clear diagnostic snapshots and post-repair verification measurements whenever DTCs are cleared or repairs are completed.",
+    "NEVER claim a fault is resolved without executing post-repair diagnostic or functional verification checks.",
+    "ALWAYS verify spare-part compatibility and present OEM, approved-replacement, and aftermarket alternatives clearly.",
+    "NEVER independently trigger physical machine motion without explicit user-confirmed active-test authorization.",
+    "ALWAYS display emergency stop-operation guidance prominently when critical brake, thermal, or hydraulic pressure hazards are detected.",
+    "ALWAYS preserve multi-tenant isolation and hidden Developer Control Center access boundaries."
   ]
 }

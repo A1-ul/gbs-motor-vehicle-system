@@ -1,0 +1,348 @@
+'use strict';
+
+const devService = require('./developer.service');
+
+async function login(req, res, next) {
+  try {
+    const data = await devService.loginDeveloper({
+      ...req.body,
+      ipAddress: req.ip,
+      userAgent: req.get('user-agent')
+    });
+    res.status(200).json({ success: true, ...data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function verifyDevice(req, res, next) {
+  try {
+    const data = await devService.verifyDeviceWithMfa({
+      ...req.body,
+      ipAddress: req.ip,
+      userAgent: req.get('user-agent')
+    });
+    res.status(200).json({ success: true, ...data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function logout(req, res, next) {
+  try {
+    const data = await devService.logoutDeveloper(req.developer, req.ip);
+    res.status(200).json({ success: true, ...data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function me(req, res) {
+  res.status(200).json({ success: true, developer: req.developer });
+}
+
+async function listDevices(req, res, next) {
+  try {
+    const devices = await devService.listDeveloperDevices(req.developer.id);
+    res.status(200).json({ success: true, count: devices.length, devices });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function approveDevice(req, res, next) {
+  try {
+    const device = await devService.approveDeviceBySession(req.developer, req.params.deviceId, req.ip);
+    res.status(200).json({ success: true, device });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function consoleSummary(req, res, next) {
+  try {
+    const summary = await devService.getTenantConsoleSummary();
+    res.status(200).json({ success: true, sourceOfTruth: 'POSTGRESQL_LIVE_QUERY', summary });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function listTenants(req, res, next) {
+  try {
+    const tenants = await devService.listTenantsWithCountdowns({
+      status: req.query.status,
+      search: req.query.search
+    });
+    res.status(200).json({ success: true, count: tenants.length, tenants });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getTenantDetail(req, res, next) {
+  try {
+    const detail = await devService.getTenantDetailedProfile(req.params.tenantId);
+    res.status(200).json({ success: true, ...detail });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function verifyContacts(req, res, next) {
+  try {
+    const tenant = await devService.verifyTenantContacts(req.params.tenantId, req.developer, req.body, req.ip);
+    res.status(200).json({ success: true, tenant });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function approveTenant(req, res, next) {
+  try {
+    const provisioned = await devService.approveAndProvision(req.params.tenantId, req.developer, req.body, req.ip);
+    res.status(200).json({ success: true, provisioned });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function rejectTenant(req, res, next) {
+  try {
+    const result = await devService.rejectTenantRegistration(req.params.tenantId, req.developer, req.body.reason, req.ip);
+    res.status(200).json({ success: true, ...result });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function commandTenant(req, res, next) {
+  try {
+    const command = String(req.params.command || '').toUpperCase();
+    const tenant = await devService.executeTenantLifecycleCommand(req.params.tenantId, req.developer, command, req.body, req.ip);
+    res.status(200).json({ success: true, command, tenant });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function analytics(req, res, next) {
+  try {
+    const data = await devService.getTenantAnalyticsData();
+    res.status(200).json({ success: true, analytics: data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function countdowns(req, res, next) {
+  try {
+    const items = await devService.getCountdownsDashboard();
+    res.status(200).json({ success: true, serverTime: new Date().toISOString(), count: items.length, tenants: items });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function sweepCountdowns(req, res, next) {
+  try {
+    const sweep = await devService.triggerCountdownSweep(req.developer, req.ip);
+    res.status(200).json({ success: true, ...sweep });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function liveLocations(req, res, next) {
+  try {
+    const data = await devService.getLiveGpsMapData({
+      country: req.query.country,
+      region: req.query.region,
+      status: req.query.status
+    });
+    res.status(200).json({ success: true, ...data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function locationHistory(req, res, next) {
+  try {
+    const history = await devService.getTenantRouteHistory(req.params.tenantId, req.query.limit);
+    res.status(200).json({ success: true, count: history.length, history });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function nearestSupport(req, res, next) {
+  try {
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'INVALID_COORDINATES', message: 'Valid lat and lng query parameters are required.' }
+      });
+    }
+    const teams = await devService.findNearestSupportTeams(lat, lng);
+    return res.status(200).json({ success: true, teams });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function createGeofence(req, res, next) {
+  try {
+    const geofence = await devService.createGeofence(req.developer, req.body, req.ip);
+    res.status(201).json({ success: true, geofence });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function deleteGeofence(req, res, next) {
+  try {
+    const out = await devService.deleteGeofence(req.developer, req.params.geofenceId, req.ip);
+    res.status(200).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function dispatchEmergency(req, res, next) {
+  try {
+    const location = await devService.dispatchEmergencyResponse(req.developer, req.params.tenantId, req.body, req.ip);
+    res.status(200).json({ success: true, location });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function telemetry(req, res, next) {
+  try {
+    const data = await devService.captureAndListTelemetry(req.developer);
+    res.status(200).json({ success: true, ...data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function diagnostics(req, res, next) {
+  try {
+    const report = await devService.runEnterpriseDiagnostics(req.developer, req.ip);
+    res.status(200).json({ success: true, report });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function crashReports(req, res, next) {
+  try {
+    const reports = await devService.listCrashReports();
+    res.status(200).json({ success: true, count: reports.length, crashReports: reports });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function resolveCrash(req, res, next) {
+  try {
+    const crash = await devService.resolveCrashReport(req.developer, req.params.crashId, req.ip);
+    res.status(200).json({ success: true, crashReport: crash });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function maintenanceMode(req, res, next) {
+  try {
+    const control = await devService.setMaintenanceMode(req.developer, req.body, req.ip);
+    res.status(200).json({ success: true, maintenanceMode: control });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function remoteAction(req, res, next) {
+  try {
+    const out = await devService.executeRemoteControlAction(req.developer, req.body.action, req.ip);
+    res.status(200).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function listBackups(req, res, next) {
+  try {
+    const backups = await devService.listBackupsWithValidations();
+    res.status(200).json({ success: true, count: backups.length, backups });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function createBackup(req, res, next) {
+  try {
+    const backup = await devService.triggerEncryptedBackup(req.developer, req.body, req.ip);
+    res.status(201).json({ success: true, backup });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function verifyRestoreBackup(req, res, next) {
+  try {
+    const verification = await devService.verifyRestoreBackup(req.developer, req.params.backupId, req.ip);
+    res.status(200).json({ success: true, ...verification });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function logs(req, res, next) {
+  try {
+    const entries = await devService.listDeveloperAuditLogs({
+      channel: req.query.channel,
+      limit: req.query.limit
+    });
+    res.status(200).json({ success: true, count: entries.length, logs: entries });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = {
+  login,
+  verifyDevice,
+  logout,
+  me,
+  listDevices,
+  approveDevice,
+  consoleSummary,
+  listTenants,
+  getTenantDetail,
+  verifyContacts,
+  approveTenant,
+  rejectTenant,
+  commandTenant,
+  analytics,
+  countdowns,
+  sweepCountdowns,
+  liveLocations,
+  locationHistory,
+  nearestSupport,
+  createGeofence,
+  deleteGeofence,
+  dispatchEmergency,
+  telemetry,
+  diagnostics,
+  crashReports,
+  resolveCrash,
+  maintenanceMode,
+  remoteAction,
+  listBackups,
+  createBackup,
+  verifyRestoreBackup,
+  logs
+};

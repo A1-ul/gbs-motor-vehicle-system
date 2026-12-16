@@ -129,11 +129,11 @@ const MODULE_REGISTRY = Object.freeze([
   { id: 'M35', name: 'Hardware Interface & Safe Read-Only Layer', phase: 5, status: 'PENDING_PHASE_5' },
   { id: 'M36', name: 'Server Startup Verification & Health Telemetry Engine', phase: 1, status: 'ACTIVE' },
   { id: 'M37', name: 'Enterprise Auth, RBAC & Admin Role Registration Counts', phase: 3, status: 'ACTIVE' },
-  { id: 'M38', name: 'Hidden Enterprise Developer Control Center', phase: 4, status: 'PENDING_PHASE_4' },
-  { id: 'M39', name: 'Multi-Tenant Provisioning & Real-Time Countdown Engine', phase: 4, status: 'PENDING_PHASE_4' },
-  { id: 'M40', name: 'Developer-Only Live Tenant GPS Location Services', phase: 4, status: 'PENDING_PHASE_4' },
+  { id: 'M38', name: 'Hidden Enterprise Developer Control Center', phase: 4, status: 'ACTIVE' },
+  { id: 'M39', name: 'Multi-Tenant Provisioning & Real-Time Countdown Engine', phase: 4, status: 'ACTIVE' },
+  { id: 'M40', name: 'Developer-Only Live Tenant GPS Location Services', phase: 4, status: 'ACTIVE' },
   { id: 'M41', name: 'Enterprise Data Migration Service (BullMQ)', phase: 9, status: 'PENDING_PHASE_9' },
-  { id: 'M42', name: 'Encrypted Backup, Verification & Recovery Engine', phase: 4, status: 'PENDING_PHASE_4' },
+  { id: 'M42', name: 'Encrypted Backup, Verification & Recovery Engine', phase: 4, status: 'ACTIVE' },
   { id: 'M43', name: 'Presentational Guides, AI Voice Assistant & Isolated Demo Sandbox', phase: 9, status: 'PENDING_PHASE_9' }
 ]);
 

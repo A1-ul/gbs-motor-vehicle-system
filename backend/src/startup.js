@@ -9,6 +9,7 @@ const { closeRedis } = require('./config/redis');
 const { setStartupVerificationReport } = require('./monitoring/health.controller');
 const { logger } = require('./monitoring/logger');
 const { runStartupVerification, formatStartupBanner } = require('../../scripts/startup-verifier');
+const { startCountdownScheduler, stopCountdownScheduler } = require('./queues/countdown.scheduler');
 
 async function startServer(options = {}) {
   const port = options.port !== undefined ? options.port : config.port;
@@ -38,6 +39,10 @@ async function startServer(options = {}) {
     httpServer.listen(port, host, () => resolve());
   });
 
+  if (!options.disableSchedulers) {
+    startCountdownScheduler(options.countdownIntervalMs || 60000);
+  }
+
   const address = httpServer.address();
   const actualPort = typeof address === 'object' && address ? address.port : port;
   const listenInfo = { host, port: actualPort };
@@ -54,6 +59,7 @@ async function startServer(options = {}) {
 
   async function shutdown() {
     logger.info('Shutting down GBS UIMDES Server cleanly...');
+    stopCountdownScheduler();
     await closeSocketServer();
     if (httpServer.listening) {
       await new Promise((resolve) => httpServer.close(() => resolve()));

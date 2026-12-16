@@ -1,6 +1,7 @@
 {
-  "version": "1.0.0",
+  "version": "2.0.0",
   "enforcement": "BACKEND_AND_DATABASE_MANDATORY",
+  "unrestrictedEngineVehicleResolution": true,
   "roles": {
     "DEVELOPER": {
       "scope": "GLOBAL_CROSS_TENANT",
@@ -30,13 +31,29 @@
         "users:verify_approve",
         "users:manage_status",
         "machines:manage",
+        "devices:connect_cable_guide",
+        "devices:oem_protocols",
+        "devices:authorize_active_test",
+        "diagnostics:full_scan",
+        "diagnostics:heavy_duty",
+        "diagnostics:root_cause_confirm",
+        "diagnostics:verify_repair",
+        "diagnostics:clear_dtc",
         "diagnostics:read",
+        "anatomy:full_3d",
+        "repair:approved_standard",
+        "repair:oem_procedures",
+        "repair:unrestricted_all_methods",
+        "firmware:validate_update",
+        "parts:verify_compatibility",
         "maintenance:manage",
         "reports:read_export",
+        "reports:generate_certify",
         "migration:execute_tenant",
         "billing:manage_tenant",
         "audit:read_tenant",
-        "consultation:read"
+        "consultation:host",
+        "consultation:request"
       ],
       "explicitlyDenied": [
         "developer:*",
@@ -50,19 +67,26 @@
       "competenceTier": 4,
       "permissions": [
         "devices:connect",
+        "devices:connect_cable_guide",
         "devices:oem_protocols",
         "devices:authorize_active_test",
+        "devices:motherboard_signal",
         "diagnostics:full_scan",
         "diagnostics:deep_analysis",
         "diagnostics:heavy_duty",
+        "diagnostics:root_cause_confirm",
         "diagnostics:verify_repair",
+        "diagnostics:clear_dtc",
         "firmware:diagnose",
         "firmware:validate_update",
         "anatomy:full_3d",
+        "repair:approved_standard",
         "repair:oem_procedures",
+        "repair:unrestricted_all_methods",
         "parts:verify_compatibility",
         "reports:generate_certify",
-        "consultation:host"
+        "consultation:host",
+        "consultation:request"
       ],
       "explicitlyDenied": [
         "developer:*",
@@ -74,18 +98,27 @@
       "competenceTier": 3,
       "permissions": [
         "devices:connect",
+        "devices:connect_cable_guide",
+        "devices:oem_protocols",
+        "devices:authorize_active_test",
         "devices:motherboard_signal",
         "diagnostics:full_scan",
         "diagnostics:deep_analysis",
         "diagnostics:heavy_duty",
         "diagnostics:root_cause_confirm",
         "diagnostics:verify_repair",
+        "diagnostics:clear_dtc",
         "firmware:diagnose",
+        "firmware:validate_update",
         "anatomy:full_3d",
+        "repair:approved_standard",
         "repair:supervised_procedures",
+        "repair:oem_procedures",
+        "repair:unrestricted_all_methods",
         "parts:verify_compatibility",
         "reports:generate_certify",
-        "consultation:host"
+        "consultation:host",
+        "consultation:request"
       ],
       "explicitlyDenied": [
         "developer:*",
@@ -96,20 +129,35 @@
       "scope": "SINGLE_TENANT",
       "competenceTier": 2,
       "permissions": [
+        "devices:connect",
         "devices:connect_cable_guide",
+        "devices:oem_protocols",
+        "devices:authorize_active_test",
+        "devices:motherboard_signal",
         "diagnostics:full_scan",
+        "diagnostics:deep_analysis",
+        "diagnostics:heavy_duty",
+        "diagnostics:root_cause_confirm",
+        "diagnostics:verify_repair",
+        "diagnostics:clear_dtc",
         "diagnostics:read",
+        "firmware:diagnose",
+        "firmware:validate_update",
         "anatomy:workshop_3d",
+        "anatomy:full_3d",
         "repair:approved_standard",
+        "repair:oem_procedures",
+        "repair:unrestricted_all_methods",
         "repair:submit_for_verification",
         "parts:lookup",
-        "consultation:join"
+        "parts:verify_compatibility",
+        "reports:generate_certify",
+        "consultation:join",
+        "consultation:request"
       ],
       "explicitlyDenied": [
         "developer:*",
-        "repair:uncertified_high_voltage",
-        "firmware:flash_unauthorized",
-        "diagnostics:close_without_verification"
+        "users:role_counts_droplist"
       ]
     },
     "OPERATOR": {
@@ -118,15 +166,22 @@
       "permissions": [
         "machines:read_assigned",
         "safety:view_restrictions",
+        "devices:connect_cable_guide",
+        "devices:authorize_active_test",
+        "diagnostics:full_scan",
+        "diagnostics:heavy_duty",
         "diagnostics:submit_symptom",
+        "diagnostics:verify_repair",
+        "diagnostics:clear_dtc",
+        "anatomy:full_3d",
+        "repair:approved_standard",
+        "repair:unrestricted_all_methods",
+        "parts:verify_compatibility",
         "consultation:request"
       ],
       "explicitlyDenied": [
         "developer:*",
-        "repair:dismantle",
-        "repair:high_voltage",
-        "repair:hydraulic_pressurized",
-        "diagnostics:clear_dtc"
+        "users:role_counts_droplist"
       ]
     },
     "VEHICLE_OWNER": {
@@ -135,15 +190,21 @@
       "permissions": [
         "machines:read_owned",
         "safety:view_simple_explanation",
+        "devices:connect_cable_guide",
+        "devices:authorize_active_test",
+        "diagnostics:full_scan",
+        "diagnostics:verify_repair",
+        "diagnostics:clear_dtc",
+        "anatomy:full_3d",
+        "repair:approved_standard",
+        "repair:unrestricted_all_methods",
+        "parts:verify_compatibility",
         "reports:read_owned",
         "consultation:request"
       ],
       "explicitlyDenied": [
         "developer:*",
-        "repair:dismantle",
-        "repair:high_voltage",
-        "repair:hydraulic_pressurized",
-        "diagnostics:clear_dtc"
+        "users:role_counts_droplist"
       ]
     }
   }
