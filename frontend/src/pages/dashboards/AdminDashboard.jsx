@@ -1,0 +1,253 @@
+import React, { useEffect, useState } from 'react';
+import { Users, Truck, Box, Wrench, Database, CreditCard, ShieldCheck, ChevronDown } from 'lucide-react';
+import AppShell from '../../components/AppShell';
+import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
+import Machine3DViewer from '../../components/Machine3DViewer';
+import RepairAndVerificationPanel from '../../components/RepairAndVerificationPanel';
+import DataMigrationPanel from '../../components/DataMigrationPanel';
+import { apiRequest } from '../../services/api';
+
+const NAV = [
+  { id: 'overview', label: 'Users & Role Counts', icon: Users },
+  { id: 'fleet', label: 'Fleet & Register Machine', icon: Truck },
+  { id: 'diagnostics', label: 'Diagnostics & Cables', icon: Wrench },
+  { id: 'anatomy', label: '3D Twin & Sequences', icon: Box },
+  { id: 'repair', label: 'Verification & Reports', icon: ShieldCheck },
+  { id: 'migration', label: '12-Stage Data Migration', icon: Database },
+  { id: 'billing', label: 'Subscription & Audit', icon: CreditCard }
+];
+
+export default function AdminDashboard() {
+  const [tab, setTab] = useState('overview');
+  const [roleCounts, setRoleCounts] = useState(null);
+  const [selectedRoleDrop, setSelectedRoleDrop] = useState('');
+  const [dropListOpen, setDropListOpen] = useState(false);
+  const [users, setUsers] = useState([]);
+  const [machines, setMachines] = useState([]);
+  const [catalog, setCatalog] = useState([]);
+  const [selectedMachineId, setSelectedMachineId] = useState('');
+  const [subInfo, setSubInfo] = useState(null);
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [newMachine, setNewMachine] = useState({ generationId: '', vinOrSerial: '', productionYear: '2024', registrationPlate: '' });
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+
+  const loadRoleCountsAndUsers = async (roleFilter = '') => {
+    const [rc, u] = await Promise.all([
+      apiRequest('/users/role-counts').catch(() => null),
+      apiRequest(`/users${roleFilter ? `?role=${encodeURIComponent(roleFilter)}` : ''}`).catch(() => ({ users: [] }))
+    ]);
+    setRoleCounts(rc);
+    setUsers(u.users || []);
+  };
+
+  const loadMachines = async () => {
+    const [m, c] = await Promise.all([
+      apiRequest('/machines').catch(() => ({ machines: [] })),
+      apiRequest('/machines/catalog').catch(() => ({ generations: [] }))
+    ]);
+    setMachines(m.machines || []);
+    setCatalog(c.generations || []);
+    if (m.machines?.[0] && !selectedMachineId) setSelectedMachineId(m.machines[0].id);
+    if (c.generations?.[0] && !newMachine.generationId) {
+      setNewMachine((p) => ({ ...p, generationId: c.generations[0].id }));
+    }
+  };
+
+  useEffect(() => {
+    loadRoleCountsAndUsers();
+    loadMachines();
+    apiRequest('/tenants/me/subscription').then(setSubInfo).catch(() => {});
+    apiRequest('/audit').then((r) => setAuditLogs(r.auditLogs || [])).catch(() => {});
+  }, []);
+
+  const handleSelectRoleFilter = async (roleCode) => {
+    setSelectedRoleDrop(roleCode);
+    await loadRoleCountsAndUsers(roleCode);
+  };
+
+  const handleApproveUser = async (userId, decision) => {
+    setErr('');
+    try {
+      await apiRequest(`/users/${userId}/approve`, { method: 'PATCH', body: { decision } });
+      setMsg(`User ${decision} successfully (DB role counts synchronized).`);
+      await loadRoleCountsAndUsers(selectedRoleDrop);
+    } catch (e) {
+      setErr(e.message);
+    }
+  };
+
+  const handleRegisterMachine = async (e) => {
+    e.preventDefault();
+    setErr('');
+    try {
+      const res = await apiRequest('/machines', {
+        method: 'POST',
+        body: {
+          generationId: newMachine.generationId,
+          vinOrSerial: newMachine.vinOrSerial,
+          productionYear: Number(newMachine.productionYear),
+          registrationPlate: newMachine.registrationPlate || undefined
+        }
+      });
+      setMsg(`Registered ${res.machine.vin_or_serial} with auto-provisioned 3D Digital Twin!`);
+      setSelectedMachineId(res.machine.id);
+      await loadMachines();
+    } catch (ex) {
+      setErr(ex.message);
+    }
+  };
+
+  return (
+    <AppShell
+      title="Tenant Administrator Operational Center"
+      subtitle="Organization governance, live PostgreSQL-verified role registration counts, machine onboarding, billing & 12-stage data migration"
+      heroImage="/assets/images/login-admin.png"
+      navItems={NAV}
+      activeTab={tab}
+      onTabChange={setTab}
+      machines={machines}
+    >
+      {msg && <div className="p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-200">{msg}</div>}
+      {err && <div className="p-3 rounded-lg bg-red-500/15 border border-red-500/40 text-xs text-red-200">{err}</div>}
+
+      {tab === 'overview' && (
+        <div className="space-y-6">
+          {/* Mandatory Admin Drop-List Role Registration Counts (Live DB Parity) */}
+          <div className="gbs-panel p-4 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h4 className="font-bold text-white text-sm">Live Registered Users by Role (PostgreSQL Source of Truth)</h4>
+                <p className="text-xs text-slate-400">
+                  Total Registered Users: <span className="font-bold text-sky-300">{roleCounts?.totals?.totalRegisteredUsers ?? 0}</span> • Active: <span className="text-emerald-300">{roleCounts?.totals?.totalActiveUsers ?? 0}</span> • Pending Review: <span className="text-amber-300">{roleCounts?.totals?.totalPendingApprovals ?? 0}</span>
+                </p>
+              </div>
+              <button
+                onClick={() => setDropListOpen((v) => !v)}
+                className="gbs-btn-primary text-xs"
+              >
+                <span>Role Registration Count Drop-List</span>
+                <ChevronDown className={`w-4 h-4 transition-transform ${dropListOpen ? 'rotate-180' : ''}`} />
+              </button>
+            </div>
+
+            {dropListOpen && roleCounts?.roles && (
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2 border-t border-slate-800">
+                {roleCounts.roles.map((r) => (
+                  <button
+                    key={r.roleCode}
+                    onClick={() => handleSelectRoleFilter(r.roleCode === selectedRoleDrop ? '' : r.roleCode)}
+                    className={`text-left p-3 rounded-lg border text-xs transition ${
+                      selectedRoleDrop === r.roleCode ? 'bg-sky-500/20 border-sky-400' : 'bg-slate-950/75 border-slate-800 hover:border-slate-700'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between font-bold text-white">
+                      <span>{r.roleName}</span>
+                      <span className="text-base text-sky-300 font-mono">{r.totalRegistered}</span>
+                    </div>
+                    <div className="text-[11px] text-slate-400 mt-1">
+                      Active: {r.activeUsers} • Pending: {r.pendingApprovalUsers} • Inactive: {r.inactiveDisabledUsers}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* User Approval & Cross-Check List */}
+            <div className="space-y-2 pt-2 border-t border-slate-800">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-slate-300">
+                  Cross-Check Directory {selectedRoleDrop ? `(Filtered: ${selectedRoleDrop})` : '(All Organization Roles)'}: {users.length} record(s)
+                </span>
+                {selectedRoleDrop && (
+                  <button onClick={() => handleSelectRoleFilter('')} className="text-sky-400 hover:underline">Clear Role Filter</button>
+                )}
+              </div>
+              {users.map((u) => (
+                <div key={u.id} className="p-3 rounded-lg bg-slate-950/70 border border-slate-800 text-xs flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="font-bold text-white">{u.full_name} <span className="text-sky-300 font-mono">[{u.role_code}]</span></div>
+                    <div className="text-slate-400">{u.email} • Approval: {u.approval_status} • Status: {u.account_status}</div>
+                  </div>
+                  {u.approval_status === 'PENDING_REVIEW' && (
+                    <div className="flex gap-2">
+                      <button onClick={() => handleApproveUser(u.id, 'APPROVED')} className="gbs-btn-primary py-1 px-2.5 text-xs">Approve</button>
+                      <button onClick={() => handleApproveUser(u.id, 'REJECTED')} className="gbs-btn-danger py-1 px-2.5 text-xs">Reject</button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'fleet' && (
+        <div className="gbs-panel p-4 space-y-4">
+          <h4 className="font-bold text-white text-sm">Version-Controlled Machine Registration</h4>
+          <form onSubmit={handleRegisterMachine} className="grid sm:grid-cols-4 gap-3 items-end text-xs">
+            <div>
+              <label className="gbs-label">Reference Generation</label>
+              <select value={newMachine.generationId} onChange={(e) => setNewMachine((p) => ({ ...p, generationId: e.target.value }))} className="gbs-input">
+                {catalog.map((g) => (
+                  <option key={g.id} value={g.id}>{g.manufacturer_name} {g.model_name} — {g.generation_code} ({g.year_start}-{g.year_end || 'Present'})</option>
+                ))}
+              </select>
+            </div>
+            <div><label className="gbs-label">VIN / Serial #</label><input required value={newMachine.vinOrSerial} onChange={(e) => setNewMachine((p) => ({ ...p, vinOrSerial: e.target.value }))} className="gbs-input" /></div>
+            <div><label className="gbs-label">Production Year</label><input required type="number" value={newMachine.productionYear} onChange={(e) => setNewMachine((p) => ({ ...p, productionYear: e.target.value }))} className="gbs-input" /></div>
+            <button type="submit" className="gbs-btn-primary">Register &amp; Provision Twin</button>
+          </form>
+
+          <div className="space-y-2 text-xs">
+            {machines.map((m) => (
+              <div
+                key={m.id}
+                onClick={() => setSelectedMachineId(m.id)}
+                className={`p-3 rounded-lg border cursor-pointer flex items-center justify-between ${
+                  selectedMachineId === m.id ? 'bg-sky-500/15 border-sky-400' : 'bg-slate-950/70 border-slate-800'
+                }`}
+              >
+                <div>
+                  <div className="font-bold text-white">{m.manufacturer_name} {m.model_name} ({m.production_year})</div>
+                  <div className="text-slate-400 font-mono">{m.vin_or_serial} • Gen: {m.generation_code}</div>
+                </div>
+                <span className="px-2 py-0.5 rounded bg-slate-800 text-sky-300 font-semibold">{m.diagnostic_status}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {tab === 'diagnostics' && <CableAndDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
+      {tab === 'anatomy' && <Machine3DViewer machineId={selectedMachineId} />}
+      {tab === 'repair' && <RepairAndVerificationPanel machineId={selectedMachineId} canCertifyReport={true} />}
+      {tab === 'migration' && <DataMigrationPanel />}
+
+      {tab === 'billing' && (
+        <div className="grid lg:grid-cols-2 gap-6 text-xs">
+          <div className="gbs-panel p-4 space-y-2">
+            <h4 className="font-bold text-white text-sm">Active Tenant Subscription &amp; Plan</h4>
+            {subInfo?.subscription ? (
+              <div className="space-y-1 text-slate-300">
+                <div>Plan: <strong className="text-sky-300">{subInfo.subscription.plan_name}</strong></div>
+                <div>Status: <strong className="text-emerald-300">{subInfo.subscription.status}</strong></div>
+                <div>Countdown: {subInfo.countdown?.remainingDays ?? 0}d {subInfo.countdown?.remainingHours ?? 0}h</div>
+              </div>
+            ) : <p className="text-slate-400">Loading subscription...</p>}
+          </div>
+          <div className="gbs-panel p-4 space-y-2">
+            <h4 className="font-bold text-white text-sm">Immutable Audit Logs ({auditLogs.length})</h4>
+            <div className="max-h-56 overflow-y-auto space-y-1.5">
+              {auditLogs.slice(0, 15).map((a) => (
+                <div key={a.id} className="p-2 rounded bg-slate-950/70 border border-slate-800">
+                  <span className="font-mono text-sky-300">{a.action}</span> — <span className="text-slate-400">{a.entity_type}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </AppShell>
+  );
+}

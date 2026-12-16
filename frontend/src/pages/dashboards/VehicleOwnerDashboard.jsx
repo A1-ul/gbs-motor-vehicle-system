@@ -1,0 +1,111 @@
+import React, { useEffect, useState } from 'react';
+import { Car, HeartPulse, FileDown, Video, Wrench } from 'lucide-react';
+import AppShell from '../../components/AppShell';
+import RepairAndVerificationPanel from '../../components/RepairAndVerificationPanel';
+import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
+import { apiRequest, downloadProtectedFile } from '../../services/api';
+
+const NAV = [
+  { id: 'summary', label: 'Simple Health Overview', icon: HeartPulse },
+  { id: 'repair', label: 'Guided Help & Cost Info', icon: Wrench },
+  { id: 'reports', label: 'Verified Service & Reports', icon: FileDown },
+  { id: 'consultation', label: 'Talk to Engineer Live', icon: Video }
+];
+
+export default function VehicleOwnerDashboard() {
+  const [tab, setTab] = useState('summary');
+  const [machines, setMachines] = useState([]);
+  const [selectedMachineId, setSelectedMachineId] = useState('');
+  const [faults, setFaults] = useState([]);
+  const [reports, setReports] = useState([]);
+  const [history, setHistory] = useState([]);
+
+  useEffect(() => {
+    apiRequest('/machines')
+      .then((res) => {
+        const list = res.machines || [];
+        setMachines(list);
+        if (list[0]) {
+          setSelectedMachineId(list[0].id);
+          apiRequest(`/diagnostics/faults?machineId=${list[0].id}`).then((f) => setFaults(f.faults || [])).catch(() => {});
+          apiRequest(`/reports?machineId=${list[0].id}`).then((r) => setReports(r.reports || [])).catch(() => {});
+          apiRequest(`/maintenance/machines/${list[0].id}/service-history`).then((h) => setHistory(h.serviceHistory || [])).catch(() => {});
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  return (
+    <AppShell
+      title="Vehicle & Device Owner Health Portal"
+      subtitle="Plain-language fault explanations, safe visual checks, verified service history & instant video support from certified engineers"
+      heroImage="/assets/images/login-vehicle-owner.png"
+      navItems={NAV}
+      activeTab={tab}
+      onTabChange={setTab}
+      machines={machines}
+    >
+      {tab === 'summary' && (
+        <div className="space-y-4">
+          <div className="grid sm:grid-cols-2 gap-4">
+            {machines.map((m) => (
+              <div key={m.id} onClick={() => setSelectedMachineId(m.id)} className="gbs-panel p-4 space-y-2 cursor-pointer">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-white font-bold">
+                    <Car className="w-5 h-5 text-sky-400" />
+                    <span>{m.manufacturer_name} {m.model_name}</span>
+                  </div>
+                  <span className="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-xs font-bold">{m.diagnostic_status}</span>
+                </div>
+                <div className="text-xs text-slate-400 font-mono">VIN: {m.vin_or_serial} • Health Score: {m.health_score ?? 'Checking'}%</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="gbs-panel p-4 space-y-3">
+            <h4 className="font-bold text-white text-sm">Plain-Language Explanation of Active Issues</h4>
+            {faults.length === 0 ? (
+              <p className="text-xs text-emerald-300">No active warning notices detected on your selected vehicle.</p>
+            ) : (
+              faults.map((f) => (
+                <div key={f.id} className="p-3 rounded-lg bg-slate-950/75 border border-slate-800 text-xs space-y-1">
+                  <div className="font-bold text-amber-300">{f.title} ({f.severity})</div>
+                  <p className="text-slate-200">{f.simple_explanation}</p>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {tab === 'repair' && <RepairAndVerificationPanel machineId={selectedMachineId} canCertifyReport={false} />}
+
+      {tab === 'reports' && (
+        <div className="grid lg:grid-cols-2 gap-4 text-xs">
+          <div className="gbs-panel p-4 space-y-2">
+            <h4 className="font-bold text-white text-sm">Verified Service History ({history.length})</h4>
+            {history.length === 0 ? <p className="text-slate-400">No completed service logs yet.</p> : history.map((h) => (
+              <div key={h.id} className="p-2.5 rounded bg-slate-950/75 border border-slate-800">
+                <div className="font-semibold text-white">{h.service_summary}</div>
+                <div className="text-emerald-300">Verified Resolved: {String(h.verified_resolved)}</div>
+              </div>
+            ))}
+          </div>
+          <div className="gbs-panel p-4 space-y-2">
+            <h4 className="font-bold text-white text-sm">Official PDF Reports ({reports.length})</h4>
+            {reports.length === 0 ? <p className="text-slate-400">No reports issued yet.</p> : reports.map((r) => (
+              <div key={r.id} className="p-2.5 rounded bg-slate-950/75 border border-slate-800 flex items-center justify-between">
+                <span className="font-mono text-sky-300">{r.report_number}</span>
+                <button onClick={() => downloadProtectedFile(`/reports/${r.id}/download`, `${r.report_number}.pdf`)} className="gbs-btn-secondary py-1 px-2 text-xs">
+                  Download PDF
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {tab === 'consultation' && <ConsultationMeshPanel machineId={selectedMachineId} canHost={false} />}
+    </AppShell>
+  );
+}
