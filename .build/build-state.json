@@ -1,8 +1,8 @@
 {
   "system": "GBS_MOTOR_VEHICLE_SYSTEM",
-  "status": "AWAITING_AUTHORIZATION_FOR_PHASE_8",
-  "currentPhase": 7,
-  "currentProcedure": 7,
+  "status": "AWAITING_AUTHORIZATION_FOR_PHASE_9",
+  "currentPhase": 8,
+  "currentProcedure": 8,
   "moduleSystemBackend": "CommonJS",
   "databaseEngine": "PostgreSQL 18.3 (90 domain tables + schema_migrations, 9 migrations)",
   "apiChanges": [
@@ -15,7 +15,12 @@
     "GET/POST /api/v1/devices/* (cables, match, protocols, hardware, connections, motherboard, signals)",
     "GET/POST /api/v1/machines/catalog, GET/POST/PATCH /api/v1/machines (+ failure-history), /api/v1/anatomy/*",
     "POST/GET /api/v1/diagnostics/* (scans/auto-full, scans/:id, engine-health, faults, clear-dtc, sensors/readings, warnings, fault investigations/confirm-evidence, predictive/evaluate)",
-    "GET/POST /api/v1/heavy-duty/* (profiles, dashboard, excavator-15pt, hydraulics, wear, load, structural)"
+    "GET/POST /api/v1/heavy-duty/* (profiles, dashboard, excavator-15pt, hydraulics, wear, load, structural)",
+    "POST/GET /api/v1/repair/* (fault-response, cases, workflows, steps/:stepId, verifications)",
+    "GET/POST /api/v1/parts/* (catalog, verify-compatibility, recommendations)",
+    "POST/GET /api/v1/firmware/* (diagnose, apply)",
+    "POST/GET /api/v1/reports/* (engineering, :reportId, :reportId/download)",
+    "GET/POST /api/v1/maintenance/* (schedules, service-history)"
   ],
   "errorsDiscovered": [
     "PostgreSQL 22001 length truncation: diagnostic_scans.overall_status VARCHAR(32) < 'PARTIALLY_SCANNED_TESTS_REMAINING' (33 chars) and manufacturing_blueprints.documentation_completeness VARCHAR(24) < 'AWAITING_OEM_DOCUMENTATION' (26 chars)",
@@ -23,10 +28,10 @@
   ],
   "errorsFixed": [
     "Added transactional migration 009_schema_enum_length_fixes.sql (+ 009_down.sql) widening overall_status to VARCHAR(48) and documentation_completeness to VARCHAR(40)",
-    "Replaced reused parameter CASE expression with explicit $11 completed_at timestamp and added PostgreSQL 22P02 -> 400 mapping in error-handler.middleware.js — verified 36/36 tests passing"
+    "Replaced reused parameter CASE expression with explicit $11 completed_at timestamp and added PostgreSQL 22P02 -> 400 mapping in error-handler.middleware.js — verified 39/39 tests passing"
   ],
   "unresolvedErrors": [],
-  "lastCompletedTask": "Phase 7 Deep Diagnostics, Auto Full-Scan, Engine Health Restoration, Sensor Cross-Consistency, Root-Cause Investigation Matrix, Predictive Failure, Component Lifespan & All 8 Heavy-Duty Engines (36/36 tests passing, CP-007)",
-  "exactNextTask": "Phase 8 / Procedure 8 — AI Fault Response & User Protection, AI Step-by-Step Repair/Disassembly/Reassembly Guidance, Spare Parts Compatibility, Firmware Safety Gate, Repair Verification with Auto-Reopen, Official PDFKit Engineering Reports & Maintenance Scheduling (REQ-028..REQ-034)",
-  "lastUpdated": "2026-12-16T22:42:30Z"
+  "lastCompletedTask": "Phase 8 AI Fault Response & User Protection, AI Step-by-Step Repair Guidance, Spare Parts Compatibility, ECU Firmware Voltage/Safety Gate, Repair Verification with Auto-Reopen, Official PDFKit Engineering Reports & Maintenance Scheduling (39/39 tests passing, CP-008)",
+  "exactNextTask": "Phase 9 / Procedure 9 — Live Video & Voice Mesh Consultation, BullMQ Async Data Migration Pipeline, AI Voice Assistant & Isolated Demo Sandbox Mode (M34, M41, M43 / REQ-035, REQ-036, REQ-037)",
+  "lastUpdated": "2026-12-16T22:50:00Z"
 }

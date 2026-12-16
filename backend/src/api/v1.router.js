@@ -13,6 +13,11 @@ const machinesRoutes = require('../machines/machines.routes');
 const anatomyRoutes = require('../anatomy/anatomy.routes');
 const diagnosticsRoutes = require('../diagnostics/diagnostics.routes');
 const heavyDutyRoutes = require('../heavy_duty/heavy-duty.routes');
+const repairRoutes = require('../repair/repair.routes');
+const partsRoutes = require('../parts/parts.routes');
+const firmwareRoutes = require('../firmware/firmware.routes');
+const reportsRoutes = require('../reports/reports.routes');
+const maintenanceRoutes = require('../maintenance/maintenance.routes');
 const { MODULE_REGISTRY } = require('../config/constants');
 const { config } = require('../config/env');
 
@@ -42,6 +47,11 @@ router.use('/machines', machinesRoutes);
 router.use('/anatomy', anatomyRoutes);
 router.use('/diagnostics', diagnosticsRoutes);
 router.use('/heavy-duty', heavyDutyRoutes);
+router.use('/repair', repairRoutes);
+router.use('/parts', partsRoutes);
+router.use('/firmware', firmwareRoutes);
+router.use('/reports', reportsRoutes);
+router.use('/maintenance', maintenanceRoutes);
 // Hidden Developer Control Center (excluded from tenant/public discovery payloads)
 router.use('/dev-control', developerRoutes);
 
