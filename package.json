@@ -17,7 +17,7 @@
     "migrate:down": "node scripts/run-migrations.js down",
     "migrate:status": "node scripts/run-migrations.js status",
     "build:frontend": "npm --prefix frontend run build",
-    "build": "npm install --prefix frontend && npm --prefix frontend run build"
+    "build": "npm --prefix frontend install --include=dev && npm --prefix frontend run build"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

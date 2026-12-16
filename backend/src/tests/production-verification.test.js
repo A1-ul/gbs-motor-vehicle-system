@@ -102,6 +102,25 @@ describe('Phase 1 — GBS UIMDES Enterprise Foundation & Verified Server Startup
     expect(serialized).not.toContain(process.env.ENCRYPTION_KEY || 'NEVER_MATCH');
   });
 
+  test('Production boot helper & CI/CD Render manifests (REQ-052, REQ-053) are valid without localhost hardcoded URLs', async () => {
+    const rootDir = path.resolve(__dirname, '../../..');
+    const { bootstrapDatabaseOnBoot } = require('../../../server');
+    await expect(bootstrapDatabaseOnBoot()).resolves.toBeUndefined();
+
+    const renderYaml = fs.readFileSync(path.join(rootDir, 'render.yaml'), 'utf8');
+    expect(renderYaml).toContain('buildCommand: npm install && npm --prefix frontend install --include=dev && npm --prefix frontend run build');
+    expect(renderYaml).toContain('startCommand: node server.js');
+    expect(renderYaml).toContain('healthCheckPath: /api/v1/health');
+    expect(renderYaml).toContain('RUN_MIGRATIONS_ON_BOOT');
+    expect(renderYaml).not.toMatch(/localhost|127\.0\.0\.1/);
+
+    const ciYaml = fs.readFileSync(path.join(rootDir, '.github', 'workflows', 'ci-cd.yml'), 'utf8');
+    expect(ciYaml).toContain('postgres:18');
+    expect(ciYaml).toContain('npm run startup:verify');
+    expect(ciYaml).toContain('npm test');
+    expect(ciYaml).toContain('RENDER_DEPLOY_HOOK_URL');
+  });
+
   test('Unknown route returns clean 404 structured error envelope', async () => {
     const res = await request(serverInstance.app).get('/api/v1/nonexistent-endpoint');
     expect(res.status).toBe(404);

@@ -1,0 +1,92 @@
+name: GBS UIMDES CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  verify-and-build:
+    name: Build Frontend, Migrate PostgreSQL 18 & Verify Suite
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: gbs_ci
+          POSTGRES_PASSWORD: gbs_ci_password
+          POSTGRES_DB: gbs_uimdes_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      NODE_ENV: test
+      HOST: 127.0.0.1
+      PORT: 5000
+      PG_SSL: "false"
+      DATABASE_URL: postgresql://gbs_ci:gbs_ci_password@127.0.0.1:5432/gbs_uimdes_test
+      TEST_DATABASE_URL: postgresql://gbs_ci:gbs_ci_password@127.0.0.1:5432/gbs_uimdes_test
+      JWT_ACCESS_SECRET: ci_test_access_secret_minimum_64_characters_length_0123456789abcdef
+      JWT_REFRESH_SECRET: ci_test_refresh_secret_minimum_64_characters_length_0123456789abcdef
+      DEVELOPER_JWT_SECRET: ci_test_developer_secret_minimum_64_characters_length_0123456789abcd
+      ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      BCRYPT_ROUNDS: "6"
+      HARDWARE_DEFAULT_MODE: READ_ONLY
+      DEVELOPER_EMAIL: ci-developer@gbs-uimdes.internal
+      DEVELOPER_INITIAL_PASSWORD: CiBootstrapPassword#2026
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install backend dependencies
+        run: npm ci
+
+      - name: Install frontend dependencies and build React Vite bundle
+        run: |
+          npm --prefix frontend ci --include=dev
+          npm --prefix frontend run build
+
+      - name: Apply PostgreSQL migrations and reference catalogs
+        run: npm run migrate:up
+
+      - name: Verify startup readiness report
+        env:
+          NODE_ENV: production
+          RUN_MIGRATIONS_ON_BOOT: "true"
+        run: npm run startup:verify
+
+      - name: Run full Jest automated test suites (12 suites / 46+ tests)
+        run: npm test
+
+  trigger-render-deploy:
+    name: Trigger Render Production Deployment
+    needs: verify-and-build
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Invoke Render Deploy Hook (if configured)
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "RENDER_DEPLOY_HOOK_URL secret not configured; skipping deploy webhook (Render Blueprint auto-deploy or manual hook can be linked)."
+            exit 0
+          fi
+          curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL"
+          echo "Render deployment hook triggered cleanly."

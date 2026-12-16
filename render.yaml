@@ -5,7 +5,7 @@ services:
     plan: free
     region: oregon
     branch: main
-    buildCommand: npm install && npm --prefix frontend install && npm --prefix frontend run build
+    buildCommand: npm install && npm --prefix frontend install --include=dev && npm --prefix frontend run build
     startCommand: node server.js
     healthCheckPath: /api/v1/health
     envVars:
@@ -13,8 +13,14 @@ services:
         value: production
       - key: PORT
         value: "10000"
+      - key: HOST
+        value: 0.0.0.0
       - key: PG_SSL
         value: "true"
+      - key: RUN_MIGRATIONS_ON_BOOT
+        value: "true"
+      - key: BCRYPT_ROUNDS
+        value: "12"
       - key: DATABASE_URL
         fromDatabase:
           name: gbs-uimdes-db
@@ -26,6 +32,10 @@ services:
       - key: DEVELOPER_JWT_SECRET
         generateValue: true
       - key: ENCRYPTION_KEY
+        generateValue: true
+      - key: DEVELOPER_EMAIL
+        value: developer@gbs-uimdes.internal
+      - key: DEVELOPER_INITIAL_PASSWORD
         generateValue: true
       - key: HARDWARE_DEFAULT_MODE
         value: READ_ONLY
