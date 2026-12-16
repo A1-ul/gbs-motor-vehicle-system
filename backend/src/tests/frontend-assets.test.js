@@ -74,5 +74,30 @@ describe('Phase 10 — Real-Life Photographic Assets & Production Frontend Bundl
       expect(imgRes.statusCode).toBe(200);
       expect(imgRes.headers['content-type']).toMatch(/image\/png/);
     }
+
+    // Verify Vite crossorigin same-origin requests succeed on arbitrary Host (e.g. 127.0.0.1:5055 / *.onrender.com),
+    // while untrusted third-party cross-origins are still blocked with 403!
+    const htmlBody = (await request(srv.app).get('/')).text;
+    const assetMatch = htmlBody.match(/src="(\/assets\/[^"]+\.js)"/);
+    expect(assetMatch).toBeTruthy();
+    const jsPath = assetMatch[1];
+
+    const sameOriginLocal = await request(srv.app)
+      .get(jsPath)
+      .set('Host', '127.0.0.1:5055')
+      .set('Origin', 'http://127.0.0.1:5055');
+    expect(sameOriginLocal.statusCode).toBe(200);
+
+    const sameOriginRender = await request(srv.app)
+      .get(jsPath)
+      .set('Host', 'gbs-motor-vehicle-system.onrender.com')
+      .set('Origin', 'https://gbs-motor-vehicle-system.onrender.com');
+    expect(sameOriginRender.statusCode).toBe(200);
+
+    const blockedThirdParty = await request(srv.app)
+      .get('/api/v1/health')
+      .set('Host', 'gbs-motor-vehicle-system.onrender.com')
+      .set('Origin', 'https://evil-unauthorized-site.example');
+    expect(blockedThirdParty.statusCode).toBe(403);
   });
 });

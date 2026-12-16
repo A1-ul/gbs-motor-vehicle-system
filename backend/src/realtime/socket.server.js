@@ -19,9 +19,36 @@ function extractSocketToken(socket) {
 function initSocketServer(httpServer) {
   ioInstance = new Server(httpServer, {
     cors: {
-      origin: config.corsOrigins,
+      origin(origin, callback) {
+        if (!origin) return callback(null, true);
+        if (config.corsOrigins.includes(origin)) return callback(null, true);
+        if (process.env.RENDER_EXTERNAL_URL && origin === process.env.RENDER_EXTERNAL_URL) return callback(null, true);
+        if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin) && !config.isProduction) {
+          return callback(null, true);
+        }
+        return callback(null, false);
+      },
       credentials: true,
       methods: ['GET', 'POST']
+    },
+    allowRequest(req, callback) {
+      const origin = req.headers.origin;
+      if (!origin) return callback(null, true);
+      try {
+        const parsed = new URL(origin);
+        const host = (req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
+        if (host && parsed.host.toLowerCase() === host) {
+          return callback(null, true);
+        }
+      } catch (_) {
+        // fall through to configured origin check
+      }
+      if (config.corsOrigins.includes(origin)) return callback(null, true);
+      if (process.env.RENDER_EXTERNAL_URL && origin === process.env.RENDER_EXTERNAL_URL) return callback(null, true);
+      if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin) && !config.isProduction) {
+        return callback(null, true);
+      }
+      return callback('Origin not allowed by GBS Socket.IO CORS policy', false);
     },
     transports: ['websocket', 'polling']
   });

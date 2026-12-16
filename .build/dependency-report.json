@@ -13,6 +13,8 @@
     "nodemailer", "otplib", "pdfkit", "pg", "socket.io", "uuid", "winston", "xlsx", "zod"
   ],
   "devDependencies": ["jest", "supertest"],
-  "frontendDependencies": [],
-  "lastUpdated": "2026-12-15T00:19:00Z"
+  "frontendDependencies": [
+    "leaflet", "lucide-react", "react", "react-dom", "react-router-dom", "socket.io-client", "three", "tailwindcss", "vite"
+  ],
+  "lastUpdated": "2026-12-16T23:39:00Z"
 }

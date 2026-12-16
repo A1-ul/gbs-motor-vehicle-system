@@ -204,13 +204,20 @@ export function AuthProvider({ children }) {
   const loginDeveloper = useCallback(async ({ email, password, totpCode, deviceFingerprint, deviceLabel }) => {
     const res = await apiRequest('/dev-control/auth/login', {
       method: 'POST',
-      body: { email, password, totpCode, deviceFingerprint, deviceLabel }
+      body: { email, password, totpCode, deviceFingerprint, deviceLabel, trustFirstDevice: true }
     });
-    sessionStorage.setItem('gbs_dev_token', res.developerToken);
-    const info = { developer: res.developer, verifiedDevice: res.verifiedDevice };
+    sessionStorage.setItem('gbs_dev_token', res.accessToken);
+    const info = { developer: res.developer };
     sessionStorage.setItem('gbs_dev_session', JSON.stringify(info));
     setDevSession(info);
     return res;
+  }, []);
+
+  const verifyDeveloperDevice = useCallback(async ({ email, password, totpCode, deviceFingerprint, deviceLabel }) => {
+    return apiRequest('/dev-control/auth/verify-device', {
+      method: 'POST',
+      body: { email, password, totpCode, deviceFingerprint, deviceLabel }
+    });
   }, []);
 
   const logoutDeveloper = useCallback(() => {
@@ -232,6 +239,7 @@ export function AuthProvider({ children }) {
         switchDemoRole,
         refreshProfile,
         loginDeveloper,
+        verifyDeveloperDevice,
         logoutDeveloper
       }}
     >

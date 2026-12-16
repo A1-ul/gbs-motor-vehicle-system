@@ -1,6 +1,6 @@
 {
   "subsystem": "Hidden Enterprise Developer Control Center",
-  "status": "ACTIVE_VERIFIED_BACKEND",
+  "status": "ACTIVE_VERIFIED_FULL_STACK",
   "publicExposure": false,
   "tenantNavigationExposure": false,
   "adminNavigationExposure": false,

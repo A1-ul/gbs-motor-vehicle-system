@@ -5,11 +5,12 @@ import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../services/api';
 
 export default function HiddenDeveloperPortal() {
-  const { devSession, loginDeveloper, logoutDeveloper } = useAuth();
+  const { devSession, loginDeveloper, verifyDeveloperDevice, logoutDeveloper } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [totpCode, setTotpCode] = useState('');
   const [deviceFingerprint, setDeviceFingerprint] = useState('GBS-DEV-CONSOLE-BROWSER');
+  const [needsDeviceVerify, setNeedsDeviceVerify] = useState(false);
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
 
@@ -73,6 +74,21 @@ export default function HiddenDeveloperPortal() {
     setErr('');
     try {
       await loginDeveloper({ email, password, totpCode, deviceFingerprint, deviceLabel: 'Web Console Workstation' });
+      setNeedsDeviceVerify(false);
+    } catch (error) {
+      if (error.code === 'DEVICE_VERIFICATION_REQUIRED') {
+        setNeedsDeviceVerify(true);
+      }
+      setErr(error.message);
+    }
+  };
+
+  const handleVerifyDeviceAndRetry = async () => {
+    setErr('');
+    try {
+      await verifyDeveloperDevice({ email, password, totpCode, deviceFingerprint, deviceLabel: 'Web Console Workstation' });
+      await loginDeveloper({ email, password, totpCode, deviceFingerprint, deviceLabel: 'Web Console Workstation' });
+      setNeedsDeviceVerify(false);
     } catch (error) {
       setErr(error.message);
     }
@@ -135,6 +151,15 @@ export default function HiddenDeveloperPortal() {
               <div><label className="gbs-label">Device Fingerprint</label><input required value={deviceFingerprint} onChange={(e) => setDeviceFingerprint(e.target.value)} className="gbs-input font-mono" /></div>
             </div>
             <button type="submit" className="gbs-btn-primary w-full py-2.5">Verify MFA &amp; Enter Command Center</button>
+            {needsDeviceVerify && (
+              <button
+                type="button"
+                onClick={handleVerifyDeviceAndRetry}
+                className="gbs-btn-secondary w-full py-2 text-amber-300 border-amber-500/40"
+              >
+                Trust &amp; Verify Workstation Device with MFA
+              </button>
+            )}
           </form>
         </div>
       </div>

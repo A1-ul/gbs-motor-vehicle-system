@@ -3,26 +3,43 @@
 const cors = require('cors');
 const { config } = require('./env');
 
+function isSameOriginHost(req, origin) {
+  try {
+    const parsed = new URL(origin);
+    const requestHost = (req.get('x-forwarded-host') || req.get('host') || '').split(',')[0].trim().toLowerCase();
+    return Boolean(requestHost && parsed.host.toLowerCase() === requestHost);
+  } catch (_) {
+    return false;
+  }
+}
+
+function isOriginAllowed(req, origin) {
+  if (!origin) return true;
+  if (isSameOriginHost(req, origin)) return true;
+  if (config.corsOrigins.includes(origin)) return true;
+  if (process.env.RENDER_EXTERNAL_URL && origin === process.env.RENDER_EXTERNAL_URL) return true;
+  return false;
+}
+
 function createCorsMiddleware() {
-  return cors({
-    origin(origin, callback) {
-      // Allow same-origin requests, server-to-server health checks, and curl/test clients without Origin
-      if (!origin) {
-        return callback(null, true);
-      }
-      if (config.corsOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      const err = new Error(`CORS policy blocked unauthorized origin: ${origin}`);
-      err.statusCode = 403;
-      return callback(err, false);
-    },
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Tenant-Id', 'X-Device-Fingerprint', 'X-Request-Id']
+  return cors((req, callback) => {
+    const origin = req.header('Origin');
+    if (isOriginAllowed(req, origin)) {
+      return callback(null, {
+        origin: true,
+        credentials: true,
+        methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+        allowedHeaders: ['Content-Type', 'Authorization', 'X-Tenant-Id', 'X-Device-Fingerprint', 'X-Request-Id']
+      });
+    }
+    const err = new Error(`CORS policy blocked unauthorized origin: ${origin}`);
+    err.statusCode = 403;
+    return callback(err, { origin: false });
   });
 }
 
 module.exports = {
+  isSameOriginHost,
+  isOriginAllowed,
   createCorsMiddleware
 };

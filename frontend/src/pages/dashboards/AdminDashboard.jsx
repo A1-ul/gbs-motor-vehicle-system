@@ -228,10 +228,11 @@ export default function AdminDashboard() {
         <div className="grid lg:grid-cols-2 gap-6 text-xs">
           <div className="gbs-panel p-4 space-y-2">
             <h4 className="font-bold text-white text-sm">Active Tenant Subscription &amp; Plan</h4>
-            {subInfo?.subscription ? (
+            {subInfo?.tenant ? (
               <div className="space-y-1 text-slate-300">
-                <div>Plan: <strong className="text-sky-300">{subInfo.subscription.plan_name}</strong></div>
-                <div>Status: <strong className="text-emerald-300">{subInfo.subscription.status}</strong></div>
+                <div>Plan: <strong className="text-sky-300">{subInfo.tenant.planName || subInfo.tenant.planCode}</strong> ({subInfo.tenant.billingCycle})</div>
+                <div>Status: <strong className="text-emerald-300">{subInfo.tenant.status}</strong></div>
+                <div>Quota: {subInfo.tenant.maxUsers} users / {subInfo.tenant.maxMachines} machines</div>
                 <div>Countdown: {subInfo.countdown?.remainingDays ?? 0}d {subInfo.countdown?.remainingHours ?? 0}h</div>
               </div>
             ) : <p className="text-slate-400">Loading subscription...</p>}
