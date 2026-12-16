@@ -14,10 +14,17 @@ function notFoundHandler(req, res) {
 }
 
 function errorHandler(err, req, res, _next) {
-  const statusCode = err.statusCode || err.status || 500;
-  const code = err.code || (statusCode >= 500 ? 'INTERNAL_SERVER_ERROR' : 'REQUEST_ERROR');
+  let statusCode = err.statusCode || err.status || 500;
+  let code = err.code || (statusCode >= 500 ? 'INTERNAL_SERVER_ERROR' : 'REQUEST_ERROR');
+  let message = err.message || 'Request failed';
 
-  logger.error(err.message || 'Unhandled server error', {
+  if (err.code === '22P02' && !err.statusCode) {
+    statusCode = 400;
+    code = 'INVALID_IDENTIFIER';
+    message = 'Invalid identifier format in request.';
+  }
+
+  logger.error(message, {
     statusCode,
     code,
     method: req.method,
@@ -30,7 +37,7 @@ function errorHandler(err, req, res, _next) {
       code,
       message: statusCode >= 500 && config.isProduction
         ? 'An internal server error occurred. Please contact GBS engineering support.'
-        : (err.message || 'Request failed'),
+        : message,
       ...(err.details ? { details: err.details } : {})
     }
   });

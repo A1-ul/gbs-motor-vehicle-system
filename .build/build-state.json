@@ -1,10 +1,10 @@
 {
   "system": "GBS_MOTOR_VEHICLE_SYSTEM",
-  "status": "AWAITING_AUTHORIZATION_FOR_PHASE_7",
-  "currentPhase": 6,
-  "currentProcedure": 6,
+  "status": "AWAITING_AUTHORIZATION_FOR_PHASE_8",
+  "currentPhase": 7,
+  "currentProcedure": 7,
   "moduleSystemBackend": "CommonJS",
-  "databaseEngine": "PostgreSQL 18.3 (90 domain tables + schema_migrations)",
+  "databaseEngine": "PostgreSQL 18.3 (90 domain tables + schema_migrations, 9 migrations)",
   "apiChanges": [
     "POST /api/v1/auth/register, /login, /refresh, /logout, GET /api/v1/auth/me",
     "GET /api/v1/users/role-counts, GET /api/v1/users, GET/PATCH/DELETE /api/v1/users/:id (+ /approve, /status, /role)",
@@ -13,17 +13,20 @@
     "POST /api/v1/tenants/register, /webhooks/payment, /me/location/ping, GET /plans, /me/subscription, /me/invoices, POST /me/checkout",
     "Hidden Developer Control Center /api/v1/dev-control/*",
     "GET/POST /api/v1/devices/* (cables, match, protocols, hardware, connections, motherboard, signals)",
-    "GET/POST /api/v1/machines/catalog (+ /manufacturers, /models, /generations), GET/POST/PATCH /api/v1/machines (+ /:id/failure-history)",
-    "GET/POST /api/v1/anatomy/generations/:id/* (overview, systems, blueprints, components, sequences), GET /components/:id, POST /connections, GET /machines/:id/connections, /3d-model, /digital-twin (+ PATCH /sync), POST /sequences/validate-step, POST /machines/:id/localize-fault"
+    "GET/POST /api/v1/machines/catalog, GET/POST/PATCH /api/v1/machines (+ failure-history), /api/v1/anatomy/*",
+    "POST/GET /api/v1/diagnostics/* (scans/auto-full, scans/:id, engine-health, faults, clear-dtc, sensors/readings, warnings, fault investigations/confirm-evidence, predictive/evaluate)",
+    "GET/POST /api/v1/heavy-duty/* (profiles, dashboard, excavator-15pt, hydraulics, wear, load, structural)"
   ],
   "errorsDiscovered": [
-    "part_compatibility_matrix lacked seeded links between spare_parts_catalog and components, returning only 1 OEM part on CMP-WATER-PUMP instead of OEM + approved replacement"
+    "PostgreSQL 22001 length truncation: diagnostic_scans.overall_status VARCHAR(32) < 'PARTIALLY_SCANNED_TESTS_REMAINING' (33 chars) and manufacturing_blueprints.documentation_completeness VARCHAR(24) < 'AWAITING_OEM_DOCUMENTATION' (26 chars)",
+    "PostgreSQL 42P08 reused boolean parameter $6 inside CASE WHEN $6 THEN NOW() in runAutomaticFullScan"
   ],
   "errorsFixed": [
-    "Added idempotent part_compatibility_matrix mappings in database/seeders/seed_reference_catalogs.sql and verified 33/33 Jest tests passing"
+    "Added transactional migration 009_schema_enum_length_fixes.sql (+ 009_down.sql) widening overall_status to VARCHAR(48) and documentation_completeness to VARCHAR(40)",
+    "Replaced reused parameter CASE expression with explicit $11 completed_at timestamp and added PostgreSQL 22P02 -> 400 mapping in error-handler.middleware.js — verified 36/36 tests passing"
   ],
   "unresolvedErrors": [],
-  "lastCompletedTask": "Phase 6 Machine Registry, Versioned Generations, MAAIE Machine Anatomy & Manufacturing Blueprints, Component Identity & Connections, 3D Exploded Model, Digital Twin, Dependency Sequences & Part-Level Fault Localization (33/33 tests passing, CP-006)",
-  "exactNextTask": "Phase 7 / Procedure 7 — Deep Diagnostics, Automatic Full-System Scan, Engine Health Restoration, Root-Cause Investigation, Sensor Intelligence, Predictive Failure & All 8 Heavy-Duty Engines including 15-Point CAT Excavator Inspection (REQ-022..REQ-027)",
-  "lastUpdated": "2026-12-16T22:34:00Z"
+  "lastCompletedTask": "Phase 7 Deep Diagnostics, Auto Full-Scan, Engine Health Restoration, Sensor Cross-Consistency, Root-Cause Investigation Matrix, Predictive Failure, Component Lifespan & All 8 Heavy-Duty Engines (36/36 tests passing, CP-007)",
+  "exactNextTask": "Phase 8 / Procedure 8 — AI Fault Response & User Protection, AI Step-by-Step Repair/Disassembly/Reassembly Guidance, Spare Parts Compatibility, Firmware Safety Gate, Repair Verification with Auto-Reopen, Official PDFKit Engineering Reports & Maintenance Scheduling (REQ-028..REQ-034)",
+  "lastUpdated": "2026-12-16T22:42:30Z"
 }
