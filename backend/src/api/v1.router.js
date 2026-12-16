@@ -9,6 +9,8 @@ const auditRoutes = require('../audit/audit.routes');
 const tenantRoutes = require('../tenants/tenant.routes');
 const developerRoutes = require('../developer/developer.routes');
 const devicesRoutes = require('../devices/devices.routes');
+const machinesRoutes = require('../machines/machines.routes');
+const anatomyRoutes = require('../anatomy/anatomy.routes');
 const { MODULE_REGISTRY } = require('../config/constants');
 const { config } = require('../config/env');
 
@@ -34,6 +36,8 @@ router.use('/notifications', notificationRoutes);
 router.use('/audit', auditRoutes);
 router.use('/tenants', tenantRoutes);
 router.use('/devices', devicesRoutes);
+router.use('/machines', machinesRoutes);
+router.use('/anatomy', anatomyRoutes);
 // Hidden Developer Control Center (excluded from tenant/public discovery payloads)
 router.use('/dev-control', developerRoutes);
 

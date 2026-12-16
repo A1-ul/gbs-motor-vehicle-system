@@ -359,6 +359,147 @@ JOIN components c ON c.generation_id = g.id AND c.component_code = 'CMP-WATER-PU
 WHERE g.generation_code = 'GEN-2023-XW60'
 ON CONFLICT (generation_id, system_id, sequence_mode, step_number) DO NOTHING;
 
+-- Assembly Sequence & Fastener Torque Specs for Prius Cooling
+INSERT INTO assembly_sequences (generation_id, system_id, sequence_mode, step_number, component_id, depends_on_step_number, action_title, simple_instruction, technical_instruction, required_tools, connectors_to_handle, inspection_check, verification_test, safety_lock_reason, min_competence_tier)
+SELECT g.id, s.id, 'ASSEMBLY', 1, c.id, NULL,
+  'Seat New O-Ring & Mount Electric Water Pump',
+  'Install a new OEM O-ring, place the electric water pump on the engine block, and tighten all 3 bolts in cross order.',
+  'Clean mating flange, install dry/coolant-lubed OEM EPDM O-ring, install 3x M8 flange bolts hand-tight, torque evenly in star pattern to 21.0 Nm.',
+  '["12mm socket","Calibrated torque wrench (10-40 Nm)","Lint-free shop cloth"]'::jsonb,
+  '["Connector A24 (4-Pin Electric Water Pump PWM)"]'::jsonb,
+  'Confirm O-ring did not pinch and flange sits flush.',
+  'Reconnect Connector A24 until audible click locks tab.',
+  'Verify zero debris on sealing surface prior to torque.',
+  2
+FROM machine_generations g
+JOIN machine_systems s ON s.generation_id = g.id AND s.system_code = 'SYS-COOLING'
+JOIN components c ON c.generation_id = g.id AND c.component_code = 'CMP-WATER-PUMP'
+WHERE g.generation_code = 'GEN-2023-XW60'
+ON CONFLICT (generation_id, system_id, sequence_mode, step_number) DO NOTHING;
+
+INSERT INTO assembly_sequences (generation_id, system_id, sequence_mode, step_number, component_id, depends_on_step_number, action_title, simple_instruction, technical_instruction, required_tools, connectors_to_handle, inspection_check, verification_test, safety_lock_reason, min_competence_tier)
+SELECT g.id, s.id, 'ASSEMBLY', 2, c.id, 1,
+  'Vacuum Fill Coolant & Verify Bleed Flow',
+  'Refill manufacturer-specified SLLC coolant, purge trapped air pockets, and run diagnostic pump circulation check.',
+  'Attach vacuum coolant filler, draw -60 kPa vacuum hold test (3 min leak check), fill Toyota SLLC 50/50, run active pump bleed routine and monitor ECT sensor 82-95C.',
+  '["Vacuum coolant refiller","OBD-II / CAN-FD diagnostic scanner","Pressure cap tester"]'::jsonb,
+  '["12V Negative Battery Terminal"]'::jsonb,
+  'Inspect water pump seam and radiator hoses under 108 kPa cap pressure.',
+  'Confirm ECT stabilizes at 82-95C with zero cooling fault codes.',
+  'Step 1 (water pump mounting & torque) must be completed before refilling coolant.',
+  2
+FROM machine_generations g
+JOIN machine_systems s ON s.generation_id = g.id AND s.system_code = 'SYS-COOLING'
+JOIN components c ON c.generation_id = g.id AND c.component_code = 'CMP-RADIATOR'
+WHERE g.generation_code = 'GEN-2023-XW60'
+ON CONFLICT (generation_id, system_id, sequence_mode, step_number) DO NOTHING;
+
+INSERT INTO fastener_torque_specs (assembly_sequence_id, fastener_name, fastener_size, quantity, torque_stage1_nm, torque_stage2_nm, torque_angle_deg, thread_treatment, tightening_pattern)
+SELECT a.id, 'Water Pump Housing Flange Bolt', 'M8 x 1.25 x 28mm', 3, 12.00, 21.00, 0.00, 'Clean dry threads', 'Alternating triangle star sequence'
+FROM assembly_sequences a
+JOIN machine_generations g ON g.id = a.generation_id AND g.generation_code = 'GEN-2023-XW60'
+WHERE a.sequence_mode = 'ASSEMBLY' AND a.step_number = 1
+  AND NOT EXISTS (
+    SELECT 1 FROM fastener_torque_specs f WHERE f.assembly_sequence_id = a.id AND f.fastener_name = 'Water Pump Housing Flange Bolt'
+  );
+
+-- 9B. Manufacturing Blueprints (Including Truthful Partial/Awaiting OEM Documentation Disclosure)
+INSERT INTO manufacturing_blueprints (generation_id, system_id, blueprint_code, title, revision, cad_asset_url, wiring_diagram_url, documentation_completeness, missing_specifications)
+SELECT g.id, s.id, 'BP-XW60-COOL-01', 'Toyota Prius XW60 Cooling & Electric Water Pump Architecture', 'REV-2025.2',
+  '/assets/images/dashboard-automotive.png', '/assets/images/dashboard-motherboard-ecu.png', 'VERIFIED_COMPLETE', '[]'::jsonb
+FROM machine_generations g JOIN machine_systems s ON s.generation_id = g.id AND s.system_code = 'SYS-COOLING'
+WHERE g.generation_code = 'GEN-2023-XW60'
+ON CONFLICT (generation_id, blueprint_code, revision) DO NOTHING;
+
+INSERT INTO manufacturing_blueprints (generation_id, system_id, blueprint_code, title, revision, cad_asset_url, wiring_diagram_url, documentation_completeness, missing_specifications)
+SELECT g.id, s.id, 'BP-CAT336-HYD-01', 'CAT 336 Next-Gen Electro-Hydraulic Main Pump & Implement Circuit', 'REV-CAT-336.4',
+  '/assets/images/dashboard-heavy-excavator.png', '/assets/images/cable-j1939-heavy.png', 'VERIFIED_COMPLETE', '[]'::jsonb
+FROM machine_generations g JOIN machine_systems s ON s.generation_id = g.id AND s.system_code = 'SYS-CAT-HYDRAULICS'
+WHERE g.generation_code = 'GEN-CAT336-NEXTGEN'
+ON CONFLICT (generation_id, blueprint_code, revision) DO NOTHING;
+
+INSERT INTO manufacturing_blueprints (generation_id, system_id, blueprint_code, title, revision, cad_asset_url, wiring_diagram_url, documentation_completeness, missing_specifications)
+SELECT g.id, NULL, 'BP-MLBEVO-48V-01', 'Audi A6 Next-Gen 48V/400V Mild-Hybrid & DoIP Gateway Architecture', 'REV-2026.1',
+  '/assets/images/dashboard-automotive.png', NULL, 'PARTIAL_DISCLOSED',
+  '["Audi SFD2 proprietary gateway cryptographic token schema (requires licensed dealer login)","Factory sub-frame laser alignment jig CAD overlay"]'::jsonb
+FROM machine_generations g WHERE g.generation_code = 'GEN-2026-MLBEVO'
+ON CONFLICT (generation_id, blueprint_code, revision) DO NOTHING;
+
+-- 9C. MAAIE Systems & 3D Components for Siemens Industrial Motor (Smallest Replaceable Bearing Example)
+INSERT INTO machine_systems (generation_id, system_code, system_name, system_category, description, sort_order)
+SELECT id, 'SYS-MOTOR-ROTOR', '3-Phase Induction Motor Stator, Rotor & Bearings', 'ENGINE_MOTOR', 'Cast-iron frame, stator winding, squirrel-cage rotor shaft, drive-end ball bearing, non-drive-end bearing and cooling fan.', 1
+FROM machine_generations WHERE generation_code = 'GEN-1LE1-IE4'
+ON CONFLICT (generation_id, system_code) DO NOTHING;
+
+INSERT INTO components (generation_id, system_id, component_code, name, oem_part_number, manufacturer_name, part_classification, location_description, assembly_position, function_description, technical_specs, pos_x, pos_y, pos_z, explode_x, explode_y, explode_z, mesh_shape, mesh_color, is_smallest_replaceable_unit, rated_lifespan_hours)
+SELECT g.id, s.id, 'CMP-DE-BEARING', 'Drive-End Deep Groove Ball Bearing (6308-2Z)', '6308-2Z-C3', 'SKF / Siemens OEM', 'OEM',
+  'Drive-end bearing housing shield on output shaft', 'Drive-End Endshield Bore',
+  'Supports rotor shaft radial and axial load at output coupling.',
+  '{"boreMm":40,"outerDiaMm":90,"clearance":"C3","maxTempC":85}'::jsonb,
+  0.0, 0.0, 1.1, 0.0, 0.0, 2.8, 'TORUS', '#ef4444', TRUE, 20000
+FROM machine_generations g JOIN machine_systems s ON s.generation_id = g.id AND s.system_code = 'SYS-MOTOR-ROTOR'
+WHERE g.generation_code = 'GEN-1LE1-IE4'
+ON CONFLICT (generation_id, component_code) DO NOTHING;
+
+INSERT INTO components (generation_id, system_id, component_code, name, oem_part_number, manufacturer_name, part_classification, location_description, assembly_position, function_description, technical_specs, pos_x, pos_y, pos_z, explode_x, explode_y, explode_z, mesh_shape, mesh_color, is_smallest_replaceable_unit, rated_lifespan_hours)
+SELECT g.id, s.id, 'CMP-STATOR-CORE', 'Laminated Copper Stator Winding Assembly', '1LE1-ST-132M', 'Siemens OEM', 'OEM',
+  'Pressed inside finned cast-iron main motor housing', 'Central Frame Housing',
+  'Generates rotating 3-phase electromagnetic field around rotor.',
+  '{"voltageV":400,"insulationClass":"F","resistanceMohmMin":100}'::jsonb,
+  0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 'CYLINDER', '#3b82f6', FALSE, 60000
+FROM machine_generations g JOIN machine_systems s ON s.generation_id = g.id AND s.system_code = 'SYS-MOTOR-ROTOR'
+WHERE g.generation_code = 'GEN-1LE1-IE4'
+ON CONFLICT (generation_id, component_code) DO NOTHING;
+
+-- 9D. Idempotent Component Connection Mapping Graph (Mechanical, Electrical, Coolant, Hydraulic)
+INSERT INTO component_connections (source_component_id, target_component_id, connection_type, connector_label, circuit_or_line_id, notes)
+SELECT c1.id, c2.id, 'COOLANT_FLOW', 'Upper Molded Coolant Hose', 'COOL-LOOP-A1', 'Delivers pressurized coolant from electric water pump to radiator core'
+FROM components c1, components c2
+WHERE c1.component_code = 'CMP-WATER-PUMP' AND c2.component_code = 'CMP-RADIATOR'
+  AND NOT EXISTS (
+    SELECT 1 FROM component_connections cc WHERE cc.source_component_id = c1.id AND cc.target_component_id = c2.id AND cc.connection_type = 'COOLANT_FLOW'
+  );
+
+INSERT INTO component_connections (source_component_id, target_component_id, connection_type, connector_label, circuit_or_line_id, notes)
+SELECT c1.id, c2.id, 'COOLANT_FLOW', 'Lower Return Inlet Hose', 'COOL-LOOP-B2', 'Returns cooled fluid through thermostat housing to engine block'
+FROM components c1, components c2
+WHERE c1.component_code = 'CMP-RADIATOR' AND c2.component_code = 'CMP-THERMOSTAT'
+  AND NOT EXISTS (
+    SELECT 1 FROM component_connections cc WHERE cc.source_component_id = c1.id AND cc.target_component_id = c2.id AND cc.connection_type = 'COOLANT_FLOW'
+  );
+
+INSERT INTO component_connections (source_component_id, target_component_id, connection_type, connector_label, circuit_or_line_id, notes)
+SELECT c1.id, c2.id, 'ELECTRICAL_SIGNAL', 'ECT NTC Signal to Pump PWM Controller', 'SIG-ECT-PWM', 'Coolant temperature reading drives electric water pump PWM speed'
+FROM components c1, components c2
+WHERE c1.component_code = 'CMP-COOLANT-SENSOR' AND c2.component_code = 'CMP-WATER-PUMP'
+  AND NOT EXISTS (
+    SELECT 1 FROM component_connections cc WHERE cc.source_component_id = c1.id AND cc.target_component_id = c2.id AND cc.connection_type = 'ELECTRICAL_SIGNAL'
+  );
+
+INSERT INTO component_connections (source_component_id, target_component_id, connection_type, connector_label, circuit_or_line_id, notes)
+SELECT c1.id, c2.id, 'HYDRAULIC_PRESSURE', 'Port P1 High-Pressure Tap', 'HYD-P1-TAP', 'Measures main pump discharge pressure (0-420 bar)'
+FROM components c1, components c2
+WHERE c1.component_code = 'CMP-CAT-MAIN-PUMP' AND c2.component_code = 'CMP-CAT-PRESS-SENSOR'
+  AND NOT EXISTS (
+    SELECT 1 FROM component_connections cc WHERE cc.source_component_id = c1.id AND cc.target_component_id = c2.id AND cc.connection_type = 'HYDRAULIC_PRESSURE'
+  );
+
+INSERT INTO component_connections (source_component_id, target_component_id, connection_type, connector_label, circuit_or_line_id, notes)
+SELECT c1.id, c2.id, 'HYDRAULIC_PRESSURE', 'Main Boom Lift Supply Hose', 'HYD-BOOM-SUP', 'Delivers 350 bar hydraulic oil from main pump to boom cylinder'
+FROM components c1, components c2
+WHERE c1.component_code = 'CMP-CAT-MAIN-PUMP' AND c2.component_code = 'CMP-CAT-BOOM-CYL'
+  AND NOT EXISTS (
+    SELECT 1 FROM component_connections cc WHERE cc.source_component_id = c1.id AND cc.target_component_id = c2.id AND cc.connection_type = 'HYDRAULIC_PRESSURE'
+  );
+
+INSERT INTO component_connections (source_component_id, target_component_id, connection_type, connector_label, circuit_or_line_id, notes)
+SELECT c1.id, c2.id, 'MECHANICAL', 'Rotor Shaft Journal Fit', 'MECH-SHAFT-DE', 'Supports rotor rotation inside stator electromagnetic air gap'
+FROM components c1, components c2
+WHERE c1.component_code = 'CMP-DE-BEARING' AND c2.component_code = 'CMP-STATOR-CORE'
+  AND NOT EXISTS (
+    SELECT 1 FROM component_connections cc WHERE cc.source_component_id = c1.id AND cc.target_component_id = c2.id AND cc.connection_type = 'MECHANICAL'
+  );
+
 -- 10. Reference Compatible Spare Parts Catalog
 INSERT INTO spare_parts_catalog (part_number, part_name, manufacturer_name, classification, specifications, estimated_unit_cost_usd, pricing_verified) VALUES
   ('161A0-29015', 'Toyota/Aisin Electric Water Pump OEM', 'Aisin / Toyota OEM', 'OEM', '{"voltage":"12V","flowLpm":38,"includesGasket":true}'::jsonb, 245.00, TRUE),
@@ -368,6 +509,42 @@ INSERT INTO spare_parts_catalog (part_number, part_name, manufacturer_name, clas
   ('344-7391', 'CAT OEM Hydraulic Delivery Pressure Sensor', 'Caterpillar OEM', 'OEM', '{"rangeBar":"0-420","connector":"3-pin Deutsch DT"}'::jsonb, 195.00, TRUE),
   ('525-5492', 'CAT OEM Variable Displacement Main Hydraulic Pump', 'Caterpillar OEM', 'OEM', '{"ratedPressureBar":350}'::jsonb, 6850.00, TRUE)
 ON CONFLICT (part_number) DO NOTHING;
+
+INSERT INTO part_compatibility_matrix (spare_part_id, component_id, generation_id, is_compatible, compatibility_notes)
+SELECT sp.id, c.id, g.id, TRUE, 'Exact OEM direct fit electric water pump with gasket'
+FROM spare_parts_catalog sp, components c, machine_generations g
+WHERE sp.part_number = '161A0-29015' AND c.component_code = 'CMP-WATER-PUMP' AND g.generation_code = 'GEN-2023-XW60' AND c.generation_id = g.id
+ON CONFLICT (spare_part_id, component_id, generation_id) DO NOTHING;
+
+INSERT INTO part_compatibility_matrix (spare_part_id, component_id, generation_id, is_compatible, compatibility_notes)
+SELECT sp.id, c.id, g.id, TRUE, 'Aisin OEM-equivalent approved replacement water pump (identical PWM connector & flow rate)'
+FROM spare_parts_catalog sp, components c, machine_generations g
+WHERE sp.part_number = 'WPT-190A' AND c.component_code = 'CMP-WATER-PUMP' AND g.generation_code = 'GEN-2023-XW60' AND c.generation_id = g.id
+ON CONFLICT (spare_part_id, component_id, generation_id) DO NOTHING;
+
+INSERT INTO part_compatibility_matrix (spare_part_id, component_id, generation_id, is_compatible, compatibility_notes)
+SELECT sp.id, c.id, g.id, TRUE, 'OEM 82C thermostat direct replacement'
+FROM spare_parts_catalog sp, components c, machine_generations g
+WHERE sp.part_number = '90916-03144' AND c.component_code = 'CMP-THERMOSTAT' AND g.generation_code = 'GEN-2023-XW60' AND c.generation_id = g.id
+ON CONFLICT (spare_part_id, component_id, generation_id) DO NOTHING;
+
+INSERT INTO part_compatibility_matrix (spare_part_id, component_id, generation_id, is_compatible, compatibility_notes)
+SELECT sp.id, c.id, g.id, TRUE, 'Denso OEM NTC coolant sensor direct fit'
+FROM spare_parts_catalog sp, components c, machine_generations g
+WHERE sp.part_number = '89422-33030' AND c.component_code = 'CMP-COOLANT-SENSOR' AND g.generation_code = 'GEN-2023-XW60' AND c.generation_id = g.id
+ON CONFLICT (spare_part_id, component_id, generation_id) DO NOTHING;
+
+INSERT INTO part_compatibility_matrix (spare_part_id, component_id, generation_id, is_compatible, compatibility_notes)
+SELECT sp.id, c.id, g.id, TRUE, 'CAT 344-7391 OEM 0-420 bar pump outlet pressure sensor'
+FROM spare_parts_catalog sp, components c, machine_generations g
+WHERE sp.part_number = '344-7391' AND c.component_code = 'CMP-CAT-PRESS-SENSOR' AND g.generation_code = 'GEN-CAT336-NEXTGEN' AND c.generation_id = g.id
+ON CONFLICT (spare_part_id, component_id, generation_id) DO NOTHING;
+
+INSERT INTO part_compatibility_matrix (spare_part_id, component_id, generation_id, is_compatible, compatibility_notes)
+SELECT sp.id, c.id, g.id, TRUE, 'CAT 525-5492 OEM main hydraulic pump assembly'
+FROM spare_parts_catalog sp, components c, machine_generations g
+WHERE sp.part_number = '525-5492' AND c.component_code = 'CMP-CAT-MAIN-PUMP' AND g.generation_code = 'GEN-CAT336-NEXTGEN' AND c.generation_id = g.id
+ON CONFLICT (spare_part_id, component_id, generation_id) DO NOTHING;
 
 -- 11. Role Operating Guides & AI Voice Assistant Scripts (All 7 Roles)
 INSERT INTO role_operating_guides (role_code, section_order, title, voice_script, visual_steps, presentation_duration_sec) VALUES
@@ -383,9 +560,9 @@ INSERT INTO role_operating_guides (role_code, section_order, title, voice_script
   ('MANUFACTURER_TECH', 1, 'Licensed OEM Protocols, Firmware Gating & Active Tests',
     'Welcome Authorized Manufacturer Technician. You hold OEM technical clearance for licensed manufacturer protocol packages, safety-interlocked active component testing beyond read-only default mode, validated ECU firmware diagnostics, and complex heavy-duty or high-voltage sign-offs.',
     '["Select Licensed OEM Protocol","Authorize Active Test with Isolation Check","Validate Firmware Safety Pre-Checks","Certify Complex Repairs"]'::jsonb, 60),
-  ('OPERATOR', 1, 'Safety Restrictions, Pre-Operation Checks & Hazard Alerts',
-    'Welcome Machine Operator. Your dashboard prioritizes immediate operational safety. Watch for CRITICAL stop-operation warnings, observe operating restrictions on heavy equipment or vehicles, complete pre-operation checks, report abnormal noises or leaks with photos, and request live engineering assistance whenever needed. Dangerous dismantling procedures remain locked for your safety.',
-    '["Check Live Machine Safety Status","Review Active Operating Restrictions","Submit Symptom or Photo Report","Request Live Engineering Assistance"]'::jsonb, 55),
+  ('OPERATOR', 1, 'Safety Advisories, Pre-Operation Checks & Full Diagnostic Support',
+    'Welcome Machine Operator. Your dashboard highlights critical operational safety warnings, pre-operation checklists, symptom reporting with HD camera photos, and live engineering assistance, while providing unrestricted access to diagnostic and troubleshooting tools accompanied by clear safety and isolation advisories.',
+    '["Check Live Machine Safety Status","Review Active Safety Advisories","Submit Symptom or Photo Report","Run Scan or Request Live Engineering Help"]'::jsonb, 55),
   ('VEHICLE_OWNER', 1, 'Plain-Language Health Summary & Safe Professional Referral',
     'Welcome Vehicle and Device Owner. GBS UIMDES translates complex engineering diagnostics into simple, clear language. Review your machine health status, safe visual checks, verified repair history, and transparent cost estimates, or connect directly with a qualified technician via live video consultation.',
     '["View Plain-Language Fault Summary","Review Safe Observations","Inspect Verified Repair History","Request Qualified Technician or Live Video Help"]'::jsonb, 50),
