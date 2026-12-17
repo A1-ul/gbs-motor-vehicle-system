@@ -34,7 +34,7 @@ const config = {
       ? (process.env.TEST_DATABASE_URL || process.env.DATABASE_URL || '')
       : (process.env.DATABASE_URL || ''),
     ssl: String(process.env.PG_SSL || 'false').toLowerCase() === 'true' ||
-      /render\.com|sslmode=require/i.test(isTest ? '' : (process.env.DATABASE_URL || '')),
+      /render\.com|neon\.tech|supabase\.co|supabase\.com|sslmode=require/i.test(isTest ? '' : (process.env.DATABASE_URL || '')),
     poolMax: Number.parseInt(process.env.PG_POOL_MAX || '20', 10)
   },
 

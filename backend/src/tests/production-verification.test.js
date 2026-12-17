@@ -112,7 +112,18 @@ describe('Phase 1 — GBS UIMDES Enterprise Foundation & Verified Server Startup
     expect(renderYaml).toContain('startCommand: node server.js');
     expect(renderYaml).toContain('healthCheckPath: /api/v1/health');
     expect(renderYaml).toContain('RUN_MIGRATIONS_ON_BOOT');
+    expect(renderYaml).toContain('key: DATABASE_URL');
+    expect(renderYaml).toContain('sync: false');
+    expect(renderYaml).not.toContain('gbs-uimdes-db');
     expect(renderYaml).not.toMatch(/localhost|127\.0\.0\.1/);
+
+    const { normalizeDatabaseUrl } = require('../config/database');
+    expect(
+      normalizeDatabaseUrl('postgresql://user:pass@ep-demo.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require&application_name=gbs', true)
+    ).toBe('postgresql://user:pass@ep-demo.us-east-2.aws.neon.tech/neondb?application_name=gbs');
+    expect(
+      normalizeDatabaseUrl('postgresql://user:pass@localhost:5432/gbs_db?sslmode=disable', false)
+    ).toBe('postgresql://user:pass@localhost:5432/gbs_db?sslmode=disable');
 
     const ciYaml = fs.readFileSync(path.join(rootDir, '.github', 'workflows', 'ci-cd.yml'), 'utf8');
     expect(ciYaml).toContain('postgres:18');

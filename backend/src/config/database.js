@@ -5,12 +5,24 @@ const { config } = require('./env');
 
 let poolInstance = null;
 
+function normalizeDatabaseUrl(rawUrl, useSsl) {
+  if (!rawUrl || !useSsl) return rawUrl;
+  try {
+    const parsed = new URL(rawUrl);
+    parsed.searchParams.delete('sslmode');
+    parsed.searchParams.delete('channel_binding');
+    return parsed.toString();
+  } catch {
+    return rawUrl;
+  }
+}
+
 function buildPoolConfig() {
   return {
-    connectionString: config.database.url,
+    connectionString: normalizeDatabaseUrl(config.database.url, config.database.ssl),
     max: config.database.poolMax,
     idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 5000,
+    connectionTimeoutMillis: 10000,
     ssl: config.database.ssl ? { rejectUnauthorized: false } : false
   };
 }
@@ -82,5 +94,6 @@ module.exports = {
   getPool,
   query,
   verifyDatabaseConnection,
-  closePool
+  closePool,
+  normalizeDatabaseUrl
 };
