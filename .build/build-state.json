@@ -1,6 +1,6 @@
 {
   "system": "GBS_MOTOR_VEHICLE_SYSTEM",
-  "status": "PHASE_12_CI_CD_PREPARED_AWAITING_CLOUD_AUTH",
+  "status": "PHASE_12_DEPLOYED_LIVE_VERIFIED",
   "currentPhase": 12,
   "currentProcedure": 12,
   "moduleSystemBackend": "CommonJS",
@@ -29,14 +29,22 @@
   ],
   "errorsDiscovered": [
     "Chrome DevTools Live UI Audit caught 403 CORS block on Vite <script crossorigin> / <link crossorigin> asset requests when serving on non-default local ports (e.g. 127.0.0.1:5055) or cloud origins",
-    "AdminDashboard expected subInfo.subscription instead of backend subInfo.tenant; HiddenDeveloperPortal and AuthContext expected res.developerToken instead of res.accessToken"
+    "AdminDashboard expected subInfo.subscription instead of backend subInfo.tenant; HiddenDeveloperPortal and AuthContext expected res.developerToken instead of res.accessToken",
+    "Render Blueprint rejected gbs-uimdes-db: workspace already uses its single free-tier PostgreSQL slot (gbs-nsms-db)",
+    "Render first deploy exited with Fatal boot error because DATABASE_URL (sync: false) was not yet set"
   ],
   "errorsFixed": [
     "Upgraded backend/src/config/cors.js (isSameOriginHost check against Host / X-Forwarded-Host) and backend/src/realtime/socket.server.js (allowRequest + CORS) while still rejecting untrusted third-party origins with 403",
-    "Aligned AdminDashboard, HiddenDeveloperPortal, and AuthContext payloads; rebuilt frontend bundle and verified 102/102 live Chrome requests passed with 0 console errors and 0 broken images"
+    "Aligned AdminDashboard, HiddenDeveloperPortal, and AuthContext payloads; rebuilt frontend bundle and verified 102/102 live Chrome requests passed with 0 console errors and 0 broken images",
+    "render.yaml now declares only the web service with DATABASE_URL sync: false; external Neon PostgreSQL connected via Render env var",
+    "database.js normalizes sslmode/channel_binding params with explicit TLS (rejectUnauthorized: false) and 10s connect timeout; env.js auto-enables SSL for neon.tech/supabase hosts"
   ],
   "unresolvedErrors": [],
-  "lastCompletedTask": "Prepared Phase 12 automated GitHub Actions CI/CD workflow (.github/workflows/ci-cd.yml), production boot DB migration/seeding hook (server.js), Render SSL auto-detection (env.js), and Render Blueprint (render.yaml) — verified 47/47 Jest tests passing",
-  "exactNextTask": "Authenticate GitHub (gabosei48@gmail.com) & Render Dashboard, link repository, trigger Render deploy hook & run live *.onrender.com 12-point verification",
-  "lastUpdated": "2026-12-16T23:50:00Z"
+  "lastCompletedTask": "Deployed Render Web Service on https://gbs-motor-vehicle-system.onrender.com (deploy dep-dci02rgm7kps73b0gp3g, commit ebb3b43) connected to external Neon PostgreSQL; boot migrations 001-009 applied; live 12/12 public HTTPS verification passed",
+  "exactNextTask": "NONE — Phase 12 complete. Optional: configure REDIS_URL, SMTP, Twilio, payment gateway, and RENDER_DEPLOY_HOOK_URL GitHub secret.",
+  "lastUpdated": "2026-12-17T15:41:56.270Z",
+  "liveUrl": "https://gbs-motor-vehicle-system.onrender.com",
+  "githubRepository": "https://github.com/A1-ul/gbs-motor-vehicle-system",
+  "renderService": "gbs-motor-vehicle-system (srv-dchiillg1s2s73ert8ug, Free, Oregon, Blueprint exs-dchifm1ksfps7398kfu0)",
+  "productionDatabase": "External Neon PostgreSQL (project gbs-uimdes, AWS US West 2 Oregon, pooled TLS) via Render DATABASE_URL (sync: false)"
 }

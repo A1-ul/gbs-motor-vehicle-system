@@ -135,5 +135,85 @@
       "timestamp": "2026-12-16T23:39:00Z"
     }
   ],
-  "lastUpdated": "2026-12-16T23:39:00Z"
+  "lastUpdated": "2026-12-16T23:39:00Z",
+  "liveDeploymentVerification": {
+    "base": "https://gbs-motor-vehicle-system.onrender.com",
+    "at": "2026-12-17T15:41:56.270Z",
+    "passed": 12,
+    "total": 12,
+    "results": [
+      {
+        "n": 1,
+        "name": "Public Portal HTTPS (/)",
+        "pass": true,
+        "detail": "status=200 type=text/html rootDiv=true"
+      },
+      {
+        "n": 2,
+        "name": "API Health (/api/v1/health) + PostgreSQL",
+        "pass": true,
+        "detail": "status=200 dbConnected=true pg=? migrations=?"
+      },
+      {
+        "n": 3,
+        "name": "Startup Verification Report (/api/v1/health/startup)",
+        "pass": true,
+        "detail": "status=200 verifiedReady=true secretsLeaked=false"
+      },
+      {
+        "n": 4,
+        "name": "API Metadata (/api/v1) without secrets",
+        "pass": true,
+        "detail": "status=200 bytes=4109"
+      },
+      {
+        "n": 5,
+        "name": "All 14 real-life PNG images",
+        "pass": true,
+        "detail": "loaded=14/14"
+      },
+      {
+        "n": 6,
+        "name": "Vite JS/CSS production bundles",
+        "pass": true,
+        "detail": "loaded=2/2"
+      },
+      {
+        "n": 7,
+        "name": "Demo Sandbox signup + JWT login across roles",
+        "pass": true,
+        "detail": "create=201 roleAccounts=6 authMeOk=6 roles=TENANT_ADMIN|ENGINEER|MECHANIC|MANUFACTURER_TECH|OPERATOR|VEHICLE_OWNER"
+      },
+      {
+        "n": 8,
+        "name": "Demo session persisted in PostgreSQL (read-back)",
+        "pass": true,
+        "detail": "status=200"
+      },
+      {
+        "n": 9,
+        "name": "Demo sandbox teardown (no production pollution)",
+        "pass": true,
+        "detail": "delete=200 readAfterDelete=404"
+      },
+      {
+        "n": 10,
+        "name": "Hidden Developer Portal + protected APIs",
+        "pass": true,
+        "detail": "portalSPA=200 devApiNoToken=401 roleCountsNoToken=401"
+      },
+      {
+        "n": 11,
+        "name": "Socket.IO realtime handshake",
+        "pass": true,
+        "detail": "status=200 sid=true"
+      },
+      {
+        "n": 12,
+        "name": "Mobile viewport + 404 envelope + HTTP->HTTPS redirect",
+        "pass": true,
+        "detail": "viewport=true 404=404/RESOURCE_NOT_FOUND httpRedirect=301"
+      }
+    ]
+  }
 }
