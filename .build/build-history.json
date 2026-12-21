@@ -216,6 +216,12 @@
       "phase": 33,
       "action": "PHASE_33_POOL_ENGINE_FINAL_CERTIFIED",
       "details": "Created phase33-pool-load-recovery.test.js (64 simultaneous requests across 4 synthetic institutions & 4 roles completed in 2,327ms with 0 errors, 100% tenant isolation, 0 connection leaks & 137ms ECONNRESET auto-recovery) and published complete 11-point docs/INFRASTRUCTURE_OPTIMIZATION_REPORT.md. Ran full 33-suite Jest regression: 33/33 suites, 108/108 tests PASSED + startup:verify VERIFIED_READY."
+    },
+    {
+      "timestamp": "2026-12-21T23:50:00.000Z",
+      "phase": 34,
+      "action": "PHASE_34_OFFLINE_CENTRAL_ENGINE_PHASE1_COMPLETED",
+      "details": "Added truthful GET /api/v1/health/central-engine separating Central Engine status vs Database status with no-store headers and credential-sanitized errors; added AbortController request timeouts in frontend/src/services/api.js; created frontend/src/services/connectionMonitor.js with false-offline debouncing, controlled backoff & recovery events; excluded /api/v1/health from Service Worker caching; passed phase34 (3/3) & pwa-offline-sync (2/2)."
     }
   ]
 }

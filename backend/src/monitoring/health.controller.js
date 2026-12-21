@@ -3,7 +3,15 @@
 const { collectLiveSystemTelemetry } = require('./telemetry.service');
 const { MODULE_REGISTRY } = require('../config/constants');
 const { getEnvironmentStatus } = require('../config/environment');
+const { verifyDatabaseConnection, getAllPoolsMetrics } = require('../config/database');
 const { verifyDemoDatabaseConnection } = require('../config/demo-database');
+
+function sanitizeFailureReason(raw) {
+  if (!raw) return null;
+  return String(raw)
+    .replace(/postgres(?:ql)?:\/\/[^\s]+/gi, '[REDACTED_DB_URL]')
+    .slice(0, 240);
+}
 
 let lastStartupVerificationReport = null;
 
@@ -71,9 +79,52 @@ async function getStartupReport(req, res, next) {
   }
 }
 
+async function getCentralEngineHealth(req, res) {
+  const probeStartedAt = Date.now();
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+
+  try {
+    const db = await verifyDatabaseConnection();
+    const pools = getAllPoolsMetrics();
+    const dbConnected = db.status === 'CONNECTED';
+    const poolCritical = pools.overallAlertLevel === 'CRITICAL';
+
+    const centralEngineStatus = poolCritical ? 'DEGRADED' : 'ONLINE';
+    const overallState = dbConnected && !poolCritical ? 'ONLINE' : 'DEGRADED';
+
+    res.status(200).json({
+      success: true,
+      overallState,
+      centralEngineStatus,
+      databaseStatus: dbConnected ? 'CONNECTED' : 'DISCONNECTED',
+      databaseLatencyMs: db.latencyMs ?? null,
+      probeDurationMs: Date.now() - probeStartedAt,
+      uptimeSeconds: Math.round(process.uptime()),
+      poolAlertLevel: pools.overallAlertLevel || 'HEALTHY',
+      failureReason: dbConnected ? null : sanitizeFailureReason(db.error || 'Database unreachable'),
+      serverTime: new Date().toISOString()
+    });
+  } catch (err) {
+    res.status(200).json({
+      success: false,
+      overallState: 'DEGRADED',
+      centralEngineStatus: 'DEGRADED',
+      databaseStatus: 'DISCONNECTED',
+      databaseLatencyMs: null,
+      probeDurationMs: Date.now() - probeStartedAt,
+      uptimeSeconds: Math.round(process.uptime()),
+      poolAlertLevel: 'UNKNOWN',
+      failureReason: sanitizeFailureReason(err.message || 'Central engine health probe failed'),
+      serverTime: new Date().toISOString()
+    });
+  }
+}
+
 module.exports = {
   setStartupVerificationReport,
   getStartupVerificationReport,
   getHealth,
-  getStartupReport
+  getStartupReport,
+  getCentralEngineHealth
 };

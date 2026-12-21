@@ -1,10 +1,14 @@
 const API_BASE = '/api/v1';
+const DEFAULT_TIMEOUT_MS = 25000;
 
 export function getStoredToken(isDeveloper = false) {
   return sessionStorage.getItem(isDeveloper ? 'gbs_dev_token' : 'gbs_access_token') || '';
 }
 
-export async function apiRequest(path, { method = 'GET', body = null, token = null, isDeveloper = false, isFormData = false } = {}) {
+export async function apiRequest(
+  path,
+  { method = 'GET', body = null, token = null, isDeveloper = false, isFormData = false, timeoutMs = DEFAULT_TIMEOUT_MS } = {}
+) {
   const url = path.startsWith('http') || path.startsWith('/api/') ? path : `${API_BASE}${path}`;
   const authToken = token || getStoredToken(isDeveloper);
 
@@ -19,11 +23,34 @@ export async function apiRequest(path, { method = 'GET', body = null, token = nu
     headers['Content-Type'] = 'application/json';
   }
 
-  const res = await fetch(url, {
-    method,
-    headers,
-    body: body === null ? undefined : (isFormData ? body : JSON.stringify(body))
-  });
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timerId = controller && timeoutMs > 0
+    ? setTimeout(() => controller.abort(), timeoutMs)
+    : null;
+
+  let res;
+  try {
+    res = await fetch(url, {
+      method,
+      headers,
+      body: body === null ? undefined : (isFormData ? body : JSON.stringify(body)),
+      signal: controller ? controller.signal : undefined
+    });
+  } catch (fetchErr) {
+    if (timerId) clearTimeout(timerId);
+    if (fetchErr && fetchErr.name === 'AbortError') {
+      const timeoutErr = new Error(`Central Engine request timed out after ${Math.round(timeoutMs / 1000)}s.`);
+      timeoutErr.status = 408;
+      timeoutErr.code = 'REQUEST_TIMEOUT';
+      throw timeoutErr;
+    }
+    const netErr = new Error(fetchErr?.message || 'Unable to reach GBS Central Engine (network unreachable).');
+    netErr.status = 0;
+    netErr.code = 'NETWORK_UNREACHABLE';
+    throw netErr;
+  } finally {
+    if (timerId) clearTimeout(timerId);
+  }
 
   const contentType = res.headers.get('content-type') || '';
   const data = contentType.includes('application/json') ? await res.json() : await res.text();

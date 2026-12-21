@@ -43,8 +43,12 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never cache hidden developer control center or auth endpoints
-  if (url.pathname.startsWith('/api/v1/dev-control') || url.pathname.startsWith('/api/v1/auth')) {
+  // Never cache hidden developer control center, auth, or live Central Engine health endpoints
+  if (
+    url.pathname.startsWith('/api/v1/dev-control') ||
+    url.pathname.startsWith('/api/v1/auth') ||
+    url.pathname.startsWith('/api/v1/health')
+  ) {
     return;
   }
 
