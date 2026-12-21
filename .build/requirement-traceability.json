@@ -1,7 +1,7 @@
 {
   "totalRequirements": 93,
-  "satisfiedCount": 61,
-  "pendingCount": 31,
+  "satisfiedCount": 63,
+  "pendingCount": 29,
   "requirements": {
     "REQ-001": {
       "phase": 1,
@@ -361,12 +361,12 @@
     "REQ-072": {
       "phase": 14,
       "title": "Full Live vs Demo separation (separate demo database, full learning dataset, auto-purge, rate limit)",
-      "status": "PENDING"
+      "status": "COMPLETE"
     },
     "REQ-073": {
       "phase": 14,
       "title": "Enforce strict approval hierarchy: Developer approves Tenant Admins only; Tenant Admins approve staff",
-      "status": "PENDING"
+      "status": "COMPLETE"
     },
     "REQ-074": {
       "phase": 16,

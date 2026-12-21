@@ -1,8 +1,8 @@
 {
   "system": "GBS_MOTOR_VEHICLE_SYSTEM",
-  "status": "PROCEDURE_13_COMPLETE_AND_VERIFIED",
-  "currentPhase": 13,
-  "currentProcedure": 13,
+  "status": "PROCEDURE_14_COMPLETE_AND_VERIFIED",
+  "currentPhase": 14,
+  "currentProcedure": 14,
   "moduleSystemBackend": "CommonJS",
   "databaseEngine": "PostgreSQL 18 (93 domain tables + schema_migrations, 10 migrations)",
   "apiChanges": [
@@ -27,7 +27,8 @@
     "POST/GET/DELETE /api/v1/demo/sessions/* (isolated is_demo_sandbox = TRUE demo sandbox)",
     "Compiled React + Vite + Tailwind + Three.js + Leaflet + Socket.IO SPA served cleanly via Express static dist/ + 14 real-life photographic PNG assets + dynamic same-origin CORS support for any host/port/*.onrender.com",
     "GET /api/v1/dev-control/backups/:backupId/download, POST /api/v1/dev-control/backups/:backupId/restore, GET /api/v1/dev-control/environment, GET /api/v1/dev-control/data-audit",
-    "GET /api/v1/health now includes environment { app, database, matched } and truthful queueEngine (POSTGRESQL_DURABLE_QUEUE | BULLMQ_REDIS)"
+    "GET /api/v1/health now includes environment { app, database, matched } and truthful queueEngine (POSTGRESQL_DURABLE_QUEUE | BULLMQ_REDIS)",
+    "GET /api/v1/demo/status (public demo separation status), demoSessionRateLimiter on POST /api/v1/demo/sessions, X-GBS-Data-Scope header (DEMO_SEPARATE_DATABASE | LIVE_PRIMARY | DEVELOPER_PRIMARY)"
   ],
   "errorsDiscovered": [
     "Chrome DevTools Live UI Audit caught 403 CORS block on Vite <script crossorigin> / <link crossorigin> asset requests when serving on non-default local ports (e.g. 127.0.0.1:5055) or cloud origins",
@@ -42,13 +43,14 @@
     "database.js normalizes sslmode/channel_binding params with explicit TLS (rejectUnauthorized: false) and 10s connect timeout; env.js auto-enables SSL for neon.tech/supabase hosts"
   ],
   "unresolvedErrors": [],
-  "lastCompletedTask": "Procedure 13 — Production safety baseline: Git tag & Neon backup branch, read-only baseline & post-P13 audits, APP_ENV/system_environment identity & PRODUCTION mismatch/rollback guards, migration 010 provenance across 29 tables, real full-row gzipped AES-256-GCM DB-archived backups + scratch-schema test-restore + TOTP-protected restore, truthful POSTGRESQL_DURABLE_QUEUE reporting + poller, and clickable localhost/LAN startup log (51/51 Jest tests, CI run 50853573667 success, Render deploy dep-dcklohup6o1c73b6rv70 LIVE, 12/12 live HTTPS checks passed)",
-  "exactNextTask": "Await owner authorization to begin Procedure 14 — Live vs Demo Full Separation (separate demo DB, demo dataset, auto-purge scheduler, rate limit, developer->tenant admin->staff approval chain).",
-  "lastUpdated": "2026-12-21T17:10:53.258Z",
+  "lastCompletedTask": "Fixed backend/package.json scripts (cd backend && npm run dev works cleanly) + Procedure 14 Live vs Demo Full Separation: AsyncLocalStorage request-scoped DB routing to separate Demo PostgreSQL DB (gbs_demo / gbs_uimdes_demo), full 6-role learning dataset, auto-purge scheduler, demo rate limit, Developer->Tenant Admin->Staff approval hierarchy enforcement, and prominent Live vs Demo UI separation (53/53 Jest tests across 14 suites, CI run 50859038741 success, Render deploy dep-dckm7eegekts73av1ilg LIVE with demoDb=ISOLATED(gbs_demo), 12/12 live HTTPS checks passed)",
+  "exactNextTask": "Await owner authorization to begin Procedure 15 — Production Data Activation on Every Dashboard (real API audit, empty states, live refresh, and owner-authorized review of any non-production records).",
+  "lastUpdated": "2026-12-21T17:39:38.214Z",
   "liveUrl": "https://gbs-motor-vehicle-system.onrender.com",
   "githubRepository": "https://github.com/A1-ul/gbs-motor-vehicle-system",
   "renderService": "gbs-motor-vehicle-system (srv-dchiillg1s2s73ert8ug, Free, Oregon, Blueprint exs-dchifm1ksfps7398kfu0)",
   "productionDatabase": "External Neon PostgreSQL (project gbs-uimdes, AWS US West 2 Oregon, pooled TLS) via Render DATABASE_URL (sync: false)",
   "neonBackupBranch": "backup-pre-stage2-20261220 (br-dark-bird-arohvf9c, parent production, autoDelete=Never)",
-  "gitCheckpointTag": "pre-stage2-checkpoint"
+  "gitCheckpointTag": "pre-stage2-checkpoint",
+  "demoDatabase": "Separate Neon PostgreSQL database gbs_demo (branch production) via Render DEMO_DATABASE_URL (sync: false) & local gbs_uimdes_demo"
 }

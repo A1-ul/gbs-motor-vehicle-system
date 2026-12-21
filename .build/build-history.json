@@ -96,6 +96,12 @@
       "phase": 13,
       "action": "PHASE_13_COMPLETED_AND_VERIFIED",
       "details": "Created Git tag pre-stage2-checkpoint and Neon backup branch backup-pre-stage2-20261220 (autoDelete=Never). Captured read-only production baseline audit (0 prod tenants, 1 expired demo tenant with 6 users, 0 backups). Implemented environment identity & PRODUCTION mismatch/rollback guards, migration 010 provenance + backup_archives + restore_operations, V2 full-row gzipped AES-256-GCM persistent backups with scratch-schema test-restore & TOTP-protected restore, read-only data audit CLI/API, truthful POSTGRESQL_DURABLE_QUEUE reporting + poller, and localhost/LAN startup log. Passed 51/51 Jest tests (13/13 suites), CI run 50853573667, Render deploy dep-dcklohup6o1c73b6rv70 (10 migrations applied, PRODUCTION matched), and 12/12 live HTTPS checks."
+    },
+    {
+      "timestamp": "2026-12-21T17:39:38.214Z",
+      "phase": 14,
+      "action": "PHASE_14_COMPLETED_AND_VERIFIED",
+      "details": "Fixed backend/package.json missing dev/start scripts. Provisioned separate Demo PostgreSQL databases (local gbs_uimdes_demo & gbs_uimdes_demo_test, Neon gbs_demo wired into Render DEMO_DATABASE_URL). Built AsyncLocalStorage demoContextMiddleware routing demo JWTs & /demo/* strictly to Demo DB while locking /dev-control strictly to primary DB. Added demo-dataset.js, demo-purge.scheduler.js, demoSessionRateLimiter, ROLE_APPROVAL_AUTHORITY_VIOLATION enforcement, and prominent Live vs Demo UI separation. Passed 53/53 tests (14/14 suites), CI run 50859038741, Render deploy dep-dckm7eegekts73av1ilg LIVE (demoDb=ISOLATED(gbs_demo)), and 12/12 live HTTPS checks."
     }
   ]
 }

@@ -1,8 +1,8 @@
 {
   "system": "GBS_MOTOR_VEHICLE_SYSTEM",
-  "lastVerifiedCompletedProcedure": 13,
-  "lastVerifiedCompletedPhase": 13,
-  "lastVerifiedCompletedModule": "PRODUCTION_SAFETY_BASELINE",
+  "lastVerifiedCompletedProcedure": 14,
+  "lastVerifiedCompletedPhase": 14,
+  "lastVerifiedCompletedModule": "LIVE_DEMO_SEPARATION",
   "checkpoints": [
     {
       "id": "CP-001",
@@ -232,6 +232,26 @@
         "REQ-061"
       ],
       "summary": "Production safety baseline verified locally (51/51 tests across 13 suites, localhost+LAN startup log live on port 5000) and on Render/Neon production (migration 010 applied, system_environment=PRODUCTION matched=true, 12/12 live HTTPS checks passed, zero records deleted)."
+    },
+    {
+      "id": "CP-014",
+      "phase": 14,
+      "procedure": 14,
+      "timestamp": "2026-12-21T17:39:38.214Z",
+      "status": "VERIFIED_COMPLETE",
+      "testsPassed": 53,
+      "testsFailed": 0,
+      "testSuitesPassed": 14,
+      "liveChecksPassed": 12,
+      "liveChecksTotal": 12,
+      "commit": "3551516",
+      "githubActionsRunId": 50859038741,
+      "renderDeployId": "dep-dckm7eegekts73av1ilg",
+      "requirementsSatisfied": [
+        "REQ-072",
+        "REQ-073"
+      ],
+      "summary": "Backend npm run dev fixed; separate Demo PostgreSQL DB (Neon gbs_demo + local gbs_uimdes_demo) wired via AsyncLocalStorage middleware with full 6-role learning dataset, auto-purge scheduler, rate limiting, strict Developer->Tenant Admin->Staff approval hierarchy, and Live vs Demo UI banners (53/53 Jest tests, 12/12 live HTTPS checks)."
     }
   ]
 }
