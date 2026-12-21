@@ -291,6 +291,28 @@ async function listBackups(req, res, next) {
   }
 }
 
+async function getBackupDetail(req, res, next) {
+  try {
+    const { query } = require('../config/database');
+    const bRes = await query('SELECT * FROM public.backup_records WHERE id = $1', [req.params.backupId]);
+    if (bRes.rows.length === 0) {
+      return res.status(404).json({ success: false, error: { code: 'BACKUP_NOT_FOUND', message: 'Backup record not found.' } });
+    }
+    const [valRes, opRes] = await Promise.all([
+      query('SELECT * FROM public.recovery_validations WHERE backup_id = $1 ORDER BY validated_at DESC', [req.params.backupId]),
+      query('SELECT * FROM public.restore_operations WHERE backup_id = $1 ORDER BY created_at DESC', [req.params.backupId])
+    ]);
+    return res.status(200).json({
+      success: true,
+      backup: bRes.rows[0],
+      validations: valRes.rows,
+      restoreOperations: opRes.rows
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 async function createBackup(req, res, next) {
   try {
     const backup = await devService.triggerEncryptedBackup(req.developer, req.body, req.ip);
@@ -409,6 +431,7 @@ module.exports = {
   maintenanceMode,
   remoteAction,
   listBackups,
+  getBackupDetail,
   createBackup,
   verifyRestoreBackup,
   downloadBackup,

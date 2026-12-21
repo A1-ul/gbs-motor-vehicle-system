@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Cable, Cpu, Activity, ShieldAlert, Play, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { Cable, Cpu, Activity, ShieldAlert, Play, CheckCircle2, AlertTriangle, ArrowRight } from 'lucide-react';
 import { apiRequest } from '../services/api';
 
 export default function CableAndDiagnosticsPanel({ machines = [], selectedMachineId, onSelectMachine }) {
+  const location = useLocation();
+  const currentUrl = `${location.pathname}${location.search}`;
   const [cables, setCables] = useState([]);
   const [protocols, setProtocols] = useState([]);
   const [hardwareDevices, setHardwareDevices] = useState([]);
@@ -305,6 +308,9 @@ export default function CableAndDiagnosticsPanel({ machines = [], selectedMachin
                   <p className="text-slate-300 mt-1">{f.simple_explanation}</p>
                   <p className="text-slate-500 text-[11px] mt-0.5">{f.confirmation_status} • Status: {f.status}</p>
                 </div>
+                <Link to={`/dashboard/faults/${f.id}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2.5 text-[11px] shrink-0">
+                  View Fault <ArrowRight className="w-3 h-3" />
+                </Link>
               </div>
             ))}
           </div>

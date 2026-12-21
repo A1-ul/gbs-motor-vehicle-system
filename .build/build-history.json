@@ -114,6 +114,12 @@
       "phase": 16,
       "action": "PHASE_16_COMPLETED_AND_VERIFIED",
       "details": "Upgraded permanent developer bootstrap to gabosei48@gmail.com with safe legacy email migration and secret-managed password (zero plaintext secrets). Built developer-actions.service.js (deployments + maintenance state) and 6 modular Developer UI sections under frontend/src/pages/developer/ composed in HiddenDeveloperPortal.jsx with prominent active Environment & DB Identity badge. Rebuilt frontend/dist/ and passed 57/57 Jest tests across 16 suites."
+    },
+    {
+      "timestamp": "2026-12-21T18:47:00.000Z",
+      "phase": 17,
+      "action": "PHASE_17_COMPLETED_AND_VERIFIED",
+      "details": "Added GET /api/v1/diagnostics/faults/:faultId (strictly tenant-scoped) and GET /api/v1/dev-control/backups/:backupId. Built shared BackButton (top-left), DetailPageLayout (breadcrumbs, loading/error/EmptyState, Operating Guide, Sign Out, Scroll-to-Top), useListState (URL params + sessionStorage scroll preservation), and all 14 dedicated URL detail pages routed via App.jsx (with ProtectedDeveloperRoute & ProtectedRoleRoute). Wired View Details links and state preservation across AppShell, all 6 role dashboards, HiddenDeveloperPortal, and panels. Built frontend/dist/ (1662 modules) and verified 61/61 Jest tests across 17 suites + startup:verify VERIFIED_READY."
     }
   ]
 }

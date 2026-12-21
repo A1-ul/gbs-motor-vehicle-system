@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Cable, Wrench, Box, Video } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Cable, Wrench, Box, Video, ArrowRight } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
 import RepairAndVerificationPanel from '../../components/RepairAndVerificationPanel';
@@ -7,6 +8,7 @@ import Machine3DViewer from '../../components/Machine3DViewer';
 import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
 import EmptyState from '../../components/EmptyState';
 import { useLiveQuery } from '../../hooks/useLiveQuery';
+import { useListState } from '../../hooks/useListState';
 import { apiRequest } from '../../services/api';
 
 const NAV = [
@@ -17,7 +19,9 @@ const NAV = [
 ];
 
 export default function MechanicDashboard() {
-  const [tab, setTab] = useState('cables');
+  const { getParam, setParam, currentUrl } = useListState({ tab: 'cables' });
+  const tab = getParam('tab') || 'cables';
+  const setTab = (nextTab) => setParam('tab', nextTab);
   const [selectedMachineId, setSelectedMachineId] = useState('');
   const { data: machinesRes } = useLiveQuery(() => apiRequest('/machines'), {
     socketNamespace: '/telemetry',
@@ -45,6 +49,13 @@ export default function MechanicDashboard() {
           title="No records available"
           description="No vehicles or machines registered in your organization yet. Once registered, assigned repairs and cable guides appear here automatically."
         />
+      )}
+      {selectedMachineId && (
+        <div className="flex justify-end">
+          <Link to={`/dashboard/machines/${selectedMachineId}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1.5 px-3 text-xs">
+            Open Selected Machine Details Page <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
       )}
       {tab === 'cables' && <CableAndDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
       {tab === 'repair' && <RepairAndVerificationPanel machineId={selectedMachineId} canCertifyReport={true} />}

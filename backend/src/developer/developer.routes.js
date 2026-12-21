@@ -124,6 +124,7 @@ router.get('/deployments', controller.getDeployments);
 
 // Encrypted Backup, Download & Protected Restore
 router.get('/backups', controller.listBackups);
+router.get('/backups/:backupId', controller.getBackupDetail);
 router.post('/backups', validateRequest(backupSchema), controller.createBackup);
 router.post('/backups/:backupId/verify-restore', controller.verifyRestoreBackup);
 router.get('/backups/:backupId/download', controller.downloadBackup);

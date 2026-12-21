@@ -1,6 +1,7 @@
 'use strict';
 
 const svc = require('./diagnostics.service');
+const { query } = require('../config/database');
 
 async function postAutoFullScan(req, res, next) {
   try {
@@ -48,6 +49,38 @@ async function getFaults(req, res, next) {
     res.status(200).json({ success: true, count: faults.length, faults });
   } catch (err) {
     next(err);
+  }
+}
+
+async function getFaultDetail(req, res, next) {
+  try {
+    const fRes = await query(
+      `SELECT df.*, rm.vin_or_serial, rm.production_year, mm.model_name, mf.name AS manufacturer_name
+       FROM detected_faults df
+       JOIN registered_machines rm ON rm.id = df.machine_id
+       JOIN machine_models mm ON mm.id = rm.model_id
+       JOIN manufacturers mf ON mf.id = mm.manufacturer_id
+       WHERE df.id = $1 AND df.tenant_id = $2`,
+      [req.params.faultId, req.tenantId]
+    );
+    if (fRes.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        error: { code: 'FAULT_NOT_FOUND', message: 'Diagnostic fault record not found in your organization.' }
+      });
+    }
+    const [invRes, caseRes] = await Promise.all([
+      query('SELECT * FROM root_cause_investigations WHERE fault_id = $1 AND tenant_id = $2 ORDER BY created_at DESC', [req.params.faultId, req.tenantId]),
+      query('SELECT * FROM fault_response_cases WHERE fault_id = $1 AND tenant_id = $2 ORDER BY created_at DESC', [req.params.faultId, req.tenantId])
+    ]);
+    return res.status(200).json({
+      success: true,
+      fault: fRes.rows[0],
+      investigations: invRes.rows,
+      responseCases: caseRes.rows
+    });
+  } catch (err) {
+    return next(err);
   }
 }
 
@@ -150,6 +183,7 @@ module.exports = {
   getScan,
   getEngineHealth,
   getFaults,
+  getFaultDetail,
   clearDtc,
   postSensors,
   getSensors,

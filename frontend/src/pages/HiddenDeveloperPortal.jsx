@@ -4,6 +4,7 @@ import {
   Power, Lock, RefreshCw, CheckCircle2, AlertCircle
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useListState } from '../hooks/useListState';
 import { apiRequest } from '../services/api';
 import { connectNamespace } from '../services/socket';
 import EmptyState from '../components/EmptyState';
@@ -32,7 +33,9 @@ export default function HiddenDeveloperPortal() {
   const [needsDeviceVerify, setNeedsDeviceVerify] = useState(false);
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
-  const [activeTab, setActiveTab] = useState('tenants');
+  const { getParam, setParam } = useListState({ tab: 'tenants' });
+  const activeTab = getParam('tab') || 'tenants';
+  const setActiveTab = (nextTab) => setParam('tab', nextTab);
   const [loadingData, setLoadingData] = useState(false);
 
   const [envInfo, setEnvInfo] = useState(null);

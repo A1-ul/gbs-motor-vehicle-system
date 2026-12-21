@@ -113,6 +113,7 @@ router.get('/machines/:machineId/engine-health', controller.getEngineHealth);
 
 // Deep Faults & Unrestricted DTC Reset with Pre-Clear Snapshot (M03 / REQ-023 / REQ-055)
 router.get('/faults', controller.getFaults);
+router.get('/faults/:faultId', controller.getFaultDetail);
 router.post(
   '/machines/:machineId/clear-dtc',
   requirePermission('diagnostics:clear_dtc'),

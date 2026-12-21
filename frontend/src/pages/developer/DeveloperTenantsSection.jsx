@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
-import { CheckCircle2, XCircle, Lock, Unlock, PauseCircle, PlayCircle, CalendarPlus, Archive, RotateCcw, KeyRound, Search } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { CheckCircle2, XCircle, Lock, Unlock, PauseCircle, PlayCircle, CalendarPlus, Archive, RotateCcw, KeyRound, Search, ArrowRight } from 'lucide-react';
 import { apiRequest } from '../../services/api';
 import EmptyState from '../../components/EmptyState';
 
 export default function DeveloperTenantsSection({ summary, tenants = [], onRefresh, onFeedback, onError }) {
+  const location = useLocation();
+  const currentUrl = `${location.pathname}${location.search}`;
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [busyId, setBusyId] = useState('');
@@ -138,6 +141,13 @@ export default function DeveloperTenantsSection({ summary, tenants = [], onRefre
                         <span>Created: <span className="font-mono text-slate-300">{t.created_at ? new Date(t.created_at).toLocaleString() : '—'}</span></span>
                       </div>
                     </div>
+                    <Link
+                      to={`/gbs-dev-portal/tenants/${t.id}`}
+                      state={{ from: currentUrl }}
+                      className="gbs-btn-secondary py-1 px-2.5 text-[11px] shrink-0"
+                    >
+                      Full Profile <ArrowRight className="w-3 h-3" />
+                    </Link>
                   </div>
 
                   <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-800/80">

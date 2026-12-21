@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Database, UploadCloud, PlayCircle, RotateCcw } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { Database, UploadCloud, PlayCircle, RotateCcw, ArrowRight } from 'lucide-react';
 import { apiRequest } from '../services/api';
 
 export default function DataMigrationPanel() {
+  const location = useLocation();
+  const currentUrl = `${location.pathname}${location.search}`;
   const [jobs, setJobs] = useState([]);
   const [queueHealth, setQueueHealth] = useState(null);
   const [sourceFormat, setSourceFormat] = useState('EXCEL');
@@ -135,6 +138,9 @@ export default function DataMigrationPanel() {
                 <div className="text-slate-400">Stage: <span className="text-sky-300 font-mono">{j.stage}</span> • Total: {j.total_rows} • Imported: {j.imported_count} • Failed/Skipped: {j.failed_count}</div>
               </div>
               <div className="flex flex-wrap gap-2">
+                <Link to={`/dashboard/migrations/${j.id}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2.5 text-xs">
+                  Details <ArrowRight className="w-3 h-3" />
+                </Link>
                 {j.stage === 'VALIDATED' && (
                   <button onClick={() => handlePreview(j.id)} className="gbs-btn-secondary py-1 px-2.5 text-xs">Dry-Run Preview</button>
                 )}

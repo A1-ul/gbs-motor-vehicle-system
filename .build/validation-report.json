@@ -1,6 +1,6 @@
 {
   "system": "GBS_MOTOR_VEHICLE_SYSTEM",
-  "testsPassed": 46,
+  "testsPassed": 61,
   "testsFailed": 0,
   "mockOrPlaceholderFeaturesRemaining": 0,
   "productionReadiness": "READY_FOR_CLOUD_DEPLOYMENT",
@@ -135,7 +135,7 @@
       "timestamp": "2026-12-16T23:39:00Z"
     }
   ],
-  "lastUpdated": "2026-12-16T23:39:00Z",
+  "lastUpdated": "2026-12-21T18:47:00.000Z",
   "liveDeploymentVerification": {
     "base": "https://gbs-motor-vehicle-system.onrender.com",
     "at": "2026-12-17T15:41:56.270Z",
@@ -409,5 +409,13 @@
     "jestSuitesTotal": 16,
     "jestTestsPassed": 57,
     "jestTestsFailed": 0
+  },
+  "procedure17Validation": {
+    "verifiedAt": "2026-12-21T18:47:00.000Z",
+    "jestSuitesPassed": 17,
+    "jestSuitesTotal": 17,
+    "jestTestsPassed": 61,
+    "jestTestsFailed": 0,
+    "dedicatedDetailPagesVerified": 14
   }
 }

@@ -1,9 +1,12 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Video, PhoneCall, Upload, Users, CheckCircle2 } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { Video, PhoneCall, Upload, Users, CheckCircle2, ArrowRight } from 'lucide-react';
 import { apiRequest } from '../services/api';
 import { connectNamespace } from '../services/socket';
 
 export default function ConsultationMeshPanel({ machineId, canHost = false }) {
+  const location = useLocation();
+  const currentUrl = `${location.pathname}${location.search}`;
   const [consultations, setConsultations] = useState([]);
   const [activeDetails, setActiveDetails] = useState(null);
   const [guidanceNotes, setGuidanceNotes] = useState('');
@@ -160,6 +163,14 @@ export default function ConsultationMeshPanel({ machineId, canHost = false }) {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-200">{c.status}</span>
+                  <Link
+                    to={`/dashboard/consultations/${c.id}`}
+                    state={{ from: currentUrl }}
+                    onClick={(ev) => ev.stopPropagation()}
+                    className="gbs-btn-secondary py-1 px-2 text-[11px]"
+                  >
+                    Details <ArrowRight className="w-3 h-3" />
+                  </Link>
                   {canHost && c.status === 'REQUESTED' && (
                     <button
                       onClick={(ev) => { ev.stopPropagation(); handleStartSession(c.id); }}

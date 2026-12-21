@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Wrench, ShieldCheck, PackageCheck, FileDown, CheckCircle2, AlertTriangle, Cpu } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { Wrench, ShieldCheck, PackageCheck, FileDown, CheckCircle2, AlertTriangle, Cpu, ArrowRight } from 'lucide-react';
 import { apiRequest, downloadProtectedFile } from '../services/api';
 
 export default function RepairAndVerificationPanel({ machineId, canCertifyReport = false }) {
+  const location = useLocation();
+  const currentUrl = `${location.pathname}${location.search}`;
   const [faults, setFaults] = useState([]);
   const [cases, setCases] = useState([]);
   const [parts, setParts] = useState([]);
@@ -156,9 +159,14 @@ export default function RepairAndVerificationPanel({ machineId, canCertifyReport
                 <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300">{f.status}</span>
               </div>
               <p className="text-slate-400">{f.simple_explanation}</p>
-              <button onClick={() => handleOpenCaseAndWorkflow(f.id)} className="gbs-btn-primary py-1.5 text-xs">
-                Generate AI Guided Repair Plan
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={() => handleOpenCaseAndWorkflow(f.id)} className="gbs-btn-primary py-1.5 text-xs">
+                  Generate AI Guided Repair Plan
+                </button>
+                <Link to={`/dashboard/faults/${f.id}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1.5 px-2.5 text-xs">
+                  Fault Details <ArrowRight className="w-3 h-3" />
+                </Link>
+              </div>
             </div>
           ))}
         </div>
@@ -279,12 +287,17 @@ export default function RepairAndVerificationPanel({ machineId, canCertifyReport
                   <span className="ml-2 text-white">{rep.report_type}</span>
                   <div className="text-[10px] text-slate-500 font-mono mt-0.5">SHA-256: {rep.content_sha256}</div>
                 </div>
-                <button
-                  onClick={() => downloadProtectedFile(`/reports/${rep.id}/download`, `${rep.report_number}.pdf`)}
-                  className="gbs-btn-secondary py-1 px-3 text-xs"
-                >
-                  <FileDown className="w-3.5 h-3.5" /> Download PDF
-                </button>
+                <div className="flex items-center gap-2">
+                  <Link to={`/dashboard/reports/${rep.id}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2.5 text-xs">
+                    View Details <ArrowRight className="w-3 h-3" />
+                  </Link>
+                  <button
+                    onClick={() => downloadProtectedFile(`/reports/${rep.id}/download`, `${rep.report_number}.pdf`)}
+                    className="gbs-btn-secondary py-1 px-3 text-xs"
+                  >
+                    <FileDown className="w-3.5 h-3.5" /> Download PDF
+                  </button>
+                </div>
               </div>
             ))}
           </div>

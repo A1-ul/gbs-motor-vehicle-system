@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Car, HeartPulse, FileDown, Video, Wrench } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Car, HeartPulse, FileDown, Video, Wrench, ArrowRight } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import RepairAndVerificationPanel from '../../components/RepairAndVerificationPanel';
 import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
 import EmptyState from '../../components/EmptyState';
+import { useListState } from '../../hooks/useListState';
 import { apiRequest, downloadProtectedFile } from '../../services/api';
 
 const NAV = [
@@ -14,7 +16,9 @@ const NAV = [
 ];
 
 export default function VehicleOwnerDashboard() {
-  const [tab, setTab] = useState('summary');
+  const { getParam, setParam, currentUrl } = useListState({ tab: 'summary' });
+  const tab = getParam('tab') || 'summary';
+  const setTab = (nextTab) => setParam('tab', nextTab);
   const [machines, setMachines] = useState([]);
   const [selectedMachineId, setSelectedMachineId] = useState('');
   const [faults, setFaults] = useState([]);
@@ -77,7 +81,17 @@ export default function VehicleOwnerDashboard() {
                     </div>
                     <span className="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-xs font-bold">{m.diagnostic_status}</span>
                   </div>
-                  <div className="text-xs text-slate-400 font-mono">VIN: {m.vin_or_serial} • Health Score: {m.health_score ?? 'Not yet scanned'}%</div>
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <div className="text-xs text-slate-400 font-mono">VIN: {m.vin_or_serial} • Health Score: {m.health_score ?? 'Not yet scanned'}%</div>
+                    <Link
+                      to={`/dashboard/machines/${m.id}`}
+                      state={{ from: currentUrl }}
+                      onClick={(ev) => ev.stopPropagation()}
+                      className="gbs-btn-secondary py-1 px-2 text-[11px] shrink-0"
+                    >
+                      Vehicle Details <ArrowRight className="w-3 h-3" />
+                    </Link>
+                  </div>
                 </div>
               ))}
             </div>
@@ -89,9 +103,14 @@ export default function VehicleOwnerDashboard() {
               <EmptyState title="No records available" description="No active fault warnings detected for the selected vehicle." />
             ) : (
               faults.map((f) => (
-                <div key={f.id} className="p-3 rounded-lg bg-slate-950/75 border border-slate-800 text-xs space-y-1">
-                  <div className="font-bold text-amber-300">{f.title} ({f.severity})</div>
-                  <p className="text-slate-200">{f.simple_explanation}</p>
+                <div key={f.id} className="p-3 rounded-lg bg-slate-950/75 border border-slate-800 text-xs flex flex-wrap items-center justify-between gap-2">
+                  <div className="space-y-1">
+                    <div className="font-bold text-amber-300">{f.title} ({f.severity})</div>
+                    <p className="text-slate-200">{f.simple_explanation}</p>
+                  </div>
+                  <Link to={`/dashboard/faults/${f.id}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2.5 text-[11px] shrink-0">
+                    View Fault <ArrowRight className="w-3 h-3" />
+                  </Link>
                 </div>
               ))
             )}
@@ -115,11 +134,16 @@ export default function VehicleOwnerDashboard() {
           <div className="gbs-panel p-4 space-y-2">
             <h4 className="font-bold text-white text-sm">Official PDF Reports ({reports.length})</h4>
             {reports.length === 0 ? <EmptyState title="No records available" description="No engineering PDF reports issued yet." /> : reports.map((r) => (
-              <div key={r.id} className="p-2.5 rounded bg-slate-950/75 border border-slate-800 flex items-center justify-between">
+              <div key={r.id} className="p-2.5 rounded bg-slate-950/75 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-sky-300">{r.report_number}</span>
-                <button onClick={() => downloadProtectedFile(`/reports/${r.id}/download`, `${r.report_number}.pdf`)} className="gbs-btn-secondary py-1 px-2 text-xs">
-                  Download PDF
-                </button>
+                <div className="flex items-center gap-2">
+                  <Link to={`/dashboard/reports/${r.id}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2 text-xs">
+                    View Details <ArrowRight className="w-3 h-3" />
+                  </Link>
+                  <button onClick={() => downloadProtectedFile(`/reports/${r.id}/download`, `${r.report_number}.pdf`)} className="gbs-btn-secondary py-1 px-2 text-xs">
+                    Download PDF
+                  </button>
+                </div>
               </div>
             ))}
           </div>

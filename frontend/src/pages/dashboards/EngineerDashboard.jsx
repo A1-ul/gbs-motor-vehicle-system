@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Activity, HardHat, Box, Wrench, Video } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Activity, HardHat, Box, Wrench, Video, ArrowRight } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
 import HeavyDutyPanel from '../../components/HeavyDutyPanel';
@@ -8,6 +9,7 @@ import RepairAndVerificationPanel from '../../components/RepairAndVerificationPa
 import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
 import EmptyState from '../../components/EmptyState';
 import { useLiveQuery } from '../../hooks/useLiveQuery';
+import { useListState } from '../../hooks/useListState';
 import { apiRequest } from '../../services/api';
 
 const NAV = [
@@ -19,7 +21,9 @@ const NAV = [
 ];
 
 export default function EngineerDashboard() {
-  const [tab, setTab] = useState('diagnostics');
+  const { getParam, setParam, currentUrl } = useListState({ tab: 'diagnostics' });
+  const tab = getParam('tab') || 'diagnostics';
+  const setTab = (nextTab) => setParam('tab', nextTab);
   const [selectedMachineId, setSelectedMachineId] = useState('');
   const { data: machinesRes } = useLiveQuery(() => apiRequest('/machines'), {
     socketNamespace: '/telemetry',
@@ -47,6 +51,13 @@ export default function EngineerDashboard() {
           title="No records available"
           description="No vehicles or heavy machines are registered in your organization yet. Once your Organization Administrator registers a machine, live diagnostics appear here automatically."
         />
+      )}
+      {selectedMachineId && (
+        <div className="flex justify-end">
+          <Link to={`/dashboard/machines/${selectedMachineId}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1.5 px-3 text-xs">
+            Open Selected Machine Details Page <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
       )}
       {tab === 'diagnostics' && <CableAndDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
       {tab === 'heavy' && <HeavyDutyPanel machineId={selectedMachineId} />}

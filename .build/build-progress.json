@@ -2,9 +2,9 @@
   "system": "GBS_MOTOR_VEHICLE_SYSTEM (GBS UIMDES)",
   "company": "GBS COMPANY OF MANAGEMENT SYSTEMS",
   "totalPhases": 24,
-  "currentPhase": 16,
-  "currentProcedure": "Procedure 16 — Developer Control Center Perfection",
-  "currentModule": "DEVELOPER_CONTROL_CENTER_PERFECTION",
+  "currentPhase": 17,
+  "currentProcedure": "Procedure 17 — Universal Page Navigation with Dedicated Detail Pages & Top-Left Back Button",
+  "currentModule": "UNIVERSAL_PAGE_NAVIGATION_AND_DETAIL_PAGES",
   "completedProcedures": [
     "Procedure 1 — Project Foundation, Build Memory, Enterprise Architecture Scaffolding & Verified Server Startup Log",
     "Procedure 2 — Enterprise PostgreSQL Schema, Versioned Migrations (001-008), Rollbacks & Reference Catalogs",
@@ -21,7 +21,8 @@
     "Procedure 13 — Production Safety Baseline, Environment Identity, Record Provenance, Persistent Encrypted Backups & Localhost Startup Log",
     "Procedure 14 — Live vs Demo Full Separation (Separate Demo DB, Full Learning Dataset, Auto-Purge, Rate Limit & Strict Approval Hierarchy)",
     "Procedure 15 — Production Data Activation on Every Dashboard (Real APIs, Empty States & Live Socket.IO Auto-Refresh)",
-    "Procedure 16 — Developer Control Center Perfection (Active Environment Badge, All Commands Verified & Permanent gabosei48@gmail.com Bootstrap)"
+    "Procedure 16 — Developer Control Center Perfection (Active Environment Badge, All Commands Verified & Permanent gabosei48@gmail.com Bootstrap)",
+    "Procedure 17 — Universal Page Navigation with Dedicated Detail Pages & Top-Left Back Button (14 Dedicated Routes, DetailPageLayout, BackButton, useListState & Scroll/Guide Ergonomics)"
   ],
   "completedPhases": [
     1,
@@ -34,7 +35,13 @@
     8,
     9,
     10,
-    11
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
   ],
   "completedModules": [
     "M36_Server_Startup_Verification_Telemetry",
@@ -83,7 +90,6 @@
   ],
   "inProgressWork": [],
   "pendingWork": [
-    "Phase 17: Universal Page Navigation with Back Button",
     "Phase 18: Blueprint Expansion I — Engineering, Physical Tests, Knowledge Centre & Fleet",
     "Phase 19: Blueprint Expansion II — AI Visual & Audio Diagnostics + Persistent Media",
     "Phase 20: Real External Integrations (Paystack, Gmail SMTP, Arkesel SMS, Verification)",
@@ -92,5 +98,5 @@
     "Phase 23: Full Dashboard-by-Dashboard Cross-Check",
     "Phase 24: CI/CD Hardening, Deployment Report & Central GBS Registry"
   ],
-  "lastUpdated": "2026-12-21T18:21:56.525Z"
+  "lastUpdated": "2026-12-21T18:47:00.000Z"
 }

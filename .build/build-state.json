@@ -1,8 +1,8 @@
 {
   "system": "GBS_MOTOR_VEHICLE_SYSTEM",
-  "status": "PROCEDURE_16_COMPLETE_AND_VERIFIED",
-  "currentPhase": 16,
-  "currentProcedure": 16,
+  "status": "PROCEDURE_17_COMPLETE_AND_VERIFIED",
+  "currentPhase": 17,
+  "currentProcedure": 17,
   "moduleSystemBackend": "CommonJS",
   "databaseEngine": "PostgreSQL 18 (93 domain tables + schema_migrations, 10 migrations)",
   "apiChanges": [
@@ -29,7 +29,9 @@
     "GET /api/v1/dev-control/backups/:backupId/download, POST /api/v1/dev-control/backups/:backupId/restore, GET /api/v1/dev-control/environment, GET /api/v1/dev-control/data-audit",
     "GET /api/v1/health now includes environment { app, database, matched } and truthful queueEngine (POSTGRESQL_DURABLE_QUEUE | BULLMQ_REDIS)",
     "GET /api/v1/demo/status (public demo separation status), demoSessionRateLimiter on POST /api/v1/demo/sessions, X-GBS-Data-Scope header (DEMO_SEPARATE_DATABASE | LIVE_PRIMARY | DEVELOPER_PRIMARY)",
-    "GET /api/v1/dev-control/deployments (schema migrations, deployment info, restore_operations), GET /api/v1/dev-control/remote/maintenance-mode"
+    "GET /api/v1/dev-control/deployments (schema migrations, deployment info, restore_operations), GET /api/v1/dev-control/remote/maintenance-mode",
+    "GET /api/v1/diagnostics/faults/:faultId (tenant-scoped fault detail + investigations + responseCases), GET /api/v1/dev-control/backups/:backupId (developer backup detail + validations + restoreOperations)",
+    "14 dedicated URL detail pages (/dashboard/users/:userId, /dashboard/machines/:machineId, /dashboard/faults/:faultId, /dashboard/reports/:reportId, /dashboard/notifications, /dashboard/subscription, /dashboard/audit, /dashboard/consultations/:consultationId, /dashboard/migrations/:jobId, /dashboard/guides, /gbs-dev-portal/tenants/:tenantId, /gbs-dev-portal/backups/:backupId, /gbs-dev-portal/logs, /gbs-dev-portal/data-audit) with DetailPageLayout, top-left BackButton & useListState"
   ],
   "errorsDiscovered": [
     "Chrome DevTools Live UI Audit caught 403 CORS block on Vite <script crossorigin> / <link crossorigin> asset requests when serving on non-default local ports (e.g. 127.0.0.1:5055) or cloud origins",
@@ -44,9 +46,9 @@
     "database.js normalizes sslmode/channel_binding params with explicit TLS (rejectUnauthorized: false) and 10s connect timeout; env.js auto-enables SSL for neon.tech/supabase hosts"
   ],
   "unresolvedErrors": [],
-  "lastCompletedTask": "Procedure 16 — Developer Control Center Perfection: upgraded permanent developer bootstrap to gabosei48@gmail.com (zero hardcoded passwords), added GET /dev-control/deployments & GET /dev-control/remote/maintenance-mode, built 6 modular Developer UI sections (Tenants/Lifecycle, Countdowns/Revenue, Live GPS/Geofences, Telemetry/Remote/Deploys, Backups/Protected Restore, Read-Only Data Audit/5-Channel Logs) with prominent active Environment Badge (REQ-061 COMPLETE), and verified 57/57 Jest tests across 16 suites",
-  "exactNextTask": "Await owner authorization to proceed to Procedure 17 — Universal Page Navigation with Dedicated Detail Pages & Top-Left Back Button.",
-  "lastUpdated": "2026-12-21T18:21:56.525Z",
+  "lastCompletedTask": "Procedure 17 — Universal Page Navigation with Dedicated Detail Pages & Top-Left Back Button: added GET /diagnostics/faults/:faultId & GET /dev-control/backups/:backupId, created BackButton, DetailPageLayout & useListState, built & routed all 14 dedicated URL detail pages (with ProtectedDeveloperRoute & ProtectedRoleRoute), wired View Details links, Operating Guide, Notifications & Scroll-to-Top across AppShell, all 6 role dashboards, HiddenDeveloperPortal & panels, rebuilt frontend/dist/, and verified 61/61 Jest tests across 17 suites",
+  "exactNextTask": "Await owner authorization to proceed to Procedure 18 — Blueprint Expansion I: Engineering, Physical Tests, Knowledge Centre & Fleet.",
+  "lastUpdated": "2026-12-21T18:47:00.000Z",
   "liveUrl": "https://gbs-motor-vehicle-system.onrender.com",
   "githubRepository": "https://github.com/A1-ul/gbs-motor-vehicle-system",
   "renderService": "gbs-motor-vehicle-system (srv-dchiillg1s2s73ert8ug, Free, Oregon, Blueprint exs-dchifm1ksfps7398kfu0)",

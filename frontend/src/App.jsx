@@ -11,6 +11,29 @@ import MechanicDashboard from './pages/dashboards/MechanicDashboard';
 import ManufacturerTechDashboard from './pages/dashboards/ManufacturerTechDashboard';
 import OperatorDashboard from './pages/dashboards/OperatorDashboard';
 import VehicleOwnerDashboard from './pages/dashboards/VehicleOwnerDashboard';
+import UserDetailPage from './pages/details/UserDetailPage';
+import MachineDetailPage from './pages/details/MachineDetailPage';
+import FaultDetailPage from './pages/details/FaultDetailPage';
+import ReportDetailPage from './pages/details/ReportDetailPage';
+import NotificationsPage from './pages/details/NotificationsPage';
+import SubscriptionDetailPage from './pages/details/SubscriptionDetailPage';
+import AuditHistoryPage from './pages/details/AuditHistoryPage';
+import ConsultationDetailPage from './pages/details/ConsultationDetailPage';
+import MigrationJobDetailPage from './pages/details/MigrationJobDetailPage';
+import OperatingGuidesPage from './pages/details/OperatingGuidesPage';
+import DeveloperTenantDetailPage from './pages/details/DeveloperTenantDetailPage';
+import DeveloperBackupDetailPage from './pages/details/DeveloperBackupDetailPage';
+import DeveloperLogsDetailPage from './pages/details/DeveloperLogsDetailPage';
+import DeveloperDataAuditDetailPage from './pages/details/DeveloperDataAuditDetailPage';
+
+const ALL_TENANT_ROLES = [
+  'TENANT_ADMIN',
+  'ENGINEER',
+  'MECHANIC',
+  'MANUFACTURER_TECH',
+  'OPERATOR',
+  'VEHICLE_OWNER'
+];
 
 function ProtectedRoleRoute({ allowedRoles, children }) {
   const { user } = useAuth();
@@ -19,6 +42,14 @@ function ProtectedRoleRoute({ allowedRoles, children }) {
   }
   if (allowedRoles && !allowedRoles.includes(user.roleCode)) {
     return <Navigate to={ROLE_ROUTE_MAP[user.roleCode] || '/'} replace />;
+  }
+  return children;
+}
+
+function ProtectedDeveloperRoute({ children }) {
+  const { devSession } = useAuth();
+  if (!devSession) {
+    return <Navigate to="/gbs-dev-portal" replace />;
   }
   return children;
 }
@@ -33,9 +64,42 @@ export default function App() {
           <Route path="/signup/:roleCode" element={<RoleAuthPage mode="signup" />} />
           <Route path="/register-institution" element={<InstitutionRegisterPage />} />
 
-          {/* Hidden Developer Portal (NEVER linked anywhere in public or tenant UI) */}
+          {/* Hidden Developer Portal & Dedicated Developer Detail Pages (NEVER linked in public/tenant UI) */}
           <Route path="/gbs-dev-portal" element={<HiddenDeveloperPortal />} />
+          <Route
+            path="/gbs-dev-portal/tenants/:tenantId"
+            element={(
+              <ProtectedDeveloperRoute>
+                <DeveloperTenantDetailPage />
+              </ProtectedDeveloperRoute>
+            )}
+          />
+          <Route
+            path="/gbs-dev-portal/backups/:backupId"
+            element={(
+              <ProtectedDeveloperRoute>
+                <DeveloperBackupDetailPage />
+              </ProtectedDeveloperRoute>
+            )}
+          />
+          <Route
+            path="/gbs-dev-portal/logs"
+            element={(
+              <ProtectedDeveloperRoute>
+                <DeveloperLogsDetailPage />
+              </ProtectedDeveloperRoute>
+            )}
+          />
+          <Route
+            path="/gbs-dev-portal/data-audit"
+            element={(
+              <ProtectedDeveloperRoute>
+                <DeveloperDataAuditDetailPage />
+              </ProtectedDeveloperRoute>
+            )}
+          />
 
+          {/* Role Dashboards */}
           <Route
             path="/dashboard/admin"
             element={(
@@ -81,6 +145,88 @@ export default function App() {
             element={(
               <ProtectedRoleRoute allowedRoles={['VEHICLE_OWNER']}>
                 <VehicleOwnerDashboard />
+              </ProtectedRoleRoute>
+            )}
+          />
+
+          {/* Universal Dedicated Detail Pages with Top-Left Back Button (REQ-065–REQ-068, REQ-078) */}
+          <Route
+            path="/dashboard/users/:userId"
+            element={(
+              <ProtectedRoleRoute allowedRoles={['TENANT_ADMIN']}>
+                <UserDetailPage />
+              </ProtectedRoleRoute>
+            )}
+          />
+          <Route
+            path="/dashboard/machines/:machineId"
+            element={(
+              <ProtectedRoleRoute allowedRoles={ALL_TENANT_ROLES}>
+                <MachineDetailPage />
+              </ProtectedRoleRoute>
+            )}
+          />
+          <Route
+            path="/dashboard/faults/:faultId"
+            element={(
+              <ProtectedRoleRoute allowedRoles={ALL_TENANT_ROLES}>
+                <FaultDetailPage />
+              </ProtectedRoleRoute>
+            )}
+          />
+          <Route
+            path="/dashboard/reports/:reportId"
+            element={(
+              <ProtectedRoleRoute allowedRoles={ALL_TENANT_ROLES}>
+                <ReportDetailPage />
+              </ProtectedRoleRoute>
+            )}
+          />
+          <Route
+            path="/dashboard/notifications"
+            element={(
+              <ProtectedRoleRoute allowedRoles={ALL_TENANT_ROLES}>
+                <NotificationsPage />
+              </ProtectedRoleRoute>
+            )}
+          />
+          <Route
+            path="/dashboard/subscription"
+            element={(
+              <ProtectedRoleRoute allowedRoles={['TENANT_ADMIN']}>
+                <SubscriptionDetailPage />
+              </ProtectedRoleRoute>
+            )}
+          />
+          <Route
+            path="/dashboard/audit"
+            element={(
+              <ProtectedRoleRoute allowedRoles={['TENANT_ADMIN']}>
+                <AuditHistoryPage />
+              </ProtectedRoleRoute>
+            )}
+          />
+          <Route
+            path="/dashboard/consultations/:consultationId"
+            element={(
+              <ProtectedRoleRoute allowedRoles={ALL_TENANT_ROLES}>
+                <ConsultationDetailPage />
+              </ProtectedRoleRoute>
+            )}
+          />
+          <Route
+            path="/dashboard/migrations/:jobId"
+            element={(
+              <ProtectedRoleRoute allowedRoles={['TENANT_ADMIN']}>
+                <MigrationJobDetailPage />
+              </ProtectedRoleRoute>
+            )}
+          />
+          <Route
+            path="/dashboard/guides"
+            element={(
+              <ProtectedRoleRoute allowedRoles={ALL_TENANT_ROLES}>
+                <OperatingGuidesPage />
               </ProtectedRoleRoute>
             )}
           />

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Bell, LogOut, Menu, X, Mic, ShieldAlert, Cpu, Building2, FlaskConical, ShieldCheck } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Bell, LogOut, Menu, X, Mic, ShieldAlert, Cpu, Building2, FlaskConical, ShieldCheck, BookOpen, ArrowUp } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, ROLE_META, ROLE_ROUTE_MAP } from '../context/AuthContext';
 import { apiRequest } from '../services/api';
 import { connectNamespace } from '../services/socket';
@@ -18,6 +18,8 @@ export default function AppShell({
 }) {
   const { user, demoSandbox, switchDemoRole, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const currentUrl = `${location.pathname}${location.search}`;
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -219,6 +221,15 @@ export default function AppShell({
               </div>
             )}
 
+            <Link
+              to="/dashboard/guides"
+              state={{ from: currentUrl }}
+              className="gbs-btn-secondary py-1.5 px-3 text-xs border-slate-700 text-slate-200 hover:text-sky-300"
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>Operating Guide</span>
+            </Link>
+
             <button
               onClick={() => setGuideOpen(true)}
               className="gbs-btn-secondary py-1.5 px-3 text-xs border-sky-500/40 text-sky-300 hover:bg-sky-500/10"
@@ -248,9 +259,19 @@ export default function AppShell({
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
                       Live Notifications ({unreadCount} unread)
                     </span>
-                    <button onClick={handleMarkAllRead} className="text-xs text-sky-400 hover:underline">
-                      Mark all read
-                    </button>
+                    <div className="flex items-center gap-3">
+                      <button onClick={handleMarkAllRead} className="text-xs text-sky-400 hover:underline">
+                        Mark all read
+                      </button>
+                      <Link
+                        to="/dashboard/notifications"
+                        state={{ from: currentUrl }}
+                        onClick={() => setNotifOpen(false)}
+                        className="text-xs text-emerald-300 hover:underline font-semibold"
+                      >
+                        Full Page
+                      </Link>
+                    </div>
                   </div>
                   {notifications.length === 0 ? (
                     <p className="text-xs text-slate-400 py-4 text-center">No notifications recorded.</p>
@@ -300,6 +321,23 @@ export default function AppShell({
         <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
           {children}
         </main>
+
+        <footer className="border-t border-slate-800/80 py-3 px-4 sm:px-6">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+            <span>GBS COMPANY OF MANAGEMENT SYSTEMS • GBS UIMDES</span>
+            <div className="flex items-center gap-4">
+              <Link to="/dashboard/notifications" state={{ from: currentUrl }} className="hover:text-sky-300">Notifications</Link>
+              <Link to="/dashboard/guides" state={{ from: currentUrl }} className="hover:text-sky-300">Operating Guide</Link>
+              <button
+                type="button"
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                className="inline-flex items-center gap-1 text-slate-400 hover:text-sky-300"
+              >
+                <ArrowUp className="w-3.5 h-3.5" /> Top
+              </button>
+            </div>
+          </div>
+        </footer>
       </div>
 
       {/* Role Operating Guides & AI Voice Drawer */}

@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Users, Truck, Box, Wrench, Database, CreditCard, ShieldCheck, ChevronDown } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Users, Truck, Box, Wrench, Database, CreditCard, ShieldCheck, ChevronDown, ArrowRight } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
 import Machine3DViewer from '../../components/Machine3DViewer';
 import RepairAndVerificationPanel from '../../components/RepairAndVerificationPanel';
 import DataMigrationPanel from '../../components/DataMigrationPanel';
 import EmptyState from '../../components/EmptyState';
+import { useListState } from '../../hooks/useListState';
 import { apiRequest } from '../../services/api';
 import { connectNamespace } from '../../services/socket';
 
@@ -20,7 +22,9 @@ const NAV = [
 ];
 
 export default function AdminDashboard() {
-  const [tab, setTab] = useState('overview');
+  const { getParam, setParam, currentUrl } = useListState({ tab: 'overview' });
+  const tab = getParam('tab') || 'overview';
+  const setTab = (nextTab) => setParam('tab', nextTab);
   const [roleCounts, setRoleCounts] = useState(null);
   const [selectedRoleDrop, setSelectedRoleDrop] = useState('');
   const [dropListOpen, setDropListOpen] = useState(false);
@@ -188,12 +192,17 @@ export default function AdminDashboard() {
                       <div className="font-bold text-white">{u.full_name} <span className="text-sky-300 font-mono">[{u.role_code}]</span></div>
                       <div className="text-slate-400">{u.email} • Approval: {u.approval_status} • Status: {u.account_status}</div>
                     </div>
-                    {u.approval_status === 'PENDING_REVIEW' && (
-                      <div className="flex gap-2">
-                        <button onClick={() => handleApproveUser(u.id, 'APPROVED')} className="gbs-btn-primary py-1 px-2.5 text-xs">Approve</button>
-                        <button onClick={() => handleApproveUser(u.id, 'REJECTED')} className="gbs-btn-danger py-1 px-2.5 text-xs">Reject</button>
-                      </div>
-                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {u.approval_status === 'PENDING_REVIEW' && (
+                        <>
+                          <button onClick={() => handleApproveUser(u.id, 'APPROVED')} className="gbs-btn-primary py-1 px-2.5 text-xs">Approve</button>
+                          <button onClick={() => handleApproveUser(u.id, 'REJECTED')} className="gbs-btn-danger py-1 px-2.5 text-xs">Reject</button>
+                        </>
+                      )}
+                      <Link to={`/dashboard/users/${u.id}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2.5 text-xs">
+                        View Details <ArrowRight className="w-3 h-3" />
+                      </Link>
+                    </div>
                   </div>
                 ))
               )}
@@ -238,7 +247,17 @@ export default function AdminDashboard() {
                     <div className="font-bold text-white">{m.manufacturer_name} {m.model_name} ({m.production_year})</div>
                     <div className="text-slate-400 font-mono">{m.vin_or_serial} • Gen: {m.generation_code}</div>
                   </div>
-                  <span className="px-2 py-0.5 rounded bg-slate-800 text-sky-300 font-semibold">{m.diagnostic_status}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded bg-slate-800 text-sky-300 font-semibold">{m.diagnostic_status}</span>
+                    <Link
+                      to={`/dashboard/machines/${m.id}`}
+                      state={{ from: currentUrl }}
+                      onClick={(ev) => ev.stopPropagation()}
+                      className="gbs-btn-secondary py-1 px-2.5 text-[11px]"
+                    >
+                      View Details <ArrowRight className="w-3 h-3" />
+                    </Link>
+                  </div>
                 </div>
               ))
             )}
@@ -254,7 +273,12 @@ export default function AdminDashboard() {
       {tab === 'billing' && (
         <div className="grid lg:grid-cols-2 gap-6 text-xs">
           <div className="gbs-panel p-4 space-y-2">
-            <h4 className="font-bold text-white text-sm">Active Tenant Subscription &amp; Plan</h4>
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="font-bold text-white text-sm">Active Tenant Subscription &amp; Plan</h4>
+              <Link to="/dashboard/subscription" state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2.5 text-[11px]">
+                Full Billing Page <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
             {subInfo?.tenant ? (
               <div className="space-y-1 text-slate-300">
                 <div>Plan: <strong className="text-sky-300">{subInfo.tenant.planName || subInfo.tenant.planCode}</strong> ({subInfo.tenant.billingCycle})</div>
@@ -265,7 +289,12 @@ export default function AdminDashboard() {
             ) : <p className="text-slate-400">Loading subscription...</p>}
           </div>
           <div className="gbs-panel p-4 space-y-2">
-            <h4 className="font-bold text-white text-sm">Immutable Audit Logs ({auditLogs.length})</h4>
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="font-bold text-white text-sm">Immutable Audit Logs ({auditLogs.length})</h4>
+              <Link to="/dashboard/audit" state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2.5 text-[11px]">
+                Full Audit Trail <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
             <div className="max-h-56 overflow-y-auto space-y-1.5">
               {auditLogs.length === 0 ? (
                 <EmptyState

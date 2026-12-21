@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Cpu, Wrench, Box, HardHat, Video } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Cpu, Wrench, Box, HardHat, Video, ArrowRight } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
 import RepairAndVerificationPanel from '../../components/RepairAndVerificationPanel';
@@ -8,6 +9,7 @@ import HeavyDutyPanel from '../../components/HeavyDutyPanel';
 import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
 import EmptyState from '../../components/EmptyState';
 import { useLiveQuery } from '../../hooks/useLiveQuery';
+import { useListState } from '../../hooks/useListState';
 import { apiRequest } from '../../services/api';
 
 const NAV = [
@@ -19,7 +21,9 @@ const NAV = [
 ];
 
 export default function ManufacturerTechDashboard() {
-  const [tab, setTab] = useState('protocols');
+  const { getParam, setParam, currentUrl } = useListState({ tab: 'protocols' });
+  const tab = getParam('tab') || 'protocols';
+  const setTab = (nextTab) => setParam('tab', nextTab);
   const [selectedMachineId, setSelectedMachineId] = useState('');
   const { data: machinesRes } = useLiveQuery(() => apiRequest('/machines'), {
     socketNamespace: '/telemetry',
@@ -47,6 +51,13 @@ export default function ManufacturerTechDashboard() {
           title="No records available"
           description="No OEM-covered vehicles or heavy machines are registered yet. Once registered, live protocols and firmware verification appear here."
         />
+      )}
+      {selectedMachineId && (
+        <div className="flex justify-end">
+          <Link to={`/dashboard/machines/${selectedMachineId}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1.5 px-3 text-xs">
+            Open Selected Machine Details Page <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
       )}
       {tab === 'protocols' && <CableAndDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
       {tab === 'firmware' && <RepairAndVerificationPanel machineId={selectedMachineId} canCertifyReport={true} />}

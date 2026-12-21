@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
-import { HardDrive, Download, ShieldCheck, RotateCcw } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { HardDrive, Download, ShieldCheck, RotateCcw, ArrowRight } from 'lucide-react';
 import { apiRequest, downloadProtectedFile } from '../../services/api';
 import EmptyState from '../../components/EmptyState';
 
 export default function DeveloperBackupsSection({ backups = [], restoreOperations = [], onRefresh, onFeedback, onError }) {
+  const location = useLocation();
+  const currentUrl = `${location.pathname}${location.search}`;
   const [creating, setCreating] = useState(false);
   const [verifyingId, setVerifyingId] = useState('');
   const [restoreTarget, setRestoreTarget] = useState(null);
@@ -139,6 +142,9 @@ export default function DeveloperBackupsSection({ backups = [], restoreOperation
                   <span className={`px-2 py-0.5 rounded font-mono font-bold ${b.verification_status === 'VERIFIED' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}`}>
                     {b.verification_status}
                   </span>
+                  <Link to={`/gbs-dev-portal/backups/${b.id}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2 text-[11px]">
+                    Details <ArrowRight className="w-3 h-3" />
+                  </Link>
                   <button disabled={verifyingId === b.id} onClick={() => handleVerify(b.id)} className="gbs-btn-secondary py-1 px-2 text-[11px]">
                     <ShieldCheck className="w-3.5 h-3.5" /> {verifyingId === b.id ? 'Testing...' : 'Verify Restore'}
                   </button>

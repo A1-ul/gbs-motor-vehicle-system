@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { ShieldAlert, Cable, HardHat, Video } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ShieldAlert, Cable, HardHat, Video, ArrowRight } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
 import HeavyDutyPanel from '../../components/HeavyDutyPanel';
 import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
 import EmptyState from '../../components/EmptyState';
+import { useListState } from '../../hooks/useListState';
 import { apiRequest } from '../../services/api';
 
 const NAV = [
@@ -15,7 +17,9 @@ const NAV = [
 ];
 
 export default function OperatorDashboard() {
-  const [tab, setTab] = useState('safety');
+  const { getParam, setParam, currentUrl } = useListState({ tab: 'safety' });
+  const tab = getParam('tab') || 'safety';
+  const setTab = (nextTab) => setParam('tab', nextTab);
   const [machines, setMachines] = useState([]);
   const [selectedMachineId, setSelectedMachineId] = useState('');
   const [faults, setFaults] = useState([]);
@@ -63,8 +67,11 @@ export default function OperatorDashboard() {
                 <span>IMMEDIATE SAFETY STOP ADVISORY ({criticalFaults.length} CRITICAL FAULT ACTIVE)</span>
               </div>
               {criticalFaults.map((f) => (
-                <div key={f.id} className="text-xs bg-red-950/50 p-2.5 rounded border border-red-500/40">
-                  <strong>{f.fault_code} — {f.title}:</strong> {f.simple_explanation}
+                <div key={f.id} className="text-xs bg-red-950/50 p-2.5 rounded border border-red-500/40 flex flex-wrap items-center justify-between gap-2">
+                  <span><strong>{f.fault_code} — {f.title}:</strong> {f.simple_explanation}</span>
+                  <Link to={`/dashboard/faults/${f.id}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2 text-[11px] shrink-0">
+                    View Fault <ArrowRight className="w-3 h-3" />
+                  </Link>
                 </div>
               ))}
             </div>
@@ -90,7 +97,17 @@ export default function OperatorDashboard() {
                     <div className="font-bold text-white">{m.manufacturer_name} {m.model_name} ({m.production_year})</div>
                     <div className="text-slate-400 font-mono">{m.vin_or_serial}</div>
                   </div>
-                  <span className="px-2.5 py-1 rounded bg-slate-800 text-amber-300 font-bold">{m.diagnostic_status}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-1 rounded bg-slate-800 text-amber-300 font-bold">{m.diagnostic_status}</span>
+                    <Link
+                      to={`/dashboard/machines/${m.id}`}
+                      state={{ from: currentUrl }}
+                      onClick={(ev) => ev.stopPropagation()}
+                      className="gbs-btn-secondary py-1 px-2.5 text-[11px]"
+                    >
+                      View Details <ArrowRight className="w-3 h-3" />
+                    </Link>
+                  </div>
                 </div>
               ))
             )}

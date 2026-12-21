@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
-import { Database, ShieldAlert, Laptop } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { Database, ShieldAlert, Laptop, ArrowRight } from 'lucide-react';
 import EmptyState from '../../components/EmptyState';
 
 export default function DeveloperDataAuditSection({ dataAudit, auditLogs = [], devices = [] }) {
+  const location = useLocation();
+  const currentUrl = `${location.pathname}${location.search}`;
   const [channelFilter, setChannelFilter] = useState('');
   const filteredLogs = channelFilter
     ? auditLogs.filter((l) => l.log_channel === channelFilter)
@@ -18,9 +21,16 @@ export default function DeveloperDataAuditSection({ dataAudit, auditLogs = [], d
             <Database className="w-4 h-4" />
             <span>Read-Only Production Data Identification &amp; Provenance Audit</span>
           </div>
-          <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono text-[11px]">
-            {dataAudit?.policy || 'READ_ONLY'}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono text-[11px]">
+              {dataAudit?.policy || 'READ_ONLY'}
+            </span>
+            {location.pathname !== '/gbs-dev-portal/data-audit' && (
+              <Link to="/gbs-dev-portal/data-audit" state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2.5 text-[11px]">
+                Full Audit Page <ArrowRight className="w-3 h-3" />
+              </Link>
+            )}
+          </div>
         </div>
 
         <div className="grid sm:grid-cols-4 gap-3">
@@ -65,14 +75,19 @@ export default function DeveloperDataAuditSection({ dataAudit, auditLogs = [], d
               <ShieldAlert className="w-4 h-4" />
               <span>5-Channel Developer Audit Trail ({filteredLogs.length})</span>
             </div>
-            <select value={channelFilter} onChange={(e) => setChannelFilter(e.target.value)} className="gbs-input py-1 text-xs w-36">
-              <option value="">All Channels</option>
-              <option value="AUDIT">AUDIT</option>
-              <option value="SECURITY">SECURITY</option>
-              <option value="DEVICE">DEVICE</option>
-              <option value="SESSION">SESSION</option>
-              <option value="ACTIVITY">ACTIVITY</option>
-            </select>
+            <div className="flex items-center gap-2">
+              <select value={channelFilter} onChange={(e) => setChannelFilter(e.target.value)} className="gbs-input py-1 text-xs w-36">
+                <option value="">All Channels</option>
+                <option value="AUDIT">AUDIT</option>
+                <option value="SECURITY">SECURITY</option>
+                <option value="DEVICE">DEVICE</option>
+                <option value="SESSION">SESSION</option>
+                <option value="ACTIVITY">ACTIVITY</option>
+              </select>
+              <Link to="/gbs-dev-portal/logs" state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2.5 text-[11px]">
+                Full Logs <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
           </div>
           {filteredLogs.length === 0 ? (
             <EmptyState title="No records available" description="No developer log entries for the selected channel." />

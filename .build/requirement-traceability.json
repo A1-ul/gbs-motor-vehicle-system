@@ -1,7 +1,7 @@
 {
   "totalRequirements": 93,
-  "satisfiedCount": 69,
-  "pendingCount": 24,
+  "satisfiedCount": 74,
+  "pendingCount": 19,
   "requirements": {
     "REQ-001": {
       "phase": 1,
@@ -326,22 +326,22 @@
     "REQ-065": {
       "phase": 17,
       "title": "Dedicated detail page with unique URL for every view command across all dashboards",
-      "status": "PENDING"
+      "status": "COMPLETE"
     },
     "REQ-066": {
       "phase": 17,
       "title": "Consistent top-left Back button preserving filters/tab/pagination/scroll plus browser/mobile back support",
-      "status": "PENDING"
+      "status": "COMPLETE"
     },
     "REQ-067": {
       "phase": 17,
       "title": "Universal page navigation standard applied across all 8 dashboards and every view action",
-      "status": "PENDING"
+      "status": "COMPLETE"
     },
     "REQ-068": {
       "phase": 17,
       "title": "Responsive loading, error, and empty states on desktop, tablet, and mobile",
-      "status": "PENDING"
+      "status": "COMPLETE"
     },
     "REQ-069": {
       "phase": 16,
@@ -391,7 +391,7 @@
     "REQ-078": {
       "phase": 17,
       "title": "Consistent scroll, Back, Sign-out, and Operating Guide controls on every dashboard",
-      "status": "PENDING"
+      "status": "COMPLETE"
     },
     "REQ-079": {
       "phase": 20,
