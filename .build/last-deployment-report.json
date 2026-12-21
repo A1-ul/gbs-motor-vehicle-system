@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-21T22:39:56.867Z",
+  "generatedAt": "2026-12-21T22:49:36.675Z",
   "system": {
     "name": "GBS Motor Vehicle System (UIMDES)",
     "repository": "https://github.com/A1-ul/gbs-motor-vehicle-system",
@@ -10,10 +10,10 @@
     "plan": "Render Free Web Service + Neon Free PostgreSQL"
   },
   "release": {
-    "commit": "d0d4f5d1a2e1d78977f6506c8daa5e8796d78109",
-    "shortSha": "d0d4f5d",
+    "commit": "8c0282f141706424395dc9ea3bb69c9cb43fec61",
+    "shortSha": "8c0282f",
     "branch": "main",
-    "commitSubject": "feat(phase25): Second Command Phase 1 — production data audit inventory, provenance UI & MFA/backup-protected cleanup (CP-025)",
+    "commitSubject": "feat(phase26): Second Command Phase 2 — 5 new dedicated detail pages (21 total) & URL-backed filter/scroll preservation (CP-026)",
     "nodeVersion": "v24.15.0",
     "ciRunId": null,
     "workflow": "Local / Manual"
@@ -40,7 +40,7 @@
     ]
   },
   "qualityAndTraceability": {
-    "completedPhases": 26,
+    "completedPhases": 27,
     "totalPhases": 29,
     "requirementsTotal": 93,
     "requirementsComplete": 93,

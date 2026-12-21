@@ -22,6 +22,25 @@ export default function DeveloperDataAuditSection({
   const [confirmationPhrase, setConfirmationPhrase] = useState('');
   const [reason, setReason] = useState('');
   const [busyCleanup, setBusyCleanup] = useState(false);
+  const [approvingDeviceId, setApprovingDeviceId] = useState('');
+
+  const handleApproveDevice = async (device) => {
+    setApprovingDeviceId(device.id);
+    if (onError) onError('');
+    try {
+      await apiRequest(`/dev-control/devices/${device.id}/approve`, {
+        method: 'PATCH',
+        isDeveloper: true,
+        body: {}
+      });
+      if (onFeedback) onFeedback(`Developer workstation "${device.device_label}" approved & verified cleanly.`);
+      if (onRefresh) await onRefresh();
+    } catch (err) {
+      if (onError) onError(err.message);
+    } finally {
+      setApprovingDeviceId('');
+    }
+  };
 
   const filteredLogs = channelFilter
     ? auditLogs.filter((l) => l.log_channel === channelFilter)
@@ -273,14 +292,26 @@ export default function DeveloperDataAuditSection({
           ) : (
             <div className="space-y-1.5">
               {devices.map((d) => (
-                <div key={d.id} className="p-2.5 rounded bg-slate-950/75 border border-slate-800 flex justify-between gap-2">
+                <div key={d.id} className="p-2.5 rounded bg-slate-950/75 border border-slate-800 flex items-center justify-between gap-2">
                   <div>
                     <div className="font-bold text-white">{d.device_label}</div>
                     <div className="text-slate-400 font-mono">{d.device_fingerprint}</div>
                   </div>
-                  <span className={`px-2 py-0.5 rounded h-fit font-mono ${d.is_verified ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}`}>
-                    {d.is_verified ? 'VERIFIED' : 'PENDING'}
-                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className={`px-2 py-0.5 rounded h-fit font-mono ${d.is_verified ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}`}>
+                      {d.is_verified ? 'VERIFIED' : 'PENDING'}
+                    </span>
+                    {!d.is_verified && (
+                      <button
+                        type="button"
+                        disabled={approvingDeviceId === d.id}
+                        onClick={() => handleApproveDevice(d)}
+                        className="gbs-btn-primary py-1 px-2 text-[10px]"
+                      >
+                        {approvingDeviceId === d.id ? 'Approving...' : 'Approve Device'}
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>

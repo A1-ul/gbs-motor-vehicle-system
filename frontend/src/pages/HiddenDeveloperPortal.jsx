@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Shield, Building2, Clock, MapPin, Activity, HardDrive, Database,
+  Shield, Building2, Users, Clock, MapPin, Activity, HardDrive, Database,
   Power, Lock, RefreshCw, CheckCircle2, AlertCircle
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -9,6 +9,7 @@ import { apiRequest } from '../services/api';
 import { connectNamespace } from '../services/socket';
 import EmptyState from '../components/EmptyState';
 import DeveloperTenantsSection from './developer/DeveloperTenantsSection';
+import DeveloperUsersSection from './developer/DeveloperUsersSection';
 import DeveloperCountdownsSection from './developer/DeveloperCountdownsSection';
 import DeveloperMapSection from './developer/DeveloperMapSection';
 import DeveloperSystemOpsSection from './developer/DeveloperSystemOpsSection';
@@ -17,6 +18,7 @@ import DeveloperDataAuditSection from './developer/DeveloperDataAuditSection';
 
 const DEV_TABS = [
   { id: 'tenants', label: 'Organizations & Commands', icon: Building2 },
+  { id: 'users', label: 'System Users', icon: Users },
   { id: 'countdowns', label: 'Countdowns & Revenue', icon: Clock },
   { id: 'map', label: 'Live GPS & Geofences', icon: MapPin },
   { id: 'ops', label: 'Telemetry, Remote & Deploys', icon: Activity },
@@ -40,6 +42,7 @@ export default function HiddenDeveloperPortal() {
 
   const [envInfo, setEnvInfo] = useState(null);
   const [consoleData, setConsoleData] = useState(null);
+  const [systemUsers, setSystemUsers] = useState([]);
   const [countdowns, setCountdowns] = useState([]);
   const [analytics, setAnalytics] = useState(null);
   const [locationsData, setLocationsData] = useState(null);
@@ -56,12 +59,13 @@ export default function HiddenDeveloperPortal() {
     setLoadingData(true);
     try {
       const [
-        envRes, sumRes, tenRes, cdRes, anaRes, locRes,
+        envRes, sumRes, tenRes, usrRes, cdRes, anaRes, locRes,
         telRes, maintRes, crashRes, depRes, bkRes, audRes, logRes, devRes
       ] = await Promise.all([
         apiRequest('/dev-control/environment', { isDeveloper: true }),
         apiRequest('/dev-control/tenants/summary', { isDeveloper: true }),
         apiRequest('/dev-control/tenants', { isDeveloper: true }),
+        apiRequest('/dev-control/users?limit=250', { isDeveloper: true }).catch(() => ({ users: [] })),
         apiRequest('/dev-control/countdowns', { isDeveloper: true }),
         apiRequest('/dev-control/analytics', { isDeveloper: true }),
         apiRequest('/dev-control/locations', { isDeveloper: true }),
@@ -77,6 +81,7 @@ export default function HiddenDeveloperPortal() {
 
       setEnvInfo(envRes.environment || null);
       setConsoleData({ summary: sumRes.summary, tenants: tenRes.tenants || [] });
+      setSystemUsers(usrRes.users || []);
       setCountdowns(cdRes.tenants || []);
       setAnalytics(anaRes.analytics || null);
       setLocationsData(locRes || null);
@@ -263,6 +268,10 @@ export default function HiddenDeveloperPortal() {
           onFeedback={setMsg}
           onError={setErr}
         />
+      )}
+
+      {activeTab === 'users' && (
+        <DeveloperUsersSection users={systemUsers} />
       )}
 
       {activeTab === 'countdowns' && (

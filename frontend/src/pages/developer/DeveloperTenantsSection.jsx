@@ -14,6 +14,10 @@ export default function DeveloperTenantsSection({ summary, tenants = [], onRefre
   const [busyId, setBusyId] = useState('');
   const [resetTargetId, setResetTargetId] = useState('');
   const [resetPassword, setResetPassword] = useState('');
+  const [approveTarget, setApproveTarget] = useState(null);
+  const [approveTrialDays, setApproveTrialDays] = useState('30');
+  const [rejectTarget, setRejectTarget] = useState(null);
+  const [rejectReason, setRejectReason] = useState('');
 
   const filtered = tenants.filter((t) => {
     const matchStatus = !statusFilter || t.status === statusFilter;
@@ -50,24 +54,61 @@ export default function DeveloperTenantsSection({ summary, tenants = [], onRefre
     setResetPassword('');
   };
 
+  const handleConfirmApprove = async (e) => {
+    e.preventDefault();
+    if (!approveTarget) return;
+    const days = Math.max(1, Math.min(365, Number(approveTrialDays) || 30));
+    await runAction(approveTarget.id, `Approved & provisioned ${approveTarget.name} (${days}-day trial)`, () =>
+      apiRequest(`/dev-control/tenants/${approveTarget.id}/approve`, {
+        method: 'POST',
+        isDeveloper: true,
+        body: { trialDays: days }
+      })
+    );
+    setApproveTarget(null);
+    setApproveTrialDays('30');
+  };
+
+  const handleConfirmReject = async (e) => {
+    e.preventDefault();
+    if (!rejectTarget || !rejectReason.trim()) return;
+    await runAction(rejectTarget.id, `Rejected registration for ${rejectTarget.name}: ${rejectReason.trim()}`, () =>
+      apiRequest(`/dev-control/tenants/${rejectTarget.id}/reject`, {
+        method: 'POST',
+        isDeveloper: true,
+        body: { reason: rejectReason.trim() }
+      })
+    );
+    setRejectTarget(null);
+    setRejectReason('');
+  };
+
   const kpis = [
-    { label: 'Total Production', val: summary?.total_tenants ?? 0, color: 'text-white' },
-    { label: 'Pending Review', val: summary?.unverified_tenants ?? 0, color: 'text-amber-300' },
-    { label: 'Active Trial', val: summary?.trial_tenants ?? 0, color: 'text-sky-300' },
-    { label: 'Expiring Soon', val: summary?.expiring_tenants ?? 0, color: 'text-orange-300' },
-    { label: 'Paid Active', val: summary?.paid_tenants ?? 0, color: 'text-emerald-300' },
-    { label: 'Suspended / Locked', val: (summary?.suspended_tenants ?? 0) + (summary?.locked_tenants ?? 0), color: 'text-red-300' }
+    { label: 'Total Production', val: summary?.total_tenants ?? 0, color: 'text-white', filterValue: '' },
+    { label: 'Pending Review', val: summary?.unverified_tenants ?? 0, color: 'text-amber-300', filterValue: 'PENDING' },
+    { label: 'Active Trial', val: summary?.trial_tenants ?? 0, color: 'text-sky-300', filterValue: 'ACTIVE_TRIAL' },
+    { label: 'Expiring Soon', val: summary?.expiring_tenants ?? 0, color: 'text-orange-300', filterValue: 'TRIAL_EXPIRING' },
+    { label: 'Paid Active', val: summary?.paid_tenants ?? 0, color: 'text-emerald-300', filterValue: 'ACTIVE_PAID' },
+    { label: 'Suspended / Locked', val: (summary?.suspended_tenants ?? 0) + (summary?.locked_tenants ?? 0), color: 'text-red-300', filterValue: 'LOCKED' }
   ];
 
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
-        {kpis.map((k) => (
-          <div key={k.label} className="gbs-panel p-3">
-            <div className="text-slate-400">{k.label}</div>
-            <div className={`text-xl font-extrabold font-mono mt-0.5 ${k.color}`}>{k.val}</div>
-          </div>
-        ))}
+        {kpis.map((k) => {
+          const isActiveFilter = statusFilter === k.filterValue;
+          return (
+            <button
+              type="button"
+              key={k.label}
+              onClick={() => setStatusFilter(k.filterValue)}
+              className={`gbs-panel p-3 text-left transition ${isActiveFilter ? 'border-sky-400 bg-sky-500/10' : 'hover:border-slate-600'}`}
+            >
+              <div className="text-slate-400">{k.label}</div>
+              <div className={`text-xl font-extrabold font-mono mt-0.5 ${k.color}`}>{k.val}</div>
+            </button>
+          );
+        })}
       </div>
 
       <div className="gbs-panel p-4 space-y-4">
@@ -96,6 +137,45 @@ export default function DeveloperTenantsSection({ summary, tenants = [], onRefre
             </select>
           </div>
         </div>
+
+        {approveTarget && (
+          <form onSubmit={handleConfirmApprove} className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/40 flex flex-wrap items-end gap-2 text-xs">
+            <div className="flex-1 min-w-[200px]">
+              <label className="gbs-label text-emerald-200">Approve &amp; Provision {approveTarget.name} — Custom Trial Days (1–365)</label>
+              <input
+                type="number"
+                min="1"
+                max="365"
+                required
+                value={approveTrialDays}
+                onChange={(e) => setApproveTrialDays(e.target.value)}
+                className="gbs-input py-1.5 font-mono"
+              />
+            </div>
+            <button type="submit" disabled={busyId === approveTarget.id} className="gbs-btn-primary py-1.5 px-3 text-xs">Confirm Provisioning</button>
+            <button type="button" onClick={() => setApproveTarget(null)} className="gbs-btn-secondary py-1.5 px-3 text-xs">Cancel</button>
+          </form>
+        )}
+
+        {rejectTarget && (
+          <form onSubmit={handleConfirmReject} className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/40 flex flex-wrap items-end gap-2 text-xs">
+            <div className="flex-1 min-w-[240px]">
+              <label className="gbs-label text-rose-200">Reject Registration for {rejectTarget.name} — Authoritative Reason</label>
+              <input
+                type="text"
+                minLength={3}
+                maxLength={400}
+                required
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                placeholder="Enter exact rejection reason for audit trail & applicant notification..."
+                className="gbs-input py-1.5"
+              />
+            </div>
+            <button type="submit" disabled={busyId === rejectTarget.id} className="gbs-btn-danger py-1.5 px-3 text-xs">Confirm Rejection</button>
+            <button type="button" onClick={() => { setRejectTarget(null); setRejectReason(''); }} className="gbs-btn-secondary py-1.5 px-3 text-xs">Cancel</button>
+          </form>
+        )}
 
         {resetTargetId && (
           <form onSubmit={handleResetAdmin} className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/40 flex flex-wrap items-end gap-2 text-xs">
@@ -166,18 +246,14 @@ export default function DeveloperTenantsSection({ summary, tenants = [], onRefre
                         </button>
                         <button
                           disabled={isBusy}
-                          onClick={() => runAction(t.id, `Approved & provisioned ${t.name} (30-day trial)`, () =>
-                            apiRequest(`/dev-control/tenants/${t.id}/approve`, { method: 'POST', isDeveloper: true, body: { trialDays: 30 } })
-                          )}
+                          onClick={() => { setApproveTarget(t); setApproveTrialDays('30'); setRejectTarget(null); }}
                           className="gbs-btn-primary py-1 px-2.5 text-[11px]"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" /> Approve &amp; Provision
                         </button>
                         <button
                           disabled={isBusy}
-                          onClick={() => runAction(t.id, `Rejected registration for ${t.name}`, () =>
-                            apiRequest(`/dev-control/tenants/${t.id}/reject`, { method: 'POST', isDeveloper: true, body: { reason: 'Rejected during GBS Developer review' } })
-                          )}
+                          onClick={() => { setRejectTarget(t); setRejectReason(''); setApproveTarget(null); }}
                           className="gbs-btn-danger py-1 px-2 text-[11px]"
                         >
                           <XCircle className="w-3.5 h-3.5" /> Reject
