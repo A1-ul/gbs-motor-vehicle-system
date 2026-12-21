@@ -8,9 +8,17 @@ const { config } = require('./config/env');
 const { createCorsMiddleware } = require('./config/cors');
 const { apiRateLimiter } = require('./middleware/rate-limit.middleware');
 const { demoContextMiddleware } = require('./middleware/demo-context.middleware');
+const { httpMetricsMiddleware } = require('./monitoring/http-metrics.middleware');
 const { notFoundHandler, errorHandler } = require('./middleware/error-handler.middleware');
 const { query } = require('./config/database');
 const v1Router = require('./api/v1.router');
+
+const MAINTENANCE_CACHE_TTL_MS = 5000;
+let maintenanceCache = { fetchedAt: 0, enabled: false, message: '' };
+
+function invalidateMaintenanceCache() {
+  maintenanceCache = { fetchedAt: 0, enabled: false, message: '' };
+}
 
 async function maintenanceGuard(req, res, next) {
   const relPath = req.path || '';
@@ -22,13 +30,22 @@ async function maintenanceGuard(req, res, next) {
     return next();
   }
   try {
-    const ctrl = await query("SELECT control_value FROM system_controls WHERE control_key = 'MAINTENANCE_MODE' LIMIT 1");
-    if (ctrl.rows.length > 0 && ctrl.rows[0].control_value && ctrl.rows[0].control_value.enabled) {
+    const now = Date.now();
+    if (now - maintenanceCache.fetchedAt > MAINTENANCE_CACHE_TTL_MS) {
+      const ctrl = await query("SELECT control_value FROM system_controls WHERE control_key = 'MAINTENANCE_MODE' LIMIT 1");
+      const val = ctrl.rows[0]?.control_value || {};
+      maintenanceCache = {
+        fetchedAt: now,
+        enabled: Boolean(val.enabled),
+        message: val.message || 'System is temporarily in maintenance mode.'
+      };
+    }
+    if (maintenanceCache.enabled) {
       return res.status(503).json({
         success: false,
         error: {
           code: 'MAINTENANCE_MODE_ACTIVE',
-          message: ctrl.rows[0].control_value.message || 'System is temporarily in maintenance mode.'
+          message: maintenanceCache.message || 'System is temporarily in maintenance mode.'
         }
       });
     }
@@ -61,7 +78,7 @@ function createApp() {
   );
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-  app.use(config.apiPrefix, apiRateLimiter, maintenanceGuard, demoContextMiddleware, v1Router);
+  app.use(config.apiPrefix, httpMetricsMiddleware, apiRateLimiter, maintenanceGuard, demoContextMiddleware, v1Router);
 
   const frontendDistPath = path.resolve(__dirname, '../../frontend/dist');
   if (fs.existsSync(path.join(frontendDistPath, 'index.html'))) {
@@ -81,5 +98,6 @@ function createApp() {
 }
 
 module.exports = {
-  createApp
+  createApp,
+  invalidateMaintenanceCache
 };

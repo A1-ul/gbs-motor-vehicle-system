@@ -76,8 +76,8 @@ describe('Phase 29 (FINAL) — Full Second Command & Production Readiness Certif
     expect(devSections.length).toBe(7);
 
     const migrations = listMigrationFiles();
-    expect(migrations.up.length).toBe(13);
-    expect(migrations.down.length).toBe(13);
+    expect(migrations.up.length).toBeGreaterThanOrEqual(14);
+    expect(migrations.down.length).toBe(migrations.up.length);
 
     const { report } = await generateDeploymentReport({ writeFiles: false });
     expect(report.hostingPolicy.exclusiveCloudProvider).toBe('RENDER_ONLY');

@@ -135,7 +135,7 @@
       "timestamp": "2026-12-16T23:39:00Z"
     }
   ],
-  "lastUpdated": "2026-12-21T23:17:00.000Z",
+  "lastUpdated": "2026-12-21T23:28:00.000Z",
   "liveDeploymentVerification": {
     "base": "https://gbs-motor-vehicle-system.onrender.com",
     "at": "2026-12-17T15:41:56.270Z",
@@ -563,6 +563,19 @@
     "poolWarning80PctVerified": true,
     "poolCritical95PctVerified": true,
     "pgBouncerDetectionVerified": true,
-    "zeroClientLeaksVerified": true
+    "zeroClientLeaksVerified": true,
+    "commit": "6be238d",
+    "githubActionsRunId": 50923522542
+  },
+  "procedure31Validation": {
+    "verifiedAt": "2026-12-21T23:28:00.000Z",
+    "jestSuitesPassed": 31,
+    "jestSuitesTotal": 31,
+    "jestTestsPassed": 102,
+    "jestTestsFailed": 0,
+    "migrationsApplied": 14,
+    "compositeIndexesAdded": 11,
+    "httpMetricsMiddlewareVerified": true,
+    "storageQuotaGuardVerified": true
   }
 }

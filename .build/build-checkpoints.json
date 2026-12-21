@@ -487,6 +487,18 @@
       "testsFailed": 0,
       "testSuitesPassed": 30,
       "summary": "Database Pool Engine Phase 1 (Procedure 30) completed: created backend/src/config/pool-monitor.js and upgraded env.js, database.js, demo-database.js & render.yaml with env-configurable primary/demo pool limits & timeouts, multi-instance capacity safety guard, non-crashing pool.on('error') handlers, idempotent read-only transient retry, client checkout leak tracking, PgBouncer auto-detection & real-time 80% WARNING / 95% CRITICAL alert engine; verified 15/15 targeted tests + startup:verify VERIFIED_READY."
+    },
+    {
+      "id": "CP-031",
+      "phase": 31,
+      "procedure": 31,
+      "timestamp": "2026-12-21T23:28:00.000Z",
+      "status": "VERIFIED_COMPLETE",
+      "testsPassed": 102,
+      "testsFailed": 0,
+      "testSuitesPassed": 31,
+      "migrationsApplied": 14,
+      "summary": "Database Pool Engine Phase 2 (Procedure 31) completed: added additive Migration 014_performance_indexes.sql + 014_down.sql (11 composite multi-tenant indexes), created http-metrics.middleware.js (avg/p50/p95 latency & 5xx error rate tracking) and storage-metrics.service.js (DB/media/backup storage quota 75%/90% alerts, top 10 tables & background queue counts), added 5s TTL maintenanceGuard cache with instant invalidation in app.js, and passed phase31 (3/3), database-migrations (5/5) & phase29 (2/2) suites."
     }
   ]
 }

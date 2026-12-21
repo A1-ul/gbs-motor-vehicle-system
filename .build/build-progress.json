@@ -2,9 +2,9 @@
   "system": "GBS_MOTOR_VEHICLE_SYSTEM (GBS UIMDES)",
   "company": "GBS COMPANY OF MANAGEMENT SYSTEMS",
   "totalPhases": 33,
-  "currentPhase": 30,
-  "currentProcedure": "Procedure 30 (Pool Engine Phase 1) — PostgreSQL Connection Pool Engine, Leak Guard, Transient Retry & 80%/95% Alerting",
-  "currentModule": "DATABASE_POOL_ENGINE_MONITOR_ALERTS",
+  "currentPhase": 31,
+  "currentProcedure": "Procedure 31 (Pool Engine Phase 2) — Composite Tenant Performance Indexes (Migration 014), HTTP Latency Metrics & Storage Quota Guard",
+  "currentModule": "DATABASE_POOL_ENGINE_INDEXES_HTTP_STORAGE_METRICS",
   "completedProcedures": [
     "Procedure 1 — Project Foundation, Build Memory, Enterprise Architecture Scaffolding & Verified Server Startup Log",
     "Procedure 2 — Enterprise PostgreSQL Schema, Versioned Migrations (001-008), Rollbacks & Reference Catalogs",
@@ -35,7 +35,8 @@
     "Procedure 27 (Second Command Phase 3) — Developer Dashboard Landlord Command Perfection (System Users Directory Tab, Clickable KPI Filters, Custom Approve/Reject Controls & Approve Device Action)",
     "Procedure 28 (Second Command Phase 4) — 8-Field Automatic Deployment Report & Permanent GBS Company GitHub/Render Hosting Policy Compliance",
     "Procedure 29 (Second Command Phase 5 — FINAL) — Full Production Readiness Certification (29/29 Suites, 93/93 Tests, All 21 Dedicated Detail Pages & Live Render/CI Verification)",
-    "Procedure 30 (Pool Engine Phase 1) — PostgreSQL Connection Pool Engine, Leak Protection, Transient Read Retry, PgBouncer Detection & 80%/95% Alerting"
+    "Procedure 30 (Pool Engine Phase 1) — PostgreSQL Connection Pool Engine, Leak Protection, Transient Read Retry, PgBouncer Detection & 80%/95% Alerting",
+    "Procedure 31 (Pool Engine Phase 2) — Composite Tenant Performance Indexes (Migration 014), HTTP API Latency/Error Metrics, Storage Quota Guard & Maintenance Cache"
   ],
   "completedPhases": [
     1,
@@ -67,7 +68,8 @@
     27,
     28,
     29,
-    30
+    30,
+    31
   ],
   "completedModules": [
     "M36_Server_Startup_Verification_Telemetry",
@@ -116,9 +118,8 @@
   ],
   "inProgressWork": [],
   "pendingWork": [
-    "Procedure 31 (Pool Engine Phase 2): Composite Tenant Performance Indexes (Migration 014), HTTP API Latency/Error Metrics & Storage Quota Guard",
     "Procedure 32 (Pool Engine Phase 3): Centralized Developer Infrastructure & Pool Monitoring Dashboard",
     "Procedure 33 (Pool Engine Phase 4): Multi-Institution Concurrency & Recovery Stress Test + 11-Point Infrastructure/Cost Optimization Report"
   ],
-  "lastUpdated": "2026-12-21T23:17:00.000Z"
+  "lastUpdated": "2026-12-21T23:28:00.000Z"
 }

@@ -785,6 +785,12 @@ async function setMaintenanceMode(developer, { enabled, message = 'Scheduled GBS
      ON CONFLICT (control_key) DO UPDATE SET control_value = EXCLUDED.control_value, updated_by_developer_id = EXCLUDED.updated_by_developer_id, updated_at = NOW()`,
     [JSON.stringify(value), developer.id]
   );
+  try {
+    const { invalidateMaintenanceCache } = require('../app');
+    invalidateMaintenanceCache();
+  } catch (_) {
+    // ignore circular load if invoked outside HTTP context
+  }
   await devRepo.recordDeveloperLog({
     developerId: developer.id,
     channel: 'AUDIT',

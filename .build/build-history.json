@@ -198,6 +198,12 @@
       "phase": 30,
       "action": "PHASE_30_POOL_ENGINE_PHASE1_COMPLETED",
       "details": "Created backend/src/config/pool-monitor.js and upgraded env.js, database.js, demo-database.js & render.yaml with env-configurable PG_POOL_MAX/PG_POOL_DEMO_MAX/timeouts/statement_timeout/APP_INSTANCE_COUNT, non-crashing pool error handlers, safe idempotent read retry, client checkout leak detection, PgBouncer auto-detection, and 80% WARNING / 95% CRITICAL alerting. Passed phase30-pool-engine.test.js (6/6), production-verification.test.js (7/7) & live-demo-separation.test.js (2/2)."
+    },
+    {
+      "timestamp": "2026-12-21T23:28:00.000Z",
+      "phase": 31,
+      "action": "PHASE_31_POOL_ENGINE_PHASE2_COMPLETED",
+      "details": "Added additive Migration 014_performance_indexes.sql + 014_down.sql (11 composite multi-tenant indexes), created http-metrics.middleware.js & storage-metrics.service.js, mounted HTTP latency tracking & 5s TTL maintenanceGuard cache in app.js with instant invalidation on toggle, and passed phase31-performance-metrics-storage.test.js (3/3), database-migrations.test.js (5/5) & phase29-final-production-certification.test.js (2/2)."
     }
   ]
 }
