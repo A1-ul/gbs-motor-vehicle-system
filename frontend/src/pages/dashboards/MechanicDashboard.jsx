@@ -5,6 +5,8 @@ import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel'
 import RepairAndVerificationPanel from '../../components/RepairAndVerificationPanel';
 import Machine3DViewer from '../../components/Machine3DViewer';
 import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
+import EmptyState from '../../components/EmptyState';
+import { useLiveQuery } from '../../hooks/useLiveQuery';
 import { apiRequest } from '../../services/api';
 
 const NAV = [
@@ -16,18 +18,17 @@ const NAV = [
 
 export default function MechanicDashboard() {
   const [tab, setTab] = useState('cables');
-  const [machines, setMachines] = useState([]);
   const [selectedMachineId, setSelectedMachineId] = useState('');
+  const { data: machinesRes } = useLiveQuery(() => apiRequest('/machines'), {
+    socketNamespace: '/telemetry',
+    socketEvents: ['tenant:machine-registered', 'telemetry:repair-verified'],
+    initialData: { machines: [] }
+  });
+  const machines = machinesRes?.machines || [];
 
   useEffect(() => {
-    apiRequest('/machines')
-      .then((res) => {
-        const list = res.machines || [];
-        setMachines(list);
-        if (list[0]) setSelectedMachineId(list[0].id);
-      })
-      .catch(() => {});
-  }, []);
+    if (machines[0] && !selectedMachineId) setSelectedMachineId(machines[0].id);
+  }, [machines, selectedMachineId]);
 
   return (
     <AppShell
@@ -39,6 +40,12 @@ export default function MechanicDashboard() {
       onTabChange={setTab}
       machines={machines}
     >
+      {machines.length === 0 && (
+        <EmptyState
+          title="No records available"
+          description="No vehicles or machines registered in your organization yet. Once registered, assigned repairs and cable guides appear here automatically."
+        />
+      )}
       {tab === 'cables' && <CableAndDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
       {tab === 'repair' && <RepairAndVerificationPanel machineId={selectedMachineId} canCertifyReport={true} />}
       {tab === 'anatomy' && <Machine3DViewer machineId={selectedMachineId} />}

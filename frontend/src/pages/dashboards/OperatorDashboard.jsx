@@ -4,6 +4,7 @@ import AppShell from '../../components/AppShell';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
 import HeavyDutyPanel from '../../components/HeavyDutyPanel';
 import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
+import EmptyState from '../../components/EmptyState';
 import { apiRequest } from '../../services/api';
 
 const NAV = [
@@ -26,11 +27,20 @@ export default function OperatorDashboard() {
         setMachines(list);
         if (list[0]) {
           setSelectedMachineId(list[0].id);
-          apiRequest(`/diagnostics/faults?machineId=${list[0].id}`).then((f) => setFaults(f.faults || [])).catch(() => {});
         }
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!selectedMachineId) {
+      setFaults([]);
+      return;
+    }
+    apiRequest(`/diagnostics/faults?machineId=${selectedMachineId}`)
+      .then((f) => setFaults(f.faults || []))
+      .catch(() => setFaults([]));
+  }, [selectedMachineId]);
 
   const criticalFaults = faults.filter((f) => f.severity === 'CRITICAL' && f.status !== 'RESOLVED_VERIFIED');
 
@@ -62,21 +72,28 @@ export default function OperatorDashboard() {
 
           <div className="gbs-panel p-4 space-y-3 text-xs">
             <h4 className="font-bold text-white text-sm">Assigned Fleet &amp; Equipment ({machines.length})</h4>
-            {machines.map((m) => (
-              <div
-                key={m.id}
-                onClick={() => setSelectedMachineId(m.id)}
-                className={`p-3 rounded-lg border cursor-pointer flex items-center justify-between ${
-                  selectedMachineId === m.id ? 'bg-sky-500/15 border-sky-400' : 'bg-slate-950/70 border-slate-800'
-                }`}
-              >
-                <div>
-                  <div className="font-bold text-white">{m.manufacturer_name} {m.model_name} ({m.production_year})</div>
-                  <div className="text-slate-400 font-mono">{m.vin_or_serial}</div>
+            {machines.length === 0 ? (
+              <EmptyState
+                title="No records available"
+                description="No vehicles or heavy equipment are registered in your organization yet."
+              />
+            ) : (
+              machines.map((m) => (
+                <div
+                  key={m.id}
+                  onClick={() => setSelectedMachineId(m.id)}
+                  className={`p-3 rounded-lg border cursor-pointer flex items-center justify-between ${
+                    selectedMachineId === m.id ? 'bg-sky-500/15 border-sky-400' : 'bg-slate-950/70 border-slate-800'
+                  }`}
+                >
+                  <div>
+                    <div className="font-bold text-white">{m.manufacturer_name} {m.model_name} ({m.production_year})</div>
+                    <div className="text-slate-400 font-mono">{m.vin_or_serial}</div>
+                  </div>
+                  <span className="px-2.5 py-1 rounded bg-slate-800 text-amber-300 font-bold">{m.diagnostic_status}</span>
                 </div>
-                <span className="px-2.5 py-1 rounded bg-slate-800 text-amber-300 font-bold">{m.diagnostic_status}</span>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       )}

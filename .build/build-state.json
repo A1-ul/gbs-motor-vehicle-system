@@ -1,8 +1,8 @@
 {
   "system": "GBS_MOTOR_VEHICLE_SYSTEM",
-  "status": "PROCEDURE_14_COMPLETE_AND_VERIFIED",
-  "currentPhase": 14,
-  "currentProcedure": 14,
+  "status": "PROCEDURE_15_COMPLETE_AND_VERIFIED",
+  "currentPhase": 15,
+  "currentProcedure": 15,
   "moduleSystemBackend": "CommonJS",
   "databaseEngine": "PostgreSQL 18 (93 domain tables + schema_migrations, 10 migrations)",
   "apiChanges": [
@@ -43,9 +43,9 @@
     "database.js normalizes sslmode/channel_binding params with explicit TLS (rejectUnauthorized: false) and 10s connect timeout; env.js auto-enables SSL for neon.tech/supabase hosts"
   ],
   "unresolvedErrors": [],
-  "lastCompletedTask": "Fixed backend/package.json scripts (cd backend && npm run dev works cleanly) + Procedure 14 Live vs Demo Full Separation: AsyncLocalStorage request-scoped DB routing to separate Demo PostgreSQL DB (gbs_demo / gbs_uimdes_demo), full 6-role learning dataset, auto-purge scheduler, demo rate limit, Developer->Tenant Admin->Staff approval hierarchy enforcement, and prominent Live vs Demo UI separation (53/53 Jest tests across 14 suites, CI run 50859038741 success, Render deploy dep-dckm7eegekts73av1ilg LIVE with demoDb=ISOLATED(gbs_demo), 12/12 live HTTPS checks passed)",
-  "exactNextTask": "Await owner authorization to begin Procedure 15 — Production Data Activation on Every Dashboard (real API audit, empty states, live refresh, and owner-authorized review of any non-production records).",
-  "lastUpdated": "2026-12-21T17:39:38.214Z",
+  "lastCompletedTask": "Procedure 15 — Production Data Activation across all 7 dashboards: freed port 5000 + friendly EADDRINUSE message, fixed HiddenDeveloperPortal live API payloads (l.pins, backupType/backup_type), added EmptyState (\"No records available\") & useLiveQuery across all dashboards, wired live Socket.IO events (developer:tenant-registered, developer:tenant-updated, tenant:user-registered, tenant:machine-registered), and verified 55/55 Jest tests across 15 suites",
+  "exactNextTask": "Await owner authorization for (a) optional removal of the 1 pre-P14 expired demo tenant in Neon neondb, and (b) proceeding to Procedure 16 — Developer Control Center Perfection.",
+  "lastUpdated": "2026-12-21T18:09:22.329Z",
   "liveUrl": "https://gbs-motor-vehicle-system.onrender.com",
   "githubRepository": "https://github.com/A1-ul/gbs-motor-vehicle-system",
   "renderService": "gbs-motor-vehicle-system (srv-dchiillg1s2s73ert8ug, Free, Oregon, Blueprint exs-dchifm1ksfps7398kfu0)",

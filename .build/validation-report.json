@@ -395,5 +395,12 @@
         }
       ]
     }
+  },
+  "procedure15Validation": {
+    "verifiedAt": "2026-12-21T18:09:22.329Z",
+    "jestSuitesPassed": 15,
+    "jestSuitesTotal": 15,
+    "jestTestsPassed": 55,
+    "jestTestsFailed": 0
   }
 }

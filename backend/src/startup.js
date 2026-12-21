@@ -44,7 +44,16 @@ async function startServer(options = {}) {
   }
 
   await new Promise((resolve, reject) => {
-    httpServer.once('error', reject);
+    httpServer.once('error', (err) => {
+      if (err && err.code === 'EADDRINUSE') {
+        const friendly = new Error(
+          `Port ${port} is already in use (${host}:${port}). Another GBS UIMDES server may already be running at http://localhost:${port}, or restart with a different PORT.`
+        );
+        friendly.code = 'EADDRINUSE';
+        return reject(friendly);
+      }
+      return reject(err);
+    });
     httpServer.listen(port, host, () => resolve());
   });
 

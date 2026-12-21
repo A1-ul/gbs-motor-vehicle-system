@@ -2,6 +2,7 @@
 
 const { getPool, query } = require('../config/database');
 const { recordAuditLog, recordActivity } = require('../audit/audit.service');
+const { getSocketServer } = require('../realtime/socket.server');
 const repo = require('./machines.repository');
 
 function httpError(statusCode, code, message, details = null) {
@@ -204,6 +205,16 @@ async function registerMachine(tenantId, actor, payload) {
       digitalTwinId: digitalTwin.id
     }
   });
+
+  const io = getSocketServer();
+  if (io) {
+    io.of('/telemetry').to(`tenant:${tenantId}`).emit('tenant:machine-registered', {
+      tenantId,
+      machineId: machine.id,
+      vinOrSerial: machine.vin_or_serial,
+      registeredAt: new Date().toISOString()
+    });
+  }
 
   await recordActivity({
     tenantId,

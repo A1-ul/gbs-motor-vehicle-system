@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { Shield, MapPin, HardDrive, Activity, Power, CheckCircle2, Lock } from 'lucide-react';
+import { Shield, MapPin, HardDrive, Activity, Power, CheckCircle2, Lock, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../services/api';
+import { connectNamespace } from '../services/socket';
+import EmptyState from '../components/EmptyState';
 
 export default function HiddenDeveloperPortal() {
   const { devSession, loginDeveloper, verifyDeveloperDevice, logoutDeveloper } = useAuth();
@@ -31,7 +33,7 @@ export default function HiddenDeveloperPortal() {
         apiRequest('/dev-control/backups', { isDeveloper: true })
       ]);
       setConsoleData({ summary: s.summary, tenants: tList.tenants || [] });
-      setLocations(l.locations || []);
+      setLocations(l.pins || l.locations || []);
       setTelemetry(t);
       setBackups(b.backups || []);
     } catch (e) {
@@ -40,7 +42,19 @@ export default function HiddenDeveloperPortal() {
   };
 
   useEffect(() => {
-    if (devSession) loadDeveloperData();
+    if (!devSession) return undefined;
+    loadDeveloperData();
+    const sock = connectNamespace('/developer', true);
+    const onLiveUpdate = () => loadDeveloperData();
+    sock.on('developer:tenant-registered', onLiveUpdate);
+    sock.on('developer:tenant-updated', onLiveUpdate);
+    sock.on('developer:countdowns', onLiveUpdate);
+    return () => {
+      sock.off('developer:tenant-registered', onLiveUpdate);
+      sock.off('developer:tenant-updated', onLiveUpdate);
+      sock.off('developer:countdowns', onLiveUpdate);
+      sock.disconnect();
+    };
   }, [devSession]);
 
   useEffect(() => {
@@ -115,10 +129,10 @@ export default function HiddenDeveloperPortal() {
       const res = await apiRequest('/dev-control/backups', {
         method: 'POST',
         isDeveloper: true,
-        body: { backupScope: 'FULL_SYSTEM', tenantId: null }
+        body: { backupType: 'DATABASE', triggerMode: 'MANUAL' }
       });
       await apiRequest(`/dev-control/backups/${res.backup.id}/verify-restore`, { method: 'POST', isDeveloper: true, body: {} });
-      setMsg(`AES-256-GCM Backup created & SHA-256 test-restore validated!`);
+      setMsg('AES-256-GCM persistent DB backup created & scratch-schema test-restore validated!');
       loadDeveloperData();
     } catch (e) {
       setErr(e.message);
@@ -173,9 +187,14 @@ export default function HiddenDeveloperPortal() {
           <Shield className="w-5 h-5" />
           <span>Hidden Developer Control Center ({devSession.developer?.email})</span>
         </div>
-        <button onClick={logoutDeveloper} className="gbs-btn-secondary text-xs">
-          <Power className="w-3.5 h-3.5" /> Lock Vault Session
-        </button>
+        <div className="flex items-center gap-2">
+          <button onClick={loadDeveloperData} className="gbs-btn-secondary text-xs">
+            <RefreshCw className="w-3.5 h-3.5" /> Refresh Live DB
+          </button>
+          <button onClick={logoutDeveloper} className="gbs-btn-secondary text-xs">
+            <Power className="w-3.5 h-3.5" /> Lock Vault Session
+          </button>
+        </div>
       </header>
 
       {msg && <div className="p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-200">{msg}</div>}
@@ -206,19 +225,26 @@ export default function HiddenDeveloperPortal() {
         <div className="gbs-panel p-4 space-y-3">
           <h3 className="font-bold text-white text-sm">Tenant Onboarding &amp; Server Countdowns</h3>
           <div className="space-y-2 max-h-72 overflow-y-auto text-xs">
-            {(consoleData?.tenants || []).map((t) => (
-              <div key={t.id} className="p-3 rounded-lg bg-slate-950/75 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="font-bold text-white">{t.name} <span className="font-mono text-sky-300">({t.tenant_code})</span></div>
-                  <div className="text-slate-400">Status: {t.status} • Remaining: {t.countdown?.remainingDays ?? 0}d {t.countdown?.remainingHours ?? 0}h</div>
+            {(consoleData?.tenants || []).length === 0 ? (
+              <EmptyState
+                title="No records available"
+                description="No registered production organizations yet. New registrations appear here automatically in real time."
+              />
+            ) : (
+              (consoleData?.tenants || []).map((t) => (
+                <div key={t.id} className="p-3 rounded-lg bg-slate-950/75 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="font-bold text-white">{t.name} <span className="font-mono text-sky-300">({t.tenant_code})</span></div>
+                    <div className="text-slate-400">Status: {t.status} • Remaining: {t.countdown?.remainingDays ?? 0}d {t.countdown?.remainingHours ?? 0}h</div>
+                  </div>
+                  {t.status === 'PENDING' && (
+                    <button onClick={() => handleApproveTenant(t.id)} className="gbs-btn-primary py-1 px-2.5 text-xs">
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Approve &amp; Provision
+                    </button>
+                  )}
                 </div>
-                {t.status === 'PENDING' && (
-                  <button onClick={() => handleApproveTenant(t.id)} className="gbs-btn-primary py-1 px-2.5 text-xs">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Approve &amp; Provision
-                  </button>
-                )}
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       </div>
@@ -246,12 +272,19 @@ export default function HiddenDeveloperPortal() {
             <button onClick={handleCreateBackup} className="gbs-btn-primary py-1.5 px-3 text-xs">Create &amp; Verify Backup</button>
           </div>
           <div className="space-y-1.5 max-h-48 overflow-y-auto">
-            {backups.map((b) => (
-              <div key={b.id} className="p-2 rounded bg-slate-950/75 border border-slate-800 flex items-center justify-between">
-                <span className="font-mono text-white">{b.backup_scope} • {b.file_size_bytes} B</span>
-                <span className="text-emerald-300">{b.verification_status}</span>
-              </div>
-            ))}
+            {backups.length === 0 ? (
+              <EmptyState
+                title="No records available"
+                description="No encrypted database backups recorded yet. Click Create & Verify Backup to store an AES-256-GCM snapshot."
+              />
+            ) : (
+              backups.map((b) => (
+                <div key={b.id} className="p-2 rounded bg-slate-950/75 border border-slate-800 flex items-center justify-between">
+                  <span className="font-mono text-white">{b.backup_type || 'DATABASE'} ({b.storage_location || 'ARCHIVE'}) • {b.file_size_bytes} B</span>
+                  <span className="text-emerald-300">{b.verification_status}</span>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </div>

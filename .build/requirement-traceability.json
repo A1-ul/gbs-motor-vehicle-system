@@ -1,7 +1,7 @@
 {
   "totalRequirements": 93,
-  "satisfiedCount": 63,
-  "pendingCount": 29,
+  "satisfiedCount": 66,
+  "pendingCount": 26,
   "requirements": {
     "REQ-001": {
       "phase": 1,
@@ -286,17 +286,17 @@
     "REQ-057": {
       "phase": 15,
       "title": "Remove all mock, sample, and hardcoded data from every dashboard including Developer Dashboard",
-      "status": "PENDING"
+      "status": "COMPLETE"
     },
     "REQ-058": {
       "phase": 15,
       "title": "Connect every dashboard to live production APIs with automatic visibility of new registrations",
-      "status": "PENDING"
+      "status": "COMPLETE"
     },
     "REQ-059": {
       "phase": 15,
       "title": "Empty dashboards show zero statistics and truthful \"No records available\" state",
-      "status": "PENDING"
+      "status": "COMPLETE"
     },
     "REQ-060": {
       "phase": 13,

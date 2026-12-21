@@ -102,6 +102,12 @@
       "phase": 14,
       "action": "PHASE_14_COMPLETED_AND_VERIFIED",
       "details": "Fixed backend/package.json missing dev/start scripts. Provisioned separate Demo PostgreSQL databases (local gbs_uimdes_demo & gbs_uimdes_demo_test, Neon gbs_demo wired into Render DEMO_DATABASE_URL). Built AsyncLocalStorage demoContextMiddleware routing demo JWTs & /demo/* strictly to Demo DB while locking /dev-control strictly to primary DB. Added demo-dataset.js, demo-purge.scheduler.js, demoSessionRateLimiter, ROLE_APPROVAL_AUTHORITY_VIOLATION enforcement, and prominent Live vs Demo UI separation. Passed 53/53 tests (14/14 suites), CI run 50859038741, Render deploy dep-dckm7eegekts73av1ilg LIVE (demoDb=ISOLATED(gbs_demo)), and 12/12 live HTTPS checks."
+    },
+    {
+      "timestamp": "2026-12-21T18:09:22.329Z",
+      "phase": 15,
+      "action": "PHASE_15_COMPLETED_AND_VERIFIED",
+      "details": "Freed local port 5000 and added clear EADDRINUSE message. Audited all 7 dashboards + Hidden Developer Portal: fixed HiddenDeveloperPortal pins & backupType/backup_type mismatches, built reusable EmptyState & useLiveQuery, wired Socket.IO events (developer:tenant-registered, developer:tenant-updated, tenant:user-registered, tenant:machine-registered), fixed reactive machine switching on Operator & Owner dashboards, rebuilt frontend/dist/, and passed 55/55 Jest tests across 15 suites."
     }
   ]
 }

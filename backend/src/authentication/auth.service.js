@@ -6,6 +6,7 @@ const { signAccessToken, generateRefreshToken } = require('../security/token.ser
 const { sha256Hex } = require('../security/crypto.service');
 const { recordAuditLog, recordSecurityEvent } = require('../audit/audit.service');
 const { notifyTenantAdmins } = require('../notifications/notification.service');
+const { getSocketServer } = require('../realtime/socket.server');
 
 const SELF_SIGNUP_ROLES = ['MANUFACTURER_TECH', 'ENGINEER', 'MECHANIC', 'OPERATOR', 'VEHICLE_OWNER'];
 
@@ -78,6 +79,16 @@ async function registerUser({ tenantCode, roleCode, fullName, email, phone, pass
     actionUrl: '/dashboard/admin?tab=users',
     sendEmail: true
   });
+
+  const io = getSocketServer();
+  if (io) {
+    io.of('/telemetry').to(`tenant:${tenant.id}`).emit('tenant:user-registered', {
+      tenantId: tenant.id,
+      userId: created.id,
+      roleCode,
+      registeredAt: new Date().toISOString()
+    });
+  }
 
   return {
     user: created,

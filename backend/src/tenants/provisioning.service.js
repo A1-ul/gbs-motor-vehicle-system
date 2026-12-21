@@ -4,6 +4,7 @@ const { getPool } = require('../config/database');
 const { hashPassword, validatePasswordStrength } = require('../security/password.service');
 const { generateTenantIdentifiers, findPlanByCode } = require('./tenant.repository');
 const { recordAuditLog } = require('../audit/audit.service');
+const { getSocketServer } = require('../realtime/socket.server');
 
 function httpError(statusCode, code, message, details = null) {
   const err = new Error(message);
@@ -123,6 +124,18 @@ async function submitTenantRegistration(payload) {
       entityId: tenant.id,
       afterState: { tenantUid: tenant.tenant_uid, tenantCode: tenant.tenant_code, status: tenant.status }
     });
+
+    const io = getSocketServer();
+    if (io) {
+      io.of('/developer').emit('developer:tenant-registered', {
+        tenantId: tenant.id,
+        tenantUid: tenant.tenant_uid,
+        tenantCode: tenant.tenant_code,
+        name: tenant.name,
+        status: tenant.status,
+        registeredAt: new Date().toISOString()
+      });
+    }
 
     return {
       tenantId: tenant.id,
@@ -286,6 +299,16 @@ async function approveAndProvisionTenant(tenantId, developerId, options = {}) {
     );
 
     await client.query('COMMIT');
+
+    const io = getSocketServer();
+    if (io) {
+      io.of('/developer').emit('developer:tenant-updated', {
+        tenantId,
+        tenantCode: tenant.tenant_code,
+        status: 'ACTIVE_TRIAL',
+        updatedAt: new Date().toISOString()
+      });
+    }
 
     return {
       tenantId,

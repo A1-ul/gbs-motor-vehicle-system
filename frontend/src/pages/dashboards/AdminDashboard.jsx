@@ -5,7 +5,9 @@ import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel'
 import Machine3DViewer from '../../components/Machine3DViewer';
 import RepairAndVerificationPanel from '../../components/RepairAndVerificationPanel';
 import DataMigrationPanel from '../../components/DataMigrationPanel';
+import EmptyState from '../../components/EmptyState';
 import { apiRequest } from '../../services/api';
+import { connectNamespace } from '../../services/socket';
 
 const NAV = [
   { id: 'overview', label: 'Users & Role Counts', icon: Users },
@@ -59,6 +61,17 @@ export default function AdminDashboard() {
     loadMachines();
     apiRequest('/tenants/me/subscription').then(setSubInfo).catch(() => {});
     apiRequest('/audit').then((r) => setAuditLogs(r.auditLogs || [])).catch(() => {});
+
+    const sock = connectNamespace('/telemetry', false);
+    const onStaffRegistered = () => {
+      loadRoleCountsAndUsers();
+      apiRequest('/audit').then((r) => setAuditLogs(r.auditLogs || [])).catch(() => {});
+    };
+    sock.on('tenant:user-registered', onStaffRegistered);
+    return () => {
+      sock.off('tenant:user-registered', onStaffRegistered);
+      sock.disconnect();
+    };
   }, []);
 
   const handleSelectRoleFilter = async (roleCode) => {
@@ -163,20 +176,27 @@ export default function AdminDashboard() {
                   <button onClick={() => handleSelectRoleFilter('')} className="text-sky-400 hover:underline">Clear Role Filter</button>
                 )}
               </div>
-              {users.map((u) => (
-                <div key={u.id} className="p-3 rounded-lg bg-slate-950/70 border border-slate-800 text-xs flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="font-bold text-white">{u.full_name} <span className="text-sky-300 font-mono">[{u.role_code}]</span></div>
-                    <div className="text-slate-400">{u.email} • Approval: {u.approval_status} • Status: {u.account_status}</div>
-                  </div>
-                  {u.approval_status === 'PENDING_REVIEW' && (
-                    <div className="flex gap-2">
-                      <button onClick={() => handleApproveUser(u.id, 'APPROVED')} className="gbs-btn-primary py-1 px-2.5 text-xs">Approve</button>
-                      <button onClick={() => handleApproveUser(u.id, 'REJECTED')} className="gbs-btn-danger py-1 px-2.5 text-xs">Reject</button>
+              {users.length === 0 ? (
+                <EmptyState
+                  title="No records available"
+                  description={selectedRoleDrop ? `No registered users found for role ${selectedRoleDrop}.` : 'No users registered in this organization yet.'}
+                />
+              ) : (
+                users.map((u) => (
+                  <div key={u.id} className="p-3 rounded-lg bg-slate-950/70 border border-slate-800 text-xs flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="font-bold text-white">{u.full_name} <span className="text-sky-300 font-mono">[{u.role_code}]</span></div>
+                      <div className="text-slate-400">{u.email} • Approval: {u.approval_status} • Status: {u.account_status}</div>
                     </div>
-                  )}
-                </div>
-              ))}
+                    {u.approval_status === 'PENDING_REVIEW' && (
+                      <div className="flex gap-2">
+                        <button onClick={() => handleApproveUser(u.id, 'APPROVED')} className="gbs-btn-primary py-1 px-2.5 text-xs">Approve</button>
+                        <button onClick={() => handleApproveUser(u.id, 'REJECTED')} className="gbs-btn-danger py-1 px-2.5 text-xs">Reject</button>
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>
@@ -200,21 +220,28 @@ export default function AdminDashboard() {
           </form>
 
           <div className="space-y-2 text-xs">
-            {machines.map((m) => (
-              <div
-                key={m.id}
-                onClick={() => setSelectedMachineId(m.id)}
-                className={`p-3 rounded-lg border cursor-pointer flex items-center justify-between ${
-                  selectedMachineId === m.id ? 'bg-sky-500/15 border-sky-400' : 'bg-slate-950/70 border-slate-800'
-                }`}
-              >
-                <div>
-                  <div className="font-bold text-white">{m.manufacturer_name} {m.model_name} ({m.production_year})</div>
-                  <div className="text-slate-400 font-mono">{m.vin_or_serial} • Gen: {m.generation_code}</div>
+            {machines.length === 0 ? (
+              <EmptyState
+                title="No records available"
+                description="No vehicles or heavy machines registered in your organization yet. Use the form above to register your first asset."
+              />
+            ) : (
+              machines.map((m) => (
+                <div
+                  key={m.id}
+                  onClick={() => setSelectedMachineId(m.id)}
+                  className={`p-3 rounded-lg border cursor-pointer flex items-center justify-between ${
+                    selectedMachineId === m.id ? 'bg-sky-500/15 border-sky-400' : 'bg-slate-950/70 border-slate-800'
+                  }`}
+                >
+                  <div>
+                    <div className="font-bold text-white">{m.manufacturer_name} {m.model_name} ({m.production_year})</div>
+                    <div className="text-slate-400 font-mono">{m.vin_or_serial} • Gen: {m.generation_code}</div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded bg-slate-800 text-sky-300 font-semibold">{m.diagnostic_status}</span>
                 </div>
-                <span className="px-2 py-0.5 rounded bg-slate-800 text-sky-300 font-semibold">{m.diagnostic_status}</span>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       )}
@@ -240,11 +267,18 @@ export default function AdminDashboard() {
           <div className="gbs-panel p-4 space-y-2">
             <h4 className="font-bold text-white text-sm">Immutable Audit Logs ({auditLogs.length})</h4>
             <div className="max-h-56 overflow-y-auto space-y-1.5">
-              {auditLogs.slice(0, 15).map((a) => (
-                <div key={a.id} className="p-2 rounded bg-slate-950/70 border border-slate-800">
-                  <span className="font-mono text-sky-300">{a.action}</span> — <span className="text-slate-400">{a.entity_type}</span>
-                </div>
-              ))}
+              {auditLogs.length === 0 ? (
+                <EmptyState
+                  title="No records available"
+                  description="No audit trail entries recorded yet."
+                />
+              ) : (
+                auditLogs.slice(0, 15).map((a) => (
+                  <div key={a.id} className="p-2 rounded bg-slate-950/70 border border-slate-800">
+                    <span className="font-mono text-sky-300">{a.action}</span> — <span className="text-slate-400">{a.entity_type}</span>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>

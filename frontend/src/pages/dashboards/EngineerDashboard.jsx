@@ -6,6 +6,8 @@ import HeavyDutyPanel from '../../components/HeavyDutyPanel';
 import Machine3DViewer from '../../components/Machine3DViewer';
 import RepairAndVerificationPanel from '../../components/RepairAndVerificationPanel';
 import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
+import EmptyState from '../../components/EmptyState';
+import { useLiveQuery } from '../../hooks/useLiveQuery';
 import { apiRequest } from '../../services/api';
 
 const NAV = [
@@ -18,18 +20,17 @@ const NAV = [
 
 export default function EngineerDashboard() {
   const [tab, setTab] = useState('diagnostics');
-  const [machines, setMachines] = useState([]);
   const [selectedMachineId, setSelectedMachineId] = useState('');
+  const { data: machinesRes } = useLiveQuery(() => apiRequest('/machines'), {
+    socketNamespace: '/telemetry',
+    socketEvents: ['tenant:machine-registered', 'telemetry:repair-verified'],
+    initialData: { machines: [] }
+  });
+  const machines = machinesRes?.machines || [];
 
   useEffect(() => {
-    apiRequest('/machines')
-      .then((res) => {
-        const list = res.machines || [];
-        setMachines(list);
-        if (list[0]) setSelectedMachineId(list[0].id);
-      })
-      .catch(() => {});
-  }, []);
+    if (machines[0] && !selectedMachineId) setSelectedMachineId(machines[0].id);
+  }, [machines, selectedMachineId]);
 
   return (
     <AppShell
@@ -41,6 +42,12 @@ export default function EngineerDashboard() {
       onTabChange={setTab}
       machines={machines}
     >
+      {machines.length === 0 && (
+        <EmptyState
+          title="No records available"
+          description="No vehicles or heavy machines are registered in your organization yet. Once your Organization Administrator registers a machine, live diagnostics appear here automatically."
+        />
+      )}
       {tab === 'diagnostics' && <CableAndDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
       {tab === 'heavy' && <HeavyDutyPanel machineId={selectedMachineId} />}
       {tab === 'anatomy' && <Machine3DViewer machineId={selectedMachineId} />}
