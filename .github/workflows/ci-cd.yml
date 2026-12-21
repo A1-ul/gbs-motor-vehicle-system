@@ -89,32 +89,48 @@ jobs:
           RUN_MIGRATIONS_ON_BOOT: "true"
         run: npm run startup:verify
 
-      - name: Run full Jest automated test suites (24 suites / 75+ tests)
+      - name: Verify exclusive Render-only hosting policy (no Vercel/Netlify/Railway configs)
+        run: |
+          for forbidden in vercel.json netlify.toml railway.json firebase.json; do
+            if [ -f "$forbidden" ]; then
+              echo "POLICY VIOLATION: $forbidden is prohibited under Permanent GBS Render-Only Hosting Policy."
+              exit 1
+            fi
+          done
+          echo "Hosting policy verified: Render-only exclusive hosting."
+
+      - name: Run full Jest automated test suites (28+ suites / 90+ tests)
         run: npm test
 
-      - name: Generate automated deployment verification report (REQ-070)
+      - name: Generate 8-field automatic deployment verification report (REQ-070)
         run: |
           npm run deploy:report
           cat docs/DEPLOYMENT_REPORT.md >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload automated deployment verification report artifact
+      - name: Upload 8-field deployment verification report & GBS registry artifact
         uses: actions/upload-artifact@v4
         with:
           name: gbs-uimdes-deployment-report-${{ github.run_id }}
           path: |
             docs/DEPLOYMENT_REPORT.md
+            docs/GBS_HOSTING_POLICY.md
             .build/last-deployment-report.json
             .build/gbs-systems-registry.json
           retention-days: 30
 
   trigger-render-deploy:
-    name: Trigger Render Production Deployment & Post-Deploy Summary
+    name: Trigger Render Production Deployment & Publish 8-Field Live Report
     needs: verify-and-build
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Setup Node.js 20 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
 
       - name: Invoke Render Deploy Hook (if configured)
         env:
@@ -127,13 +143,7 @@ jobs:
           curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL"
           echo "Render deployment hook triggered cleanly."
 
-      - name: Record post-deploy GitHub Actions summary & live health snapshot
+      - name: Generate & publish live 8-field post-deploy report to GitHub Summary
         run: |
-          echo "### GBS UIMDES Production Deploy Summary" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Commit:** \`${GITHUB_SHA}\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Service:** \`gbs-motor-vehicle-system\` (\`srv-dchiillg1s2s73ert8ug\`)" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Live URL:** https://gbs-motor-vehicle-system.onrender.com" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Rollback Runbook:** \`docs/ROLLBACK.md\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Systems Registry:** \`.build/gbs-systems-registry.json\`" >> "$GITHUB_STEP_SUMMARY"
-          STATUS=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 30 https://gbs-motor-vehicle-system.onrender.com/api/v1/health || echo "000")
-          echo "- **Live Health Probe HTTP Status:** \`${STATUS}\` (Render Blueprint auto-deploy may still be finalizing if warming up)" >> "$GITHUB_STEP_SUMMARY"
+          node scripts/deploy-report.js --live-url https://gbs-motor-vehicle-system.onrender.com --non-blocking
+          cat docs/DEPLOYMENT_REPORT.md >> "$GITHUB_STEP_SUMMARY"

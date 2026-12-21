@@ -450,6 +450,17 @@
       "testsFailed": 0,
       "testSuitesPassed": 27,
       "summary": "Second Command Phase 3 (Procedure 27) completed: added dedicated System Users directory tab (DeveloperUsersSection.jsx) to HiddenDeveloperPortal, added clickable KPI status filter cards and custom Approve Trial Days & Reject Reason controls to DeveloperTenantsSection.jsx, wired inline Approve Pending Workstation Device action in DeveloperDataAuditSection.jsx, rebuilt frontend (1677 modules) and verified phase27 & developer-commands suites (5/5)."
+    },
+    {
+      "id": "CP-028",
+      "phase": 28,
+      "procedure": 28,
+      "timestamp": "2026-12-21T22:56:00.000Z",
+      "status": "VERIFIED_COMPLETE",
+      "testsPassed": 91,
+      "testsFailed": 0,
+      "testSuitesPassed": 28,
+      "summary": "Second Command Phase 4 (Procedure 28) completed: upgraded scripts/deploy-report.js to generate all 8 mandated deployment report fields cleanly; codified Permanent GBS Company GitHub & Render Hosting Policy (gabosei48@gmail.com, RENDER_ONLY) in docs/GBS_HOSTING_POLICY.md, docs/GBS_SYSTEMS_REGISTRY.md & .build/gbs-systems-registry.json with CI Render-only policy guard & post-deploy live 8-field summary; surfaced 8-field report inside DeveloperSystemOpsSection; rebuilt frontend (1677 modules) and verified phase28 & deployment-registry suites (7/7)."
     }
   ]
 }

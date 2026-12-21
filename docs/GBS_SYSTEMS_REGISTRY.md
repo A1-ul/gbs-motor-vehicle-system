@@ -1,6 +1,9 @@
 # Central GBS Systems Registry (REQ-071)
 
-Authoritative machine-readable registry: [gbs-systems-registry.json](../.build/gbs-systems-registry.json)
+- **Authoritative Machine-Readable Registry:** [gbs-systems-registry.json](../.build/gbs-systems-registry.json)
+- **Permanent Hosting Policy:** [GBS_HOSTING_POLICY.md](./GBS_HOSTING_POLICY.md)
+- **Central Official GBS Account Email:** `gabosei48@gmail.com`
+- **Exclusive Approved Cloud Hosting Provider:** **RENDER ONLY** (`https://render.com` / `*.onrender.com`)
 
 > **Isolation Governance Policy:** Only services marked `ACTIVE_TARGET` may be deployed, migrated, or modified by this repository's CI/CD pipeline. All `READ_ONLY_TRACKED_EXTERNAL` GBS services are inventoried strictly for centralized visibility and MUST NEVER be altered from this workspace.
 

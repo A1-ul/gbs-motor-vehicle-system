@@ -191,6 +191,29 @@ export default function DeveloperSystemOpsSection({
         </div>
       </div>
 
+      {deployments?.lastDeploymentReport?.eightFieldSummary && (
+        <div className="gbs-panel p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
+              <CheckCircle2 className="w-4 h-4" /> Automatic 8-Field Deployment Report
+            </div>
+            <span className="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 font-mono text-[10px]">
+              HOSTING POLICY: {deployments.gbsSystemsRegistry?.hostingPolicy?.exclusiveCloudProvider || 'RENDER_ONLY'} · {deployments.gbsSystemsRegistry?.hostingPolicy?.officialCompanyEmail || 'gabosei48@gmail.com'}
+            </span>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[11px] font-mono">
+            <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800"><div className="text-slate-400">1. Completed Changes</div><div className="text-white mt-0.5 truncate" title={deployments.lastDeploymentReport.eightFieldSummary.completedChanges}>{deployments.lastDeploymentReport.eightFieldSummary.completedChanges}</div></div>
+            <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800"><div className="text-slate-400">2. GitHub Push Status</div><div className="text-sky-300 mt-0.5">{deployments.lastDeploymentReport.eightFieldSummary.githubPushStatus}</div></div>
+            <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800"><div className="text-slate-400">3. Commit ID</div><div className="text-white mt-0.5 truncate">{deployments.lastDeploymentReport.eightFieldSummary.commitId}</div></div>
+            <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800"><div className="text-slate-400">4. Render Deployment</div><div className="text-emerald-300 mt-0.5">{deployments.lastDeploymentReport.eightFieldSummary.renderDeploymentStatus}</div></div>
+            <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800"><div className="text-slate-400">5. Frontend Status</div><div className="text-emerald-300 mt-0.5">{deployments.lastDeploymentReport.eightFieldSummary.frontendDeploymentStatus}</div></div>
+            <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800"><div className="text-slate-400">6. Backend Status</div><div className="text-emerald-300 mt-0.5">{deployments.lastDeploymentReport.eightFieldSummary.backendDeploymentStatus}</div></div>
+            <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800"><div className="text-slate-400">7. Production URL</div><a href={deployments.lastDeploymentReport.eightFieldSummary.productionWebsiteUrl} target="_blank" rel="noreferrer" className="text-sky-400 hover:underline mt-0.5 block truncate">{deployments.lastDeploymentReport.eightFieldSummary.productionWebsiteUrl}</a></div>
+            <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800"><div className="text-slate-400">8. Errors Encountered</div><div className={deployments.lastDeploymentReport.eightFieldSummary.anyErrorsEncountered === 'None' ? 'text-emerald-300 mt-0.5' : 'text-rose-300 mt-0.5'}>{deployments.lastDeploymentReport.eightFieldSummary.anyErrorsEncountered}</div></div>
+          </div>
+        </div>
+      )}
+
       <div className="gbs-panel p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sky-400 font-bold text-sm">

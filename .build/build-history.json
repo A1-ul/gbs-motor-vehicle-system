@@ -180,6 +180,12 @@
       "phase": 27,
       "action": "PHASE_27_SECOND_COMMAND_PHASE3_COMPLETED",
       "details": "Added 7th Developer Control Center tab (System Users via DeveloperUsersSection.jsx with URL-backed search/role/status filters), upgraded DeveloperTenantsSection.jsx with clickable KPI filter cards + custom Approve Trial Days & Reject Reason panels, added inline Approve Pending Workstation Device button in DeveloperDataAuditSection.jsx, rebuilt frontend (1677 modules) and passed phase27-developer-landlord.test.js (3/3) & developer-commands.test.js (2/2)."
+    },
+    {
+      "timestamp": "2026-12-21T22:56:00.000Z",
+      "phase": 28,
+      "action": "PHASE_28_SECOND_COMMAND_PHASE4_COMPLETED",
+      "details": "Upgraded scripts/deploy-report.js to emit all 8 mandated Automatic Deployment Report fields; created docs/GBS_HOSTING_POLICY.md & upgraded .build/gbs-systems-registry.json (v2) + docs/GBS_SYSTEMS_REGISTRY.md with Permanent GBS Company GitHub & Render Hosting Policy (gabosei48@gmail.com, RENDER_ONLY); added Render-only policy guard & live 8-field post-deploy summary in .github/workflows/ci-cd.yml; surfaced 8-field report inside DeveloperSystemOpsSection.jsx; rebuilt frontend (1677 modules) and passed phase28-hosting-policy-ci.test.js (3/3) & deployment-registry.test.js (4/4)."
     }
   ]
 }

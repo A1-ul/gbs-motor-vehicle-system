@@ -1,8 +1,22 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "2.0.0",
   "registryName": "Central GBS Systems Registry",
   "requirementId": "REQ-071",
-  "updatedAt": "2026-12-21T21:55:00Z",
+  "updatedAt": "2026-12-21T22:55:00Z",
+  "hostingPolicy": {
+    "officialCompanyEmail": "gabosei48@gmail.com",
+    "exclusiveCloudProvider": "RENDER_ONLY",
+    "officialPlatformUrl": "https://render.com",
+    "prohibitedProvidersWithoutOwnerApproval": [
+      "Vercel",
+      "Netlify",
+      "Railway",
+      "Firebase Hosting"
+    ],
+    "githubGovernance": "ONE_CENTRAL_GBS_GITHUB_ACCOUNT_SEPARATE_REPO_PER_SYSTEM",
+    "renderGovernance": "ONE_CENTRAL_GBS_RENDER_ACCOUNT_UNIQUE_ONRENDER_URL_PER_SYSTEM",
+    "policyDocument": "docs/GBS_HOSTING_POLICY.md"
+  },
   "governancePolicy": "Only entries with managementScope=ACTIVE_TARGET may be modified, deployed, or migrated by this repository's CI/CD and build automation. All READ_ONLY_TRACKED_EXTERNAL services are tracked solely for centralized GBS fleet visibility and MUST NOT be touched.",
   "systems": [
     {
@@ -20,9 +34,9 @@
       "startupEndpoint": "https://gbs-motor-vehicle-system.onrender.com/api/v1/health/startup",
       "status": "LIVE_VERIFIED",
       "lastDeploy": {
-        "deployId": "dep-dckptdh42hec73dmpfu0",
-        "commitSha": "51ef8d9",
-        "deployedAt": "2026-12-21T21:49:13Z",
+        "deployId": "auto-deploy-main",
+        "commitSha": "541c2bc",
+        "deployedAt": "2026-12-21T22:52:07Z",
         "verificationStatus": "VERIFIED_READY"
       },
       "databaseStatus": {
