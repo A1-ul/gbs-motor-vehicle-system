@@ -1,7 +1,7 @@
 {
-  "totalRequirements": 55,
-  "satisfiedCount": 55,
-  "pendingCount": 0,
+  "totalRequirements": 93,
+  "satisfiedCount": 61,
+  "pendingCount": 31,
   "requirements": {
     "REQ-001": {
       "phase": 1,
@@ -277,6 +277,197 @@
       "phase": 4,
       "title": "Unrestricted Engine/Vehicle Multi-Method Issue Resolution Policy with Safety Advisories",
       "status": "COMPLETE"
+    },
+    "REQ-056": {
+      "phase": 13,
+      "title": "Pre-change backup & read-only production data audit (no deletion without owner authorization)",
+      "status": "COMPLETE"
+    },
+    "REQ-057": {
+      "phase": 15,
+      "title": "Remove all mock, sample, and hardcoded data from every dashboard including Developer Dashboard",
+      "status": "PENDING"
+    },
+    "REQ-058": {
+      "phase": 15,
+      "title": "Connect every dashboard to live production APIs with automatic visibility of new registrations",
+      "status": "PENDING"
+    },
+    "REQ-059": {
+      "phase": 15,
+      "title": "Empty dashboards show zero statistics and truthful \"No records available\" state",
+      "status": "PENDING"
+    },
+    "REQ-060": {
+      "phase": 13,
+      "title": "Verify production environment connects strictly to production database (database identity & mismatch guard)",
+      "status": "COMPLETE"
+    },
+    "REQ-061": {
+      "phase": 13,
+      "title": "Identify DEVELOPMENT vs PRODUCTION environment and display active environment on Developer Dashboard",
+      "status": "PARTIAL"
+    },
+    "REQ-062": {
+      "phase": 13,
+      "title": "Record provenance (record_source, app_environment, timestamp) and traceability across operational tables",
+      "status": "COMPLETE"
+    },
+    "REQ-063": {
+      "phase": 13,
+      "title": "Separate development and production database configurations (.env.example, .env.production.example, render.yaml)",
+      "status": "COMPLETE"
+    },
+    "REQ-064": {
+      "phase": 13,
+      "title": "Persistent encrypted full-row backups with real scratch-schema test-restore and TOTP-protected restore",
+      "status": "COMPLETE"
+    },
+    "REQ-065": {
+      "phase": 17,
+      "title": "Dedicated detail page with unique URL for every view command across all dashboards",
+      "status": "PENDING"
+    },
+    "REQ-066": {
+      "phase": 17,
+      "title": "Consistent top-left Back button preserving filters/tab/pagination/scroll plus browser/mobile back support",
+      "status": "PENDING"
+    },
+    "REQ-067": {
+      "phase": 17,
+      "title": "Universal page navigation standard applied across all 8 dashboards and every view action",
+      "status": "PENDING"
+    },
+    "REQ-068": {
+      "phase": 17,
+      "title": "Responsive loading, error, and empty states on desktop, tablet, and mobile",
+      "status": "PENDING"
+    },
+    "REQ-069": {
+      "phase": 16,
+      "title": "Every Developer Dashboard command responds with real verified feedback",
+      "status": "PENDING"
+    },
+    "REQ-070": {
+      "phase": 24,
+      "title": "Automated deployment report after every deploy, safe migrations, and documented rollback runbook",
+      "status": "PENDING"
+    },
+    "REQ-071": {
+      "phase": 24,
+      "title": "Central GBS systems registry tracking repo, Render service, live URL, status, DB status, and plan",
+      "status": "PENDING"
+    },
+    "REQ-072": {
+      "phase": 14,
+      "title": "Full Live vs Demo separation (separate demo database, full learning dataset, auto-purge, rate limit)",
+      "status": "PENDING"
+    },
+    "REQ-073": {
+      "phase": 14,
+      "title": "Enforce strict approval hierarchy: Developer approves Tenant Admins only; Tenant Admins approve staff",
+      "status": "PENDING"
+    },
+    "REQ-074": {
+      "phase": 16,
+      "title": "Permanent developer account gabosei48@gmail.com with secret-managed password, MFA, and device check",
+      "status": "PENDING"
+    },
+    "REQ-075": {
+      "phase": 20,
+      "title": "Real email and phone verification during institution onboarding",
+      "status": "PENDING"
+    },
+    "REQ-076": {
+      "phase": 20,
+      "title": "Real payment gateway integration (Paystack checkout, signed webhook, receipt, payment successful)",
+      "status": "PENDING"
+    },
+    "REQ-077": {
+      "phase": 21,
+      "title": "Presentational walkthrough videos per role paired with AI voice assistant",
+      "status": "PENDING"
+    },
+    "REQ-078": {
+      "phase": 17,
+      "title": "Consistent scroll, Back, Sign-out, and Operating Guide controls on every dashboard",
+      "status": "PENDING"
+    },
+    "REQ-079": {
+      "phase": 20,
+      "title": "Live tenant map with OpenStreetMap/Leaflet (and optional Google Maps key support)",
+      "status": "PENDING"
+    },
+    "REQ-080": {
+      "phase": 23,
+      "title": "Mandatory dashboard-by-dashboard cross-check of all action verbs across all 8 dashboards",
+      "status": "PENDING"
+    },
+    "REQ-081": {
+      "phase": 18,
+      "title": "Guided physical tests (compression, fuel/hydraulic pressure, electrical) compared against OEM specs",
+      "status": "PENDING"
+    },
+    "REQ-082": {
+      "phase": 18,
+      "title": "Testing instrument readings (multimeter, pressure gauge, oscilloscope, thermal camera) manual + bridge",
+      "status": "PENDING"
+    },
+    "REQ-083": {
+      "phase": 18,
+      "title": "J1708/J1587, J2534, and ISO 22900 diagnostic protocol profiles",
+      "status": "PENDING"
+    },
+    "REQ-084": {
+      "phase": 18,
+      "title": "Expanded fault families (DPF/EGR/SCR emissions, ABS/air brake/stability, turbo/compression, clutch/solenoid)",
+      "status": "PENDING"
+    },
+    "REQ-085": {
+      "phase": 18,
+      "title": "Technical Knowledge Centre (version-controlled service manuals, wiring diagrams, procedures per model)",
+      "status": "PENDING"
+    },
+    "REQ-086": {
+      "phase": 18,
+      "title": "Wiring diagnostics linked directly to model wiring diagrams",
+      "status": "PENDING"
+    },
+    "REQ-087": {
+      "phase": 19,
+      "title": "AI Visual & Audio Diagnostics (photo/video/audio upload, findings, suggested physical tests, follow-up verification)",
+      "status": "PENDING"
+    },
+    "REQ-088": {
+      "phase": 19,
+      "title": "Persistent media storage surviving ephemeral cloud container redeploys",
+      "status": "PENDING"
+    },
+    "REQ-089": {
+      "phase": 18,
+      "title": "Fleet management and multi-machine diagnostic history centre",
+      "status": "PENDING"
+    },
+    "REQ-090": {
+      "phase": 18,
+      "title": "Manufacturer/model coverage matrix with tested/untested status incl. Mercedes-Benz, Nissan, Mitsubishi, Isuzu, MAN",
+      "status": "PENDING"
+    },
+    "REQ-091": {
+      "phase": 22,
+      "title": "Offline PWA operation with local reading queue and cloud synchronization",
+      "status": "PENDING"
+    },
+    "REQ-092": {
+      "phase": 22,
+      "title": "Responsive multi-device operation (laptop, desktop, tablet, mobile, LAN access)",
+      "status": "PENDING"
+    },
+    "REQ-093": {
+      "phase": 13,
+      "title": "Truthful production queue engine reporting (POSTGRESQL_DURABLE_QUEUE) with active background poller",
+      "status": "COMPLETE"
     }
-  }
+  },
+  "partialCount": 1
 }

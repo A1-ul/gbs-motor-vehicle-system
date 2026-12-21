@@ -1,10 +1,10 @@
 {
   "system": "GBS_MOTOR_VEHICLE_SYSTEM",
-  "status": "PHASE_12_DEPLOYED_LIVE_VERIFIED",
-  "currentPhase": 12,
-  "currentProcedure": 12,
+  "status": "PROCEDURE_13_COMPLETE_AND_VERIFIED",
+  "currentPhase": 13,
+  "currentProcedure": 13,
   "moduleSystemBackend": "CommonJS",
-  "databaseEngine": "PostgreSQL 18.3 (90 domain tables + schema_migrations, 9 migrations)",
+  "databaseEngine": "PostgreSQL 18 (93 domain tables + schema_migrations, 10 migrations)",
   "apiChanges": [
     "POST /api/v1/auth/register, /login, /refresh, /logout, GET /api/v1/auth/me",
     "GET /api/v1/users/role-counts, GET /api/v1/users, GET/PATCH/DELETE /api/v1/users/:id (+ /approve, /status, /role)",
@@ -25,7 +25,9 @@
     "POST/GET /api/v1/migrations/jobs/* (upload, map, preview, approve, rollback via BullMQ + durable_job_queue)",
     "GET/POST /api/v1/guides/* (public role walkthroughs excluding DEVELOPER, AI voice assistant)",
     "POST/GET/DELETE /api/v1/demo/sessions/* (isolated is_demo_sandbox = TRUE demo sandbox)",
-    "Compiled React + Vite + Tailwind + Three.js + Leaflet + Socket.IO SPA served cleanly via Express static dist/ + 14 real-life photographic PNG assets + dynamic same-origin CORS support for any host/port/*.onrender.com"
+    "Compiled React + Vite + Tailwind + Three.js + Leaflet + Socket.IO SPA served cleanly via Express static dist/ + 14 real-life photographic PNG assets + dynamic same-origin CORS support for any host/port/*.onrender.com",
+    "GET /api/v1/dev-control/backups/:backupId/download, POST /api/v1/dev-control/backups/:backupId/restore, GET /api/v1/dev-control/environment, GET /api/v1/dev-control/data-audit",
+    "GET /api/v1/health now includes environment { app, database, matched } and truthful queueEngine (POSTGRESQL_DURABLE_QUEUE | BULLMQ_REDIS)"
   ],
   "errorsDiscovered": [
     "Chrome DevTools Live UI Audit caught 403 CORS block on Vite <script crossorigin> / <link crossorigin> asset requests when serving on non-default local ports (e.g. 127.0.0.1:5055) or cloud origins",
@@ -40,11 +42,13 @@
     "database.js normalizes sslmode/channel_binding params with explicit TLS (rejectUnauthorized: false) and 10s connect timeout; env.js auto-enables SSL for neon.tech/supabase hosts"
   ],
   "unresolvedErrors": [],
-  "lastCompletedTask": "Deployed Render Web Service on https://gbs-motor-vehicle-system.onrender.com (deploy dep-dci02rgm7kps73b0gp3g, commit ebb3b43) connected to external Neon PostgreSQL; boot migrations 001-009 applied; live 12/12 public HTTPS verification passed",
-  "exactNextTask": "NONE — Phase 12 complete. Optional: configure REDIS_URL, SMTP, Twilio, payment gateway, and RENDER_DEPLOY_HOOK_URL GitHub secret.",
-  "lastUpdated": "2026-12-17T15:41:56.270Z",
+  "lastCompletedTask": "Procedure 13 — Production safety baseline: Git tag & Neon backup branch, read-only baseline & post-P13 audits, APP_ENV/system_environment identity & PRODUCTION mismatch/rollback guards, migration 010 provenance across 29 tables, real full-row gzipped AES-256-GCM DB-archived backups + scratch-schema test-restore + TOTP-protected restore, truthful POSTGRESQL_DURABLE_QUEUE reporting + poller, and clickable localhost/LAN startup log (51/51 Jest tests, CI run 50853573667 success, Render deploy dep-dcklohup6o1c73b6rv70 LIVE, 12/12 live HTTPS checks passed)",
+  "exactNextTask": "Await owner authorization to begin Procedure 14 — Live vs Demo Full Separation (separate demo DB, demo dataset, auto-purge scheduler, rate limit, developer->tenant admin->staff approval chain).",
+  "lastUpdated": "2026-12-21T17:10:53.258Z",
   "liveUrl": "https://gbs-motor-vehicle-system.onrender.com",
   "githubRepository": "https://github.com/A1-ul/gbs-motor-vehicle-system",
   "renderService": "gbs-motor-vehicle-system (srv-dchiillg1s2s73ert8ug, Free, Oregon, Blueprint exs-dchifm1ksfps7398kfu0)",
-  "productionDatabase": "External Neon PostgreSQL (project gbs-uimdes, AWS US West 2 Oregon, pooled TLS) via Render DATABASE_URL (sync: false)"
+  "productionDatabase": "External Neon PostgreSQL (project gbs-uimdes, AWS US West 2 Oregon, pooled TLS) via Render DATABASE_URL (sync: false)",
+  "neonBackupBranch": "backup-pre-stage2-20261220 (br-dark-bird-arohvf9c, parent production, autoDelete=Never)",
+  "gitCheckpointTag": "pre-stage2-checkpoint"
 }

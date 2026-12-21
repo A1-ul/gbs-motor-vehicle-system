@@ -1,0 +1,33 @@
+{
+  "capturedAt": "2026-12-21T17:09:50Z",
+  "policy": "READ_ONLY — post-Procedure 13 verification on Neon production branch",
+  "renderDeploys": [
+    {
+      "deployId": "dep-dckloh8473hc73dve5pg",
+      "trigger": "Auto-Deploy",
+      "commit": "1fa28cb",
+      "status": "SUCCEEDED",
+      "migrationApplied": "010_record_provenance_backups.sql"
+    },
+    {
+      "deployId": "dep-dcklohup6o1c73b6rv70",
+      "trigger": "Blueprint Sync (exe-dcklohg473hc73dve67g)",
+      "commit": "1fa28cb",
+      "status": "LIVE"
+    }
+  ],
+  "systemEnvironment": {
+    "id": 1,
+    "environment": "PRODUCTION",
+    "database_name": "neondb",
+    "stamped_at": "2026-12-21 17:06:08.763886+00",
+    "last_boot_at": "2026-12-21 17:06:45.82703+00",
+    "last_boot_environment": "PRODUCTION"
+  },
+  "tenantsByProvenance": [
+    { "record_source": "DEMO_SANDBOX", "app_environment": "DEMO", "count": 1 }
+  ],
+  "usersByProvenance": [
+    { "record_source": "DEMO_SANDBOX", "count": 6 }
+  ]
+}
