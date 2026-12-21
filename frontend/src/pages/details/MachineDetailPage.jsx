@@ -87,7 +87,9 @@ export default function MachineDetailPage() {
               <div>Generation: <strong className="font-mono text-sky-300">{machine.generation_code}</strong></div>
               <div>Odometer: <strong className="text-white">{machine.odometer_km ?? 0} km</strong></div>
               <div>Operating Hours: <strong className="text-white">{machine.operating_hours ?? 0} hrs</strong></div>
-              <div>Provenance: <strong className="font-mono text-slate-200">{machine.record_source || 'APPLICATION'}</strong></div>
+              <div>Provenance Source: <strong className="font-mono text-slate-200">{machine.record_source || 'APPLICATION'}</strong></div>
+              <div>Environment: <strong className="font-mono text-slate-200">{machine.app_environment || 'PRODUCTION'}</strong></div>
+              <div>Registered At: <strong className="font-mono text-slate-200">{machine.created_at ? new Date(machine.created_at).toLocaleString() : '—'}</strong></div>
             </div>
           </div>
 

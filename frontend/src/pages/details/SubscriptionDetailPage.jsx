@@ -180,6 +180,9 @@ export default function SubscriptionDetailPage() {
                       <div className="text-slate-400">
                         Provider: {inv.payment_provider || 'paystack'} • Status: <strong className={inv.status === 'PAID' ? 'text-emerald-300' : 'text-amber-300'}>{inv.status === 'PAID' ? 'PAID (PAYMENT_SUCCESSFUL)' : inv.status}</strong>
                       </div>
+                      <div className="text-[11px] text-slate-500 font-mono">
+                        Source: {inv.record_source || 'APPLICATION'} • Env: {inv.app_environment || 'PRODUCTION'} • Created: {inv.created_at ? new Date(inv.created_at).toLocaleString() : '—'}
+                      </div>
                     </div>
                     <div className="font-mono font-bold text-emerald-300">${Number(inv.amount_usd || 0).toFixed(2)}</div>
                   </div>

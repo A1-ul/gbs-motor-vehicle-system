@@ -312,6 +312,9 @@ export default function HiddenDeveloperPortal() {
           dataAudit={dataAudit}
           auditLogs={auditLogs}
           devices={devices}
+          onRefresh={loadDeveloperData}
+          onFeedback={setMsg}
+          onError={setErr}
         />
       )}
     </div>

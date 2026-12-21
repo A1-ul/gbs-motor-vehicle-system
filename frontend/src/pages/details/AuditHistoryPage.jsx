@@ -61,12 +61,19 @@ export default function AuditHistoryPage() {
         ) : (
           <div className="space-y-2">
             {filtered.map((a) => (
-              <div key={a.id} className="p-3 rounded-lg bg-slate-950/75 border border-slate-800 flex flex-wrap items-center justify-between gap-2 font-mono">
-                <div>
-                  <span className="text-sky-300 font-bold">{a.action}</span>
-                  <span className="text-slate-400"> • {a.entity_type} • actor: {a.actor_role || a.actor_type}</span>
+              <div key={a.id} className="p-3 rounded-lg bg-slate-950/75 border border-slate-800 space-y-1 font-mono">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="text-sky-300 font-bold">{a.action}</span>
+                    <span className="text-slate-400"> • {a.entity_type} • actor: {a.actor_role || a.actor_type}</span>
+                  </div>
+                  <span className="text-slate-500 text-[11px]">{a.created_at ? new Date(a.created_at).toLocaleString() : '—'}</span>
                 </div>
-                <span className="text-slate-500 text-[11px]">{a.created_at ? new Date(a.created_at).toLocaleString() : '—'}</span>
+                <div className="text-[10px] text-slate-500 flex flex-wrap gap-3">
+                  <span>Source: <span className="text-slate-300">{a.record_source || 'APPLICATION'}</span></span>
+                  <span>Env: <span className="text-slate-300">{a.app_environment || 'PRODUCTION'}</span></span>
+                  {a.entity_id && <span>Entity ID: <span className="text-slate-300">{a.entity_id}</span></span>}
+                </div>
               </div>
             ))}
           </div>

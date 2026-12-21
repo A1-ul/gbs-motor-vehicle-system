@@ -1,17 +1,68 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Database, ShieldAlert, Laptop, ArrowRight } from 'lucide-react';
+import { Database, ShieldAlert, Laptop, ArrowRight, ShieldCheck, Trash2 } from 'lucide-react';
 import EmptyState from '../../components/EmptyState';
+import { apiRequest } from '../../services/api';
 
-export default function DeveloperDataAuditSection({ dataAudit, auditLogs = [], devices = [] }) {
+export default function DeveloperDataAuditSection({
+  dataAudit,
+  auditLogs = [],
+  devices = [],
+  onRefresh,
+  onFeedback,
+  onError
+}) {
   const location = useLocation();
   const currentUrl = `${location.pathname}${location.search}`;
   const [channelFilter, setChannelFilter] = useState('');
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [totpCode, setTotpCode] = useState('');
+  const [confirmationPhrase, setConfirmationPhrase] = useState('');
+  const [reason, setReason] = useState('');
+  const [busyCleanup, setBusyCleanup] = useState(false);
+
   const filteredLogs = channelFilter
     ? auditLogs.filter((l) => l.log_channel === channelFilter)
     : auditLogs;
 
   const nonZeroTables = Object.entries(dataAudit?.tables || {}).filter(([, info]) => (info?.total || 0) > 0);
+  const productionTenants = dataAudit?.tenants?.productionTenantsSummary || [];
+  const candidateTenants = dataAudit?.reviewCandidates?.candidateTenants || [];
+
+  const toggleCandidate = (id) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const handleAuthorizedCleanup = async (e) => {
+    e.preventDefault();
+    if (selectedIds.length === 0) return;
+    setBusyCleanup(true);
+    if (onError) onError('');
+    try {
+      const res = await apiRequest('/dev-control/data-audit/authorized-cleanup', {
+        method: 'POST',
+        isDeveloper: true,
+        body: {
+          tenantIds: selectedIds,
+          totpCode,
+          confirmationPhrase,
+          reason
+        }
+      });
+      setSelectedIds([]);
+      setTotpCode('');
+      setConfirmationPhrase('');
+      setReason('');
+      if (onFeedback) {
+        onFeedback(`Owner-authorized cleanup completed: ${res.deletedCount} non-production candidate(s) removed after safety backup ${res.preCleanupBackupId}.`);
+      }
+      if (onRefresh) await onRefresh();
+    } catch (err) {
+      if (onError) onError(err.message);
+    } finally {
+      setBusyCleanup(false);
+    }
+  };
 
   return (
     <div className="space-y-6 text-xs">
@@ -66,6 +117,108 @@ export default function DeveloperDataAuditSection({ dataAudit, auditLogs = [], d
             ))}
           </div>
         )}
+      </div>
+
+      {/* Genuine Production Records vs Reviewable Non-Production Candidates */}
+      <div className="grid lg:grid-cols-2 gap-6">
+        <div className="gbs-panel p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
+              <ShieldCheck className="w-4 h-4" />
+              <span>Protected Production Organizations ({productionTenants.length})</span>
+            </div>
+            <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono text-[10px]">PROTECTED</span>
+          </div>
+          {productionTenants.length === 0 ? (
+            <EmptyState title="No records available" description="No production organizations are currently registered in this database." />
+          ) : (
+            <div className="max-h-60 overflow-y-auto space-y-1.5">
+              {productionTenants.map((t) => (
+                <div key={t.id} className="p-2.5 rounded bg-slate-950/75 border border-slate-800 flex flex-wrap justify-between gap-2">
+                  <div>
+                    <div className="font-bold text-white">{t.name} <span className="font-mono text-sky-300">({t.tenant_uid})</span></div>
+                    <div className="font-mono text-[10px] text-slate-400">
+                      Source: {t.record_source || 'LEGACY_UNCLASSIFIED'} · Env: {t.app_environment || 'PRE_PROVENANCE'} · Users: {t.user_count ?? 0}
+                    </div>
+                    <div className="font-mono text-[10px] text-slate-500">
+                      Created: {t.created_at ? new Date(t.created_at).toLocaleString() : '—'}
+                    </div>
+                  </div>
+                  <Link to={`/gbs-dev-portal/tenants/${t.id}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2 text-[10px] h-fit">
+                    Inspect <ArrowRight className="w-3 h-3" />
+                  </Link>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="gbs-panel p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
+              <Trash2 className="w-4 h-4" />
+              <span>Reviewable Demo / Test Candidates ({candidateTenants.length})</span>
+            </div>
+            <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 font-mono text-[10px]">MFA + BACKUP GUARD</span>
+          </div>
+          <p className="text-[11px] text-slate-400">
+            Only rows explicitly tagged <span className="font-mono text-amber-200">is_demo_sandbox=TRUE</span> or <span className="font-mono text-amber-200">record_source IN (DEMO_SANDBOX, TEST_SUITE)</span> appear here. Genuine production records are strictly locked against cleanup.
+          </p>
+          {candidateTenants.length === 0 ? (
+            <EmptyState title="No records available" description="Zero non-production test or demo candidate tenants detected in this database." />
+          ) : (
+            <form onSubmit={handleAuthorizedCleanup} className="space-y-3">
+              <div className="max-h-40 overflow-y-auto space-y-1.5">
+                {candidateTenants.map((c) => (
+                  <label key={c.id} className="p-2 rounded bg-slate-950/75 border border-slate-800 flex items-start gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.includes(c.id)}
+                      onChange={() => toggleCandidate(c.id)}
+                      className="mt-1"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="font-bold text-white truncate">{c.name} <span className="font-mono text-amber-300">({c.tenant_uid})</span></div>
+                      <div className="font-mono text-[10px] text-slate-400">
+                        Source: {c.record_source} · Env: {c.app_environment} · Created: {c.created_at ? new Date(c.created_at).toLocaleString() : '—'}
+                      </div>
+                    </div>
+                  </label>
+                ))}
+              </div>
+              <div className="grid sm:grid-cols-2 gap-2">
+                <input
+                  value={totpCode}
+                  onChange={(e) => setTotpCode(e.target.value)}
+                  placeholder="6-Digit Developer TOTP"
+                  required
+                  className="gbs-input py-1.5 text-xs font-mono"
+                />
+                <input
+                  value={confirmationPhrase}
+                  onChange={(e) => setConfirmationPhrase(e.target.value)}
+                  placeholder="CLEANUP AUTHORIZED TEST RECORDS"
+                  required
+                  className="gbs-input py-1.5 text-xs font-mono"
+                />
+              </div>
+              <input
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Owner authorization reason (min 10 characters)..."
+                required
+                className="gbs-input py-1.5 text-xs"
+              />
+              <button
+                type="submit"
+                disabled={busyCleanup || selectedIds.length === 0}
+                className="gbs-btn-danger py-1.5 px-3 text-xs w-full"
+              >
+                {busyCleanup ? 'Backing Up & Cleaning Selected Candidates...' : `Backup First & Remove ${selectedIds.length} Selected Test Candidate(s)`}
+              </button>
+            </form>
+          )}
+        </div>
       </div>
 
       <div className="grid lg:grid-cols-2 gap-6">

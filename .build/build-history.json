@@ -162,6 +162,12 @@
       "phase": 24,
       "action": "PHASE_24_FINAL_COMPLETED_AND_VERIFIED",
       "details": "Hardened .github/workflows/ci-cd.yml with automated deployment report generation (npm run deploy:report), workflow artifact uploads & post-deploy GITHUB_STEP_SUMMARY. Created scripts/deploy-report.js, docs/DEPLOYMENT_REPORT.md, docs/ROLLBACK.md, .build/gbs-systems-registry.json & docs/GBS_SYSTEMS_REGISTRY.md (strict ACTIVE_TARGET isolation). Surfaced Central GBS Systems Registry, rollback runbook & last deployment report in GET /api/v1/dev-control/deployments and DeveloperSystemOpsSection.jsx. Rebuilt frontend bundle (1671 modules), passed 78/78 Jest tests across 24 suites + startup:verify VERIFIED_READY, completing all 24/24 procedures and 93/93 requirements."
+    },
+    {
+      "timestamp": "2026-12-21T22:26:00.000Z",
+      "phase": 25,
+      "action": "PHASE_25_SECOND_COMMAND_PHASE1_COMPLETED",
+      "details": "Enriched data-audit.service.js with productionTenantsSummary vs candidateTenants; added MFA + phrase + PRE_RESTORE encrypted backup protected POST /api/v1/dev-control/data-audit/authorized-cleanup refusing genuine production records with 403; added provenance visibility across MachineDetailPage, AuditHistoryPage, SubscriptionDetailPage & DeveloperDataAuditSection; verified phase25-data-activation.test.js (4/4) & production-data-safety.test.js (4/4)."
     }
   ]
 }

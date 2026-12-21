@@ -1201,6 +1201,146 @@ async function getDeveloperDataAudit(developer, ipAddress = null) {
   return report;
 }
 
+/**
+ * Owner-authorized cleanup of explicitly identified DEMO_SANDBOX / TEST_SUITE tenants ONLY.
+ * HARD SAFETY GUARANTEES:
+ * 1. NEVER deletes genuine production records (is_demo_sandbox = FALSE AND record_source NOT IN ('DEMO_SANDBOX','TEST_SUITE')).
+ * 2. Requires live TOTP MFA verification + exact confirmation phrase "CLEANUP AUTHORIZED TEST RECORDS" + audit reason.
+ * 3. Automatically captures an encrypted V2 PRE_RESTORE safety backup BEFORE deleting any row.
+ */
+async function executeAuthorizedTestDataCleanup(developer, { tenantIds = [], totpCode = '', confirmationPhrase = '', reason = '' } = {}, ipAddress = null) {
+  const cleanIds = Array.isArray(tenantIds) ? [...new Set(tenantIds.map((id) => String(id).trim()).filter(Boolean))] : [];
+  const cleanReason = String(reason || '').trim();
+
+  async function refuse(statusCode, code, message, extra = {}) {
+    await devRepo.recordDeveloperLog({
+      developerId: developer.id,
+      channel: 'SECURITY',
+      action: 'AUTHORIZED_CLEANUP_REFUSED',
+      ipAddress,
+      severity: 'HIGH',
+      metadata: { code, message, tenantIdsCount: cleanIds.length, ...extra }
+    });
+    throw httpError(statusCode, code, message);
+  }
+
+  if (cleanIds.length === 0) {
+    await refuse(400, 'NO_RECORDS_SELECTED', 'At least one explicitly reviewed non-production tenant ID is required.');
+  }
+  if (String(confirmationPhrase || '').trim() !== 'CLEANUP AUTHORIZED TEST RECORDS') {
+    await refuse(400, 'INVALID_CONFIRMATION_PHRASE', 'Confirmation phrase must exactly equal "CLEANUP AUTHORIZED TEST RECORDS".');
+  }
+  if (cleanReason.length < 10) {
+    await refuse(400, 'REASON_TOO_SHORT', 'Cleanup authorization reason must be at least 10 characters.');
+  }
+
+  const devRes = await query('SELECT id, totp_secret_encrypted FROM public.developer_accounts WHERE id = $1', [developer.id]);
+  if (devRes.rows.length === 0) {
+    await refuse(401, 'DEVELOPER_NOT_FOUND', 'Developer account not found.');
+  }
+  const totpSecret = decryptText(devRes.rows[0].totp_secret_encrypted);
+  if (!verifyTotpCode(totpCode, totpSecret)) {
+    await refuse(401, 'INVALID_MFA_CODE', 'Valid TOTP MFA code is required for owner-authorized test data cleanup.');
+  }
+
+  const targetRes = await query(
+    `SELECT id, tenant_uid, name, is_demo_sandbox, record_source, app_environment
+     FROM public.tenants
+     WHERE id = ANY($1::uuid[])`,
+    [cleanIds]
+  );
+
+  if (targetRes.rows.length === 0) {
+    await refuse(404, 'TENANTS_NOT_FOUND', 'None of the selected tenant IDs were found.');
+  }
+
+  const protectedProduction = targetRes.rows.filter(
+    (t) => !t.is_demo_sandbox && !['DEMO_SANDBOX', 'TEST_SUITE'].includes(String(t.record_source || ''))
+  );
+  if (protectedProduction.length > 0) {
+    await refuse(
+      403,
+      'GENUINE_PRODUCTION_RECORD_PROTECTED',
+      `Refused: ${protectedProduction.length} selected organization(s) are protected production records (${protectedProduction.map((p) => p.tenant_uid).join(', ')}). Genuine customer records cannot be deleted by test-data cleanup.`,
+      { protectedTenantIds: protectedProduction.map((p) => p.id) }
+    );
+  }
+
+  // Always capture an encrypted V2 safety backup before removing approved non-production records
+  const preCleanupBackup = await createEncryptedDatabaseBackup({
+    backupType: 'DATABASE',
+    triggerMode: 'PRE_RESTORE',
+    developerId: developer.id
+  });
+
+  const eligibleIds = targetRes.rows.map((t) => t.id);
+  const { getPool } = require('../config/database');
+  const client = await getPool().connect();
+  let deletedRows = [];
+  try {
+    await client.query('BEGIN');
+    await client.query('SET CONSTRAINTS ALL DEFERRED');
+
+    // Clean nested step/measurement children that reference parent workflow/verification IDs
+    await client.query(
+      'DELETE FROM public.verification_measurements WHERE verification_id IN (SELECT id FROM public.repair_verifications WHERE tenant_id = ANY($1::uuid[]))',
+      [eligibleIds]
+    ).catch(() => {});
+    await client.query(
+      'DELETE FROM public.repair_workflow_steps WHERE workflow_id IN (SELECT id FROM public.repair_workflows WHERE tenant_id = ANY($1::uuid[]))',
+      [eligibleIds]
+    ).catch(() => {});
+
+    const tenantTablesRes = await client.query(
+      `SELECT DISTINCT table_name
+       FROM information_schema.columns
+       WHERE table_schema = 'public' AND column_name = 'tenant_id' AND table_name <> 'tenants'`
+    );
+    for (const row of tenantTablesRes.rows) {
+      await client.query(`DELETE FROM public."${row.table_name}" WHERE tenant_id = ANY($1::uuid[])`, [eligibleIds]);
+    }
+
+    const delRes = await client.query(
+      `DELETE FROM public.tenants
+       WHERE id = ANY($1::uuid[])
+         AND (is_demo_sandbox = TRUE OR record_source IN ('DEMO_SANDBOX', 'TEST_SUITE'))
+       RETURNING id, tenant_uid, name, record_source`,
+      [eligibleIds]
+    );
+    deletedRows = delRes.rows;
+    await client.query('COMMIT');
+  } catch (err) {
+    try {
+      await client.query('ROLLBACK');
+    } catch (_) {
+      // ignore rollback error
+    }
+    throw httpError(500, 'AUTHORIZED_CLEANUP_FAILED', `Cleanup failed and rolled back cleanly: ${err.message}`);
+  } finally {
+    client.release();
+  }
+
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'AUDIT',
+    action: 'AUTHORIZED_TEST_DATA_CLEANUP_EXECUTED',
+    ipAddress,
+    severity: 'HIGH',
+    metadata: {
+      preCleanupBackupId: preCleanupBackup.id,
+      deletedCount: deletedRows.length,
+      deletedTenants: deletedRows.map((r) => ({ id: r.id, tenantUid: r.tenant_uid, name: r.name, recordSource: r.record_source })),
+      reason: cleanReason
+    }
+  });
+
+  return {
+    preCleanupBackupId: preCleanupBackup.id,
+    deletedCount: deletedRows.length,
+    deletedTenants: deletedRows
+  };
+}
+
 async function getDeveloperDeploymentsOverview(developer, ipAddress = null) {
   const overview = await getDeploymentAndHistoryOverview();
   await devRepo.recordDeveloperLog({
@@ -1274,6 +1414,7 @@ module.exports = {
   restoreBackupToDatabase,
   getDeveloperEnvironmentInfo,
   getDeveloperDataAudit,
+  executeAuthorizedTestDataCleanup,
   getDeveloperDeploymentsOverview,
   getMaintenanceModeState,
   listDeveloperAuditLogs

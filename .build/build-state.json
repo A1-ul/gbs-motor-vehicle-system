@@ -1,8 +1,8 @@
 {
   "system": "GBS_MOTOR_VEHICLE_SYSTEM",
-  "status": "ALL_24_PROCEDURES_COMPLETE_AND_VERIFIED",
-  "currentPhase": 24,
-  "currentProcedure": 24,
+  "status": "PROCEDURE_25_COMPLETE_AND_VERIFIED",
+  "currentPhase": 25,
+  "currentProcedure": 25,
   "moduleSystemBackend": "CommonJS",
   "databaseEngine": "PostgreSQL 18 (102 domain tables + schema_migrations, 13 migrations)",
   "apiChanges": [
@@ -37,7 +37,8 @@
     "Migration 013 + /api/v1/tenants/verify-contact/request & /confirm (hashed Email/Phone OTPs via Gmail SMTP & Arkesel/Twilio SMS) + Paystack checkout initialization, HMAC-SHA512 x-paystack-signature webhooks, /tenants/me/payments/verify & RCPT receipts + OpenStreetMap/Leaflet live map provider status",
     "Unified Main Login Page (/login via MainLoginPage.jsx, zero DEVELOPER exposure) + GET /api/v1/guides/walkthrough/:roleCode + RoleWalkthroughPlayer (interactive video-style chapter slides + synchronized Web Speech AI voice narration across all 6 roles)",
     "Offline PWA Operation (manifest.webmanifest, sw.js service worker, offlineQueue.js local reading queue, OfflineSyncBar + install prompt, POST /api/v1/engineering/offline-sync batch sync) & Multi-Device / LAN CORS + viewport-fit=cover",
-    "CI/CD Hardening (.github/workflows/ci-cd.yml + GITHUB_STEP_SUMMARY + artifact upload), Automated Deployment Report (scripts/deploy-report.js -> docs/DEPLOYMENT_REPORT.md + .build/last-deployment-report.json), Safe Migration & Rollback Runbook (docs/ROLLBACK.md), Central GBS Systems Registry (.build/gbs-systems-registry.json + docs/GBS_SYSTEMS_REGISTRY.md) & Developer Control Center /deployments integration"
+    "CI/CD Hardening (.github/workflows/ci-cd.yml + GITHUB_STEP_SUMMARY + artifact upload), Automated Deployment Report (scripts/deploy-report.js -> docs/DEPLOYMENT_REPORT.md + .build/last-deployment-report.json), Safe Migration & Rollback Runbook (docs/ROLLBACK.md), Central GBS Systems Registry (.build/gbs-systems-registry.json + docs/GBS_SYSTEMS_REGISTRY.md) & Developer Control Center /deployments integration",
+    "POST /api/v1/dev-control/data-audit/authorized-cleanup (TOTP MFA + exact phrase + automatic PRE_RESTORE encrypted V2 backup + strict 403 protection for genuine production tenants) + enriched GET /api/v1/dev-control/data-audit (productionTenantsSummary & candidateTenants) + provenance display across MachineDetailPage, AuditHistoryPage, SubscriptionDetailPage & DeveloperDataAuditSection"
   ],
   "errorsDiscovered": [
     "Chrome DevTools Live UI Audit caught 403 CORS block on Vite <script crossorigin> / <link crossorigin> asset requests when serving on non-default local ports (e.g. 127.0.0.1:5055) or cloud origins",
@@ -52,9 +53,9 @@
     "database.js normalizes sslmode/channel_binding params with explicit TLS (rejectUnauthorized: false) and 10s connect timeout; env.js auto-enables SSL for neon.tech/supabase hosts"
   ],
   "unresolvedErrors": [],
-  "lastCompletedTask": "Procedure 24 (FINAL) — CI/CD Hardening, Automated Deployment Report, Safe Migration & Rollback Runbook & Central GBS Systems Registry (REQ-070, REQ-071): hardened .github/workflows/ci-cd.yml with automated report generation, artifact uploads & post-deploy GITHUB_STEP_SUMMARY; created scripts/deploy-report.js, docs/DEPLOYMENT_REPORT.md, docs/ROLLBACK.md, .build/gbs-systems-registry.json & docs/GBS_SYSTEMS_REGISTRY.md; surfaced registry & rollback metadata inside Developer Control Center (/api/v1/dev-control/deployments & DeveloperSystemOpsSection); verified 78/78 Jest tests across 24 suites (93/93 requirements COMPLETE)",
-  "exactNextTask": "ALL 24 PROCEDURES & 93/93 REQUIREMENTS COMPLETE AND VERIFIED LIVE IN PRODUCTION. Ready for production onboarding, optional Render external secret keys (Paystack/SMTP/Arkesel/Gemini), and ongoing operations.",
-  "lastUpdated": "2026-12-21T22:04:00.000Z",
+  "lastCompletedTask": "Second Command Phase 1 (Procedure 25) — Live Production Data Identification, Provenance Everywhere & Safe Owner-Authorized Cleanup: enriched read-only data-audit with separate Protected Production Organizations vs Reviewable Demo/Test Candidates, added MFA + pre-backup protected POST /api/v1/dev-control/data-audit/authorized-cleanup refusing any genuine production record with 403, added provenance display (record_source, app_environment, created_at) across MachineDetailPage, AuditHistoryPage, SubscriptionDetailPage & DeveloperDataAuditSection, verified 82/82 Jest tests across 25 suites",
+  "exactNextTask": "Await owner authorization to proceed to Second Command Phase 2 (Procedure 26) — Complete Universal Page Navigation (5 New Detail Pages) & Exact Back-Button Filter/Scroll Preservation.",
+  "lastUpdated": "2026-12-21T22:26:00.000Z",
   "liveUrl": "https://gbs-motor-vehicle-system.onrender.com",
   "githubRepository": "https://github.com/A1-ul/gbs-motor-vehicle-system",
   "renderService": "gbs-motor-vehicle-system (srv-dchiillg1s2s73ert8ug, Free, Oregon, Blueprint exs-dchifm1ksfps7398kfu0)",

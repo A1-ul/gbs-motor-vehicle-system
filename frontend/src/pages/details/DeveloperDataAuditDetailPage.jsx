@@ -8,6 +8,7 @@ export default function DeveloperDataAuditDetailPage() {
   const [auditLogs, setAuditLogs] = useState([]);
   const [devices, setDevices] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
   const load = useCallback(async () => {
@@ -36,7 +37,7 @@ export default function DeveloperDataAuditDetailPage() {
   return (
     <DetailPageLayout
       title="Production Data Identification & Provenance Audit"
-      subtitle="Strictly read-only classification across all 29 operational tables — zero records modified or deleted"
+      subtitle="Read-only classification across all 29 operational tables with MFA-protected owner-authorized test-data cleanup"
       breadcrumbs={[
         { label: 'Developer Control Center', to: '/gbs-dev-portal' },
         { label: 'Production Data Audit' }
@@ -47,7 +48,15 @@ export default function DeveloperDataAuditDetailPage() {
       error={err}
       onRefresh={load}
     >
-      <DeveloperDataAuditSection dataAudit={dataAudit} auditLogs={auditLogs} devices={devices} />
+      {msg && <div className="p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-200">{msg}</div>}
+      <DeveloperDataAuditSection
+        dataAudit={dataAudit}
+        auditLogs={auditLogs}
+        devices={devices}
+        onRefresh={load}
+        onFeedback={setMsg}
+        onError={setErr}
+      />
     </DetailPageLayout>
   );
 }

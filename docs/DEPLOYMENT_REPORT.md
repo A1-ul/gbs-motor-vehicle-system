@@ -1,6 +1,6 @@
 # GBS UIMDES — Automated Deployment Verification Report
 
-> Generated automatically at `2026-12-21T22:04:05.748Z` by `scripts/deploy-report.js` (REQ-070).
+> Generated automatically at `2026-12-21T22:26:08.463Z` by `scripts/deploy-report.js` (REQ-070).
 
 ## 1. Release & Service Summary
 
@@ -11,8 +11,8 @@
 | **Render Service** | `gbs-motor-vehicle-system` (`srv-dchiillg1s2s73ert8ug`) |
 | **Live URL** | https://gbs-motor-vehicle-system.onrender.com |
 | **Hosting Plan** | Render Free Web Service + Neon Free PostgreSQL |
-| **Git Commit** | `51ef8d9` on `main` |
-| **Commit Message** | feat(phase23): full Stage 2 dashboard cross-check, Chrome audit fixes & test hardening (CP-023) |
+| **Git Commit** | `4a1c0b3` on `main` |
+| **Commit Message** | feat(phase24): CI/CD hardening, automated deployment report, rollback runbook & Central GBS Systems Registry (CP-024 FINAL) |
 | **Runtime** | Node.js `v24.15.0` (Backend CommonJS + Frontend React/Vite ESM) |
 | **CI Run ID** | Local generation |
 
@@ -26,7 +26,7 @@
 
 ## 3. Requirements & Procedure Traceability
 
-- **Build Phases Completed:** `24 / 24`
+- **Build Phases Completed:** `25 / 29`
 - **Requirements Complete:** `93 / 93` (Pending: `0`)
 
 ## 4. Live Production Probe

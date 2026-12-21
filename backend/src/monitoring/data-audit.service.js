@@ -94,7 +94,7 @@ async function buildDataAuditReport(queryFn = query) {
     }
   }
 
-  const [tenantsRes, expiredDemoRes, usersRes, backupsRes] = await Promise.all([
+  const [tenantsRes, expiredDemoRes, usersRes, backupsRes, candidateTenantsRes, productionTenantsRes] = await Promise.all([
     queryFn(
       `SELECT is_demo_sandbox, status, record_source, COUNT(*)::int AS count
        FROM public.tenants
@@ -120,6 +120,26 @@ async function buildDataAuditReport(queryFn = query) {
        FROM public.backup_records
        GROUP BY storage_location, verification_status
        ORDER BY storage_location, verification_status`
+    ).catch(() => ({ rows: [] })),
+    queryFn(
+      `SELECT t.id, t.tenant_uid, t.tenant_code, t.name, i.official_email, t.status,
+              t.is_demo_sandbox, t.record_source, t.app_environment, t.created_at,
+              (SELECT COUNT(*)::int FROM public.users u WHERE u.tenant_id = t.id) AS user_count
+       FROM public.tenants t
+       LEFT JOIN public.institutions i ON i.tenant_id = t.id
+       WHERE t.is_demo_sandbox = TRUE OR t.record_source IN ('DEMO_SANDBOX', 'TEST_SUITE')
+       ORDER BY t.created_at DESC
+       LIMIT 100`
+    ).catch(() => ({ rows: [] })),
+    queryFn(
+      `SELECT t.id, t.tenant_uid, t.tenant_code, t.name, i.official_email, t.status,
+              t.is_demo_sandbox, t.record_source, t.app_environment, t.created_at,
+              (SELECT COUNT(*)::int FROM public.users u WHERE u.tenant_id = t.id) AS user_count
+       FROM public.tenants t
+       LEFT JOIN public.institutions i ON i.tenant_id = t.id
+       WHERE t.is_demo_sandbox = FALSE AND COALESCE(t.record_source, 'LEGACY_UNCLASSIFIED') NOT IN ('DEMO_SANDBOX', 'TEST_SUITE')
+       ORDER BY t.created_at DESC
+       LIMIT 100`
     ).catch(() => ({ rows: [] }))
   ]);
 
@@ -138,7 +158,8 @@ async function buildDataAuditReport(queryFn = query) {
       productionCount: productionTenantCount,
       demoCount: demoTenantCount,
       expiredDemoCount: expiredDemoRes.rows[0] ? expiredDemoRes.rows[0].expired_demo_count : 0,
-      breakdown: tenantsRes.rows
+      breakdown: tenantsRes.rows,
+      productionTenantsSummary: productionTenantsRes.rows
     },
     users: {
       breakdown: usersRes.rows
@@ -148,9 +169,10 @@ async function buildDataAuditReport(queryFn = query) {
     },
     tables,
     reviewCandidates: {
-      criteria: "record_source IN ('DEMO_SANDBOX', 'TEST_SUITE') — never inferred from names or dates",
+      criteria: "is_demo_sandbox = TRUE OR record_source IN ('DEMO_SANDBOX', 'TEST_SUITE') — never inferred from names or dates",
       totalTablesWithCandidates: Object.keys(reviewCandidates).length,
-      countsByTable: reviewCandidates
+      countsByTable: reviewCandidates,
+      candidateTenants: candidateTenantsRes.rows
     }
   };
 }

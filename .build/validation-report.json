@@ -135,7 +135,7 @@
       "timestamp": "2026-12-16T23:39:00Z"
     }
   ],
-  "lastUpdated": "2026-12-21T22:04:00.000Z",
+  "lastUpdated": "2026-12-21T22:26:00.000Z",
   "liveDeploymentVerification": {
     "base": "https://gbs-motor-vehicle-system.onrender.com",
     "at": "2026-12-17T15:41:56.270Z",
@@ -493,5 +493,15 @@
     "pairedMigrationsVerified": 13,
     "rollbackRunbookVerified": true,
     "centralGbsRegistrySystemsCount": 5
+  },
+  "procedure25Validation": {
+    "verifiedAt": "2026-12-21T22:26:00.000Z",
+    "jestSuitesPassed": 25,
+    "jestSuitesTotal": 25,
+    "jestTestsPassed": 82,
+    "jestTestsFailed": 0,
+    "authorizedCleanupMfaProtected": true,
+    "genuineProductionRecordProtected": true,
+    "preCleanupBackupVerified": true
   }
 }

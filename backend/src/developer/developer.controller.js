@@ -379,6 +379,15 @@ async function getDataAudit(req, res, next) {
   }
 }
 
+async function authorizedDataCleanup(req, res, next) {
+  try {
+    const result = await devService.executeAuthorizedTestDataCleanup(req.developer, req.body, req.ip);
+    res.status(200).json({ success: true, ...result });
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function getDeployments(req, res, next) {
   try {
     const data = await devService.getDeveloperDeploymentsOverview(req.developer, req.ip);
@@ -438,6 +447,7 @@ module.exports = {
   restoreBackup,
   getEnvironment,
   getDataAudit,
+  authorizedDataCleanup,
   getDeployments,
   logs
 };

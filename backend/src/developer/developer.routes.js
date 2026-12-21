@@ -79,6 +79,13 @@ const restoreBackupSchema = z.object({
   reason: z.string().max(500).optional().default('')
 });
 
+const authorizedCleanupSchema = z.object({
+  tenantIds: z.array(z.string().uuid()).min(1).max(100),
+  totpCode: z.string().min(6).max(16),
+  confirmationPhrase: z.string().min(10).max(120),
+  reason: z.string().min(10).max(500)
+});
+
 // Hidden Developer Auth (never exposed in tenant navigation)
 router.post('/auth/login', authRateLimiter, validateRequest(devLoginSchema), controller.login);
 router.post('/auth/verify-device', authRateLimiter, validateRequest(verifyDeviceSchema), controller.verifyDevice);
@@ -130,9 +137,10 @@ router.post('/backups/:backupId/verify-restore', controller.verifyRestoreBackup)
 router.get('/backups/:backupId/download', controller.downloadBackup);
 router.post('/backups/:backupId/restore', validateRequest(restoreBackupSchema), controller.restoreBackup);
 
-// Environment Identity & Read-Only Production Data Audit
+// Environment Identity & Read-Only Production Data Audit (+ Owner-Authorized Non-Production Cleanup)
 router.get('/environment', controller.getEnvironment);
 router.get('/data-audit', controller.getDataAudit);
+router.post('/data-audit/authorized-cleanup', validateRequest(authorizedCleanupSchema), controller.authorizedDataCleanup);
 
 // Five-Channel Developer Audit Trail
 router.get('/logs', controller.logs);
