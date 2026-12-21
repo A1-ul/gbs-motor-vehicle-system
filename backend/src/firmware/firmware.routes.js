@@ -22,7 +22,9 @@ const updateSchema = z.object({
   targetVersion: z.string().min(1).max(60),
   precheckBatteryVoltageV: z.number().nonnegative(),
   compatibilityVerified: z.boolean(),
-  applyImmediately: z.boolean().optional()
+  applyImmediately: z.boolean().optional(),
+  emergencyBypassAcknowledged: z.boolean().optional(),
+  bypassReason: z.string().min(5).max(300).optional()
 });
 
 router.use(authenticate, enforceTenantIsolation);

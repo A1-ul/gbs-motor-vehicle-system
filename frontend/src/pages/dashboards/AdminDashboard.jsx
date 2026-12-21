@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Users, Truck, Box, Wrench, Database, CreditCard, ShieldCheck, ChevronDown, ArrowRight, BookOpen } from 'lucide-react';
+import { Users, Truck, Box, Wrench, Database, CreditCard, ShieldCheck, ChevronDown, ArrowRight, BookOpen, Camera } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
 import Machine3DViewer from '../../components/Machine3DViewer';
@@ -8,6 +8,7 @@ import RepairAndVerificationPanel from '../../components/RepairAndVerificationPa
 import DataMigrationPanel from '../../components/DataMigrationPanel';
 import EngineeringExpansionPanel from '../../components/EngineeringExpansionPanel';
 import FleetHistoryPanel from '../../components/FleetHistoryPanel';
+import AiMediaDiagnosticsPanel from '../../components/AiMediaDiagnosticsPanel';
 import EmptyState from '../../components/EmptyState';
 import { useListState } from '../../hooks/useListState';
 import { apiRequest } from '../../services/api';
@@ -19,6 +20,7 @@ const NAV = [
   { id: 'fleetHistory', label: 'Fleet History Centre', icon: Truck },
   { id: 'diagnostics', label: 'Diagnostics & Cables', icon: Wrench },
   { id: 'engineering', label: 'Tests, Instruments & Knowledge', icon: BookOpen },
+  { id: 'aiMedia', label: 'AI Visual & Audio Lab', icon: Camera },
   { id: 'anatomy', label: '3D Twin & Sequences', icon: Box },
   { id: 'repair', label: 'Verification & Reports', icon: ShieldCheck },
   { id: 'migration', label: '12-Stage Data Migration', icon: Database },
@@ -272,6 +274,7 @@ export default function AdminDashboard() {
       {tab === 'fleetHistory' && <FleetHistoryPanel />}
       {tab === 'diagnostics' && <CableAndDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
       {tab === 'engineering' && <EngineeringExpansionPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
+      {tab === 'aiMedia' && <AiMediaDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
       {tab === 'anatomy' && <Machine3DViewer machineId={selectedMachineId} />}
       {tab === 'repair' && <RepairAndVerificationPanel machineId={selectedMachineId} canCertifyReport={true} />}
       {tab === 'migration' && <DataMigrationPanel />}

@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldAlert, Cable, HardHat, Video, ArrowRight } from 'lucide-react';
+import { ShieldAlert, Cable, HardHat, Video, ArrowRight, Camera } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
 import HeavyDutyPanel from '../../components/HeavyDutyPanel';
 import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
+import AiMediaDiagnosticsPanel from '../../components/AiMediaDiagnosticsPanel';
 import EmptyState from '../../components/EmptyState';
 import { useListState } from '../../hooks/useListState';
 import { apiRequest } from '../../services/api';
@@ -12,6 +13,7 @@ import { apiRequest } from '../../services/api';
 const NAV = [
   { id: 'safety', label: 'Safety Status & Alerts', icon: ShieldAlert },
   { id: 'diagnostics', label: 'Cable Guide & Field Scan', icon: Cable },
+  { id: 'aiMedia', label: 'Photo / Sound AI Check', icon: Camera },
   { id: 'heavy', label: 'Pre-Operation Heavy Check', icon: HardHat },
   { id: 'consultation', label: 'Emergency Video Support', icon: Video }
 ];
@@ -116,6 +118,7 @@ export default function OperatorDashboard() {
       )}
 
       {tab === 'diagnostics' && <CableAndDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
+      {tab === 'aiMedia' && <AiMediaDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
       {tab === 'heavy' && <HeavyDutyPanel machineId={selectedMachineId} />}
       {tab === 'consultation' && <ConsultationMeshPanel machineId={selectedMachineId} canHost={false} />}
     </AppShell>

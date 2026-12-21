@@ -6,7 +6,7 @@
   "private": true,
   "main": "src/startup.js",
   "scripts": {
-    "dev": "node ../server.js",
+    "dev": "node --watch --watch-path=../server.js --watch-path=src --watch-path=../scripts ../server.js",
     "start": "node ../server.js",
     "startup:verify": "node ../scripts/startup-verifier.js",
     "migrate:up": "node ../scripts/run-migrations.js up",

@@ -1,7 +1,7 @@
 {
   "totalRequirements": 93,
-  "satisfiedCount": 82,
-  "pendingCount": 11,
+  "satisfiedCount": 84,
+  "pendingCount": 9,
   "requirements": {
     "REQ-001": {
       "phase": 1,
@@ -436,12 +436,12 @@
     "REQ-087": {
       "phase": 19,
       "title": "AI Visual & Audio Diagnostics (photo/video/audio upload, findings, suggested physical tests, follow-up verification)",
-      "status": "PENDING"
+      "status": "COMPLETE"
     },
     "REQ-088": {
       "phase": 19,
       "title": "Persistent media storage surviving ephemeral cloud container redeploys",
-      "status": "PENDING"
+      "status": "COMPLETE"
     },
     "REQ-089": {
       "phase": 18,

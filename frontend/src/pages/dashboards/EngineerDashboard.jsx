@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Activity, HardHat, Box, Wrench, Video, ArrowRight, Gauge, Truck } from 'lucide-react';
+import { Activity, HardHat, Box, Wrench, Video, ArrowRight, Gauge, Truck, Camera } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
 import HeavyDutyPanel from '../../components/HeavyDutyPanel';
@@ -9,6 +9,7 @@ import RepairAndVerificationPanel from '../../components/RepairAndVerificationPa
 import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
 import EngineeringExpansionPanel from '../../components/EngineeringExpansionPanel';
 import FleetHistoryPanel from '../../components/FleetHistoryPanel';
+import AiMediaDiagnosticsPanel from '../../components/AiMediaDiagnosticsPanel';
 import EmptyState from '../../components/EmptyState';
 import { useLiveQuery } from '../../hooks/useLiveQuery';
 import { useListState } from '../../hooks/useListState';
@@ -17,6 +18,7 @@ import { apiRequest } from '../../services/api';
 const NAV = [
   { id: 'diagnostics', label: 'Deep Diagnostics & Cables', icon: Activity },
   { id: 'engineering', label: 'Physical Tests, Instruments & Knowledge', icon: Gauge },
+  { id: 'aiMedia', label: 'AI Visual & Audio Lab', icon: Camera },
   { id: 'fleetHistory', label: 'Fleet History Centre', icon: Truck },
   { id: 'heavy', label: 'Heavy-Duty 15-Pt & Hydraulics', icon: HardHat },
   { id: 'anatomy', label: '3D Exploded Digital Twin', icon: Box },
@@ -65,6 +67,7 @@ export default function EngineerDashboard() {
       )}
       {tab === 'diagnostics' && <CableAndDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
       {tab === 'engineering' && <EngineeringExpansionPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
+      {tab === 'aiMedia' && <AiMediaDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
       {tab === 'fleetHistory' && <FleetHistoryPanel />}
       {tab === 'heavy' && <HeavyDutyPanel machineId={selectedMachineId} />}
       {tab === 'anatomy' && <Machine3DViewer machineId={selectedMachineId} />}

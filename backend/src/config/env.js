@@ -95,6 +95,16 @@ const config = {
       defaultMode: process.env.HARDWARE_DEFAULT_MODE || 'READ_ONLY',
       bridgePort: process.env.HARDWARE_BRIDGE_PORT || '',
       physicalAdapterConfigured: Boolean(process.env.HARDWARE_BRIDGE_PORT)
+    },
+    ai: {
+      provider: 'gemini',
+      configured: Boolean(process.env.GEMINI_API_KEY),
+      apiKey: process.env.GEMINI_API_KEY || '',
+      model: process.env.GEMINI_MODEL || 'gemini-2.5-flash'
+    },
+    mediaStorage: {
+      backend: process.env.S3_BUCKET ? 'S3_COMPATIBLE_OBJECT_STORE' : 'POSTGRESQL_PERSISTENT_BLOB',
+      persistentAcrossRedeploys: true
     }
   }
 };
@@ -170,6 +180,8 @@ function getSafeConfigSummary() {
       sms: config.integrations.sms.configured ? 'CONFIGURED' : 'UNCONFIGURED',
       payments: config.integrations.payments.configured ? 'CONFIGURED' : 'UNCONFIGURED',
       maps: config.integrations.maps.provider,
+      aiVisualAudio: config.integrations.ai.configured ? `GEMINI_CONFIGURED(${config.integrations.ai.model})` : 'PRELIMINARY_AWAITING_GEMINI_KEY',
+      mediaStorage: config.integrations.mediaStorage.backend,
       physicalHardwareBridge: config.integrations.hardware.physicalAdapterConfigured
         ? 'CONFIGURED'
         : 'AWAITING_HARDWARE_INTERFACE'

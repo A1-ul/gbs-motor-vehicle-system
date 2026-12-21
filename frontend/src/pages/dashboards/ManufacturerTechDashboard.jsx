@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Cpu, Wrench, Box, HardHat, Video, ArrowRight, Gauge } from 'lucide-react';
+import { Cpu, Wrench, Box, HardHat, Video, ArrowRight, Gauge, Camera } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
 import RepairAndVerificationPanel from '../../components/RepairAndVerificationPanel';
@@ -8,6 +8,7 @@ import Machine3DViewer from '../../components/Machine3DViewer';
 import HeavyDutyPanel from '../../components/HeavyDutyPanel';
 import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
 import EngineeringExpansionPanel from '../../components/EngineeringExpansionPanel';
+import AiMediaDiagnosticsPanel from '../../components/AiMediaDiagnosticsPanel';
 import EmptyState from '../../components/EmptyState';
 import { useLiveQuery } from '../../hooks/useLiveQuery';
 import { useListState } from '../../hooks/useListState';
@@ -16,6 +17,7 @@ import { apiRequest } from '../../services/api';
 const NAV = [
   { id: 'protocols', label: 'OEM Protocols & Signal Bench', icon: Cpu },
   { id: 'engineering', label: 'Knowledge, Wiring & OEM Coverage', icon: Gauge },
+  { id: 'aiMedia', label: 'AI Visual & Audio Lab', icon: Camera },
   { id: 'firmware', label: 'Firmware Safety & Verification', icon: Wrench },
   { id: 'heavy', label: 'Heavy-Duty OEM Expansion', icon: HardHat },
   { id: 'anatomy', label: '3D Blueprints & Tolerances', icon: Box },
@@ -63,6 +65,7 @@ export default function ManufacturerTechDashboard() {
       )}
       {tab === 'protocols' && <CableAndDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
       {tab === 'engineering' && <EngineeringExpansionPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
+      {tab === 'aiMedia' && <AiMediaDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
       {tab === 'firmware' && <RepairAndVerificationPanel machineId={selectedMachineId} canCertifyReport={true} />}
       {tab === 'heavy' && <HeavyDutyPanel machineId={selectedMachineId} />}
       {tab === 'anatomy' && <Machine3DViewer machineId={selectedMachineId} />}

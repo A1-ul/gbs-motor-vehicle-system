@@ -82,8 +82,9 @@ async function validateAndExecuteFirmwareUpdate(tenantId, actor, machineId, payl
 
   const voltageOk = Number(payload.precheckBatteryVoltageV) >= minSafeVoltage;
   const compatOk = Boolean(payload.compatibilityVerified);
+  const bypassUsed = Boolean(payload.emergencyBypassAcknowledged && payload.bypassReason);
 
-  if (!voltageOk || !compatOk) {
+  if ((!voltageOk || !compatOk) && !bypassUsed) {
     const reason = !voltageOk
       ? `BLOCKED UNSAFE FLASH: Battery voltage ${payload.precheckBatteryVoltageV}V is below minimum safe threshold ${minSafeVoltage}V — connect stabilized battery maintainer before flashing ${payload.ecuModuleName}.`
       : `BLOCKED UNSAFE FLASH: OEM firmware package compatibility is NOT verified for ${machine.model_name}.`;

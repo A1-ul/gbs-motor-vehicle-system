@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js",
+    "dev": "node --watch --watch-path=server.js --watch-path=backend/src --watch-path=scripts server.js",
     "startup:verify": "node scripts/startup-verifier.js",
     "test": "jest --runInBand --detectOpenHandles",
     "test:phase1": "jest backend/src/tests/production-verification.test.js --runInBand --detectOpenHandles",

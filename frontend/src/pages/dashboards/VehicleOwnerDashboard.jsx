@@ -1,15 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Car, HeartPulse, FileDown, Video, Wrench, ArrowRight } from 'lucide-react';
+import { Car, HeartPulse, FileDown, Video, Wrench, ArrowRight, Camera } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import RepairAndVerificationPanel from '../../components/RepairAndVerificationPanel';
 import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
+import AiMediaDiagnosticsPanel from '../../components/AiMediaDiagnosticsPanel';
 import EmptyState from '../../components/EmptyState';
 import { useListState } from '../../hooks/useListState';
 import { apiRequest, downloadProtectedFile } from '../../services/api';
 
 const NAV = [
   { id: 'summary', label: 'Simple Health Overview', icon: HeartPulse },
+  { id: 'aiMedia', label: 'Photo / Sound AI Check', icon: Camera },
   { id: 'repair', label: 'Guided Help & Cost Info', icon: Wrench },
   { id: 'reports', label: 'Verified Service & Reports', icon: FileDown },
   { id: 'consultation', label: 'Talk to Engineer Live', icon: Video }
@@ -118,6 +120,7 @@ export default function VehicleOwnerDashboard() {
         </div>
       )}
 
+      {tab === 'aiMedia' && <AiMediaDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
       {tab === 'repair' && <RepairAndVerificationPanel machineId={selectedMachineId} canCertifyReport={false} />}
 
       {tab === 'reports' && (

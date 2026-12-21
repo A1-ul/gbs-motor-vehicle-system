@@ -41,3 +41,7 @@ services:
         generateValue: true
       - key: HARDWARE_DEFAULT_MODE
         value: READ_ONLY
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash

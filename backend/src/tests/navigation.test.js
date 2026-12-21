@@ -126,6 +126,7 @@ describe('Phase 17 — Universal Page Navigation, Dedicated Detail Pages & Top-L
       '/dashboard/migrations/:jobId',
       '/dashboard/guides',
       '/dashboard/knowledge/:docId',
+      '/dashboard/ai-diagnostics/:analysisId',
       '/gbs-dev-portal/tenants/:tenantId',
       '/gbs-dev-portal/backups/:backupId',
       '/gbs-dev-portal/logs',
@@ -139,7 +140,7 @@ describe('Phase 17 — Universal Page Navigation, Dedicated Detail Pages & Top-L
     // Every single one of the 14 detail pages uses DetailPageLayout (ensuring top-left Back button on all)
     const detailsDir = path.join(frontendSrc, 'pages/details');
     const detailFiles = fs.readdirSync(detailsDir).filter((f) => f.endsWith('.jsx'));
-    expect(detailFiles.length).toBeGreaterThanOrEqual(15);
+    expect(detailFiles.length).toBeGreaterThanOrEqual(16);
     for (const f of detailFiles) {
       const content = fs.readFileSync(path.join(detailsDir, f), 'utf8');
       expect(content).toContain('DetailPageLayout');
