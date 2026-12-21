@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Volume2, VolumeX, Send, BookOpen, AlertTriangle } from 'lucide-react';
+import RoleWalkthroughPlayer from './RoleWalkthroughPlayer';
 import { apiRequest } from '../services/api';
 
 export default function GuideAndVoiceDrawer({ open, onClose, roleCode, machines = [] }) {
@@ -82,6 +83,9 @@ export default function GuideAndVoiceDrawer({ open, onClose, roleCode, machines 
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-5">
+          {/* Interactive Video-Style Role Walkthrough Player */}
+          <RoleWalkthroughPlayer roleCode={roleCode} compact={true} />
+
           {/* Role Walkthrough Slides */}
           {guides.map((g) => (
             <div key={g.id} className="gbs-panel p-4 space-y-3">

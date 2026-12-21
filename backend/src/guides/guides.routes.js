@@ -19,6 +19,7 @@ const voiceSchema = z.object({
 // Public role walkthrough guides strictly exclude hidden DEVELOPER role
 router.get('/', controller.listPublic);
 router.get('/role/:roleCode', controller.getByRole);
+router.get('/walkthrough/:roleCode', controller.getWalkthrough);
 
 // Authenticated AI Voice Assistant context engine
 router.post('/voice-assistant/ask', authenticate, enforceTenantIsolation, validateRequest(voiceSchema), controller.askVoiceAssistant);

@@ -1,7 +1,7 @@
 {
   "totalRequirements": 93,
-  "satisfiedCount": 87,
-  "pendingCount": 6,
+  "satisfiedCount": 88,
+  "pendingCount": 5,
   "requirements": {
     "REQ-001": {
       "phase": 1,
@@ -386,7 +386,7 @@
     "REQ-077": {
       "phase": 21,
       "title": "Presentational walkthrough videos per role paired with AI voice assistant",
-      "status": "PENDING"
+      "status": "COMPLETE"
     },
     "REQ-078": {
       "phase": 17,

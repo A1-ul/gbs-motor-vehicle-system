@@ -138,6 +138,12 @@
       "phase": 20,
       "action": "PHASE_20_COMPLETED_AND_VERIFIED",
       "details": "Created Migration 013_onboarding_verification_paystack.sql + 013_down.sql (contact_verification_tokens + invoices receipt_number/payment_provider + deferrable FKs). Upgraded email.adapter.js for Gmail SMTP TLS, sms.adapter.js for Arkesel v2 API keeping Twilio intact, verification.service.js for hashed 6-digit Email/Phone OTP onboarding verification, and billing.service.js for Paystack checkout initialization, transaction verification, HMAC-SHA512 x-paystack-signature webhook validation, RCPT receipt issuance & PAYMENT_SUCCESSFUL activation. Updated render.yaml, .env templates, InstitutionRegisterPage, SubscriptionDetailPage, and DeveloperMapSection. Passed 68/68 Jest tests across 20 suites + startup:verify VERIFIED_READY."
+    },
+    {
+      "timestamp": "2026-12-21T19:54:00.000Z",
+      "phase": 21,
+      "action": "PHASE_21_COMPLETED_AND_VERIFIED",
+      "details": "Created unified MainLoginPage (/login) with dynamic role photography, role picker, live production auth, signup/company-registration/demo shortcuts, and zero DEVELOPER exposure. Added GET /api/v1/guides/walkthrough/:roleCode (strictly 404 for DEVELOPER) and built RoleWalkthroughPlayer with animated chapter timeline, transport controls, speed & mute toggles, and synchronized Web Speech AI voice narration integrated into PublicPortalPage, OperatingGuidesPage (with voice mic input & fixed /guides/voice-assistant/ask call), and GuideAndVoiceDrawer. Rebuilt frontend/dist/ (1669 modules) and passed 70/70 Jest tests across 21 suites + startup:verify VERIFIED_READY."
     }
   ]
 }

@@ -175,8 +175,91 @@ async function askAiVoiceAssistant(tenantId, actor, { question, machineId = null
   };
 }
 
+const ROLE_WALKTHROUGH_IMAGES = {
+  TENANT_ADMIN: [
+    '/assets/images/login-admin.png',
+    '/assets/images/dashboard-automotive.png',
+    '/assets/images/consultation-live-mesh.png',
+    '/assets/images/dashboard-heavy-excavator.png'
+  ],
+  ENGINEER: [
+    '/assets/images/login-engineer.png',
+    '/assets/images/dashboard-motherboard-ecu.png',
+    '/assets/images/dashboard-heavy-excavator.png',
+    '/assets/images/consultation-live-mesh.png'
+  ],
+  MECHANIC: [
+    '/assets/images/login-mechanic.png',
+    '/assets/images/cable-obd2-connector.png',
+    '/assets/images/dashboard-automotive.png',
+    '/assets/images/consultation-live-mesh.png'
+  ],
+  MANUFACTURER_TECH: [
+    '/assets/images/login-manufacturer-tech.png',
+    '/assets/images/dashboard-motherboard-ecu.png',
+    '/assets/images/dashboard-industrial-motor.png',
+    '/assets/images/cable-j1939-heavy.png'
+  ],
+  OPERATOR: [
+    '/assets/images/login-operator.png',
+    '/assets/images/dashboard-heavy-excavator.png',
+    '/assets/images/cable-j1939-heavy.png',
+    '/assets/images/consultation-live-mesh.png'
+  ],
+  VEHICLE_OWNER: [
+    '/assets/images/login-vehicle-owner.png',
+    '/assets/images/dashboard-automotive.png',
+    '/assets/images/consultation-live-mesh.png',
+    '/assets/images/cable-obd2-connector.png'
+  ]
+};
+
+async function getRoleWalkthroughPresentation(roleCode) {
+  const normalized = String(roleCode || '').trim().toUpperCase();
+  if (normalized === 'DEVELOPER') {
+    throw httpError(404, 'GUIDE_NOT_FOUND', 'Walkthrough presentation not found.');
+  }
+
+  const guides = await getRoleOperatingGuide(normalized, null);
+  const images = ROLE_WALKTHROUGH_IMAGES[normalized] || ['/assets/images/dashboard-automotive.png'];
+  const chapters = [];
+
+  guides.forEach((g) => {
+    const steps = Array.isArray(g.visual_steps) ? g.visual_steps : [];
+    chapters.push({
+      title: g.title,
+      shortTitle: g.title.split(':')[0].slice(0, 26),
+      narration: g.voice_script,
+      keyAction: steps[0] || 'Follow the guided role workflow on your dashboard.',
+      imageUrl: images[0],
+      durationSec: Math.max(10, Math.round((g.presentation_duration_sec || 60) / Math.max(steps.length + 1, 2)))
+    });
+    steps.forEach((st, idx) => {
+      chapters.push({
+        title: `Step ${idx + 1}: ${st}`,
+        shortTitle: `Step ${idx + 1}`,
+        narration: `${st}. ${g.voice_script}`,
+        keyAction: st,
+        imageUrl: images[(idx + 1) % images.length],
+        durationSec: 10
+      });
+    });
+  });
+
+  const totalDurationSec = chapters.reduce((acc, c) => acc + c.durationSec, 0);
+  return {
+    roleCode: normalized,
+    displayName: guides[0]?.display_name || normalized,
+    totalDurationSec,
+    chapterCount: chapters.length,
+    chapters,
+    voiceSynthesis: resolveVoiceSynthesisConfig()
+  };
+}
+
 module.exports = {
   listPublicOperatingGuides,
   getRoleOperatingGuide,
+  getRoleWalkthroughPresentation,
   askAiVoiceAssistant
 };

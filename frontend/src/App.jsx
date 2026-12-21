@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth, ROLE_ROUTE_MAP } from './context/AuthContext';
 import PublicPortalPage from './pages/PublicPortalPage';
+import MainLoginPage from './pages/MainLoginPage';
 import RoleAuthPage from './pages/RoleAuthPage';
 import InstitutionRegisterPage from './pages/InstitutionRegisterPage';
 import HiddenDeveloperPortal from './pages/HiddenDeveloperPortal';
@@ -62,6 +63,7 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<PublicPortalPage />} />
+          <Route path="/login" element={<MainLoginPage />} />
           <Route path="/login/:roleCode" element={<RoleAuthPage mode="login" />} />
           <Route path="/signup/:roleCode" element={<RoleAuthPage mode="signup" />} />
           <Route path="/register-institution" element={<InstitutionRegisterPage />} />

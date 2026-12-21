@@ -29,8 +29,18 @@ async function askVoiceAssistant(req, res, next) {
   }
 }
 
+async function getWalkthrough(req, res, next) {
+  try {
+    const walkthrough = await svc.getRoleWalkthroughPresentation(req.params.roleCode);
+    res.status(200).json({ success: true, walkthrough });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   listPublic,
   getByRole,
+  getWalkthrough,
   askVoiceAssistant
 };

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Play, Building2, ShieldAlert, ArrowRight, BookOpen, Cpu } from 'lucide-react';
+import { Play, Building2, ShieldAlert, ArrowRight, BookOpen, Cpu, LogIn } from 'lucide-react';
 import { useAuth, ROLE_META, ROLE_ROUTE_MAP } from '../context/AuthContext';
+import RoleWalkthroughPlayer from '../components/RoleWalkthroughPlayer';
 import { apiRequest } from '../services/api';
 
 const CAPABILITY_ASSETS = [
@@ -17,6 +18,7 @@ export default function PublicPortalPage() {
   const { launchDemoSandbox, loading } = useAuth();
   const navigate = useNavigate();
   const [guides, setGuides] = useState([]);
+  const [previewRole, setPreviewRole] = useState('ENGINEER');
   const [demoErr, setDemoErr] = useState('');
 
   useEffect(() => {
@@ -53,6 +55,9 @@ export default function PublicPortalPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <Link to="/login" className="gbs-btn-secondary text-xs border-sky-500/40 text-sky-300">
+              <LogIn className="w-4 h-4" /> Main Sign In
+            </Link>
             <Link to="/register-institution" className="gbs-btn-secondary text-xs">
               <Building2 className="w-4 h-4" /> Register Organization
             </Link>
@@ -85,7 +90,10 @@ export default function PublicPortalPage() {
               </span>
             </div>
             <div className="flex flex-wrap gap-3 pt-1">
-              <button onClick={handleLaunchDemo} disabled={loading} className="gbs-btn-primary">
+              <Link to="/login" className="gbs-btn-primary">
+                <LogIn className="w-4 h-4" /> Main Sign In
+              </Link>
+              <button onClick={handleLaunchDemo} disabled={loading} className="gbs-btn-secondary border-emerald-500/40 text-emerald-300">
                 <Play className="w-4 h-4" /> Launch Instant Isolated Demo
               </button>
               <Link to="/register-institution" className="gbs-btn-secondary">
@@ -205,13 +213,26 @@ export default function PublicPortalPage() {
           </div>
         </section>
 
-        {/* Public Operating Walkthroughs (Excluding DEVELOPER) */}
+        {/* Public Operating Walkthroughs & Interactive Video-Style Player (Excluding DEVELOPER) */}
         {guides.length > 0 && (
           <section className="space-y-4">
-            <div className="flex items-center gap-2 text-white">
-              <BookOpen className="w-5 h-5 text-sky-400" />
-              <h2 className="text-xl font-extrabold">Role Operating Guides &amp; Voice Briefing Library</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-white">
+                <BookOpen className="w-5 h-5 text-sky-400" />
+                <h2 className="text-xl font-extrabold">Interactive Role Walkthrough Presentations &amp; AI Voice Guides</h2>
+              </div>
+              <select
+                aria-label="Preview role walkthrough"
+                value={previewRole}
+                onChange={(e) => setPreviewRole(e.target.value)}
+                className="gbs-input py-1.5 text-xs w-64"
+              >
+                {Object.entries(ROLE_META).map(([code, meta]) => (
+                  <option key={code} value={code}>Walkthrough: {meta.label}</option>
+                ))}
+              </select>
             </div>
+            <RoleWalkthroughPlayer roleCode={previewRole} />
             <div className="grid md:grid-cols-2 gap-4">
               {guides.map((g) => (
                 <div key={g.id} className="gbs-panel p-4 space-y-2 text-xs">

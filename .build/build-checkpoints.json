@@ -1,8 +1,8 @@
 {
   "system": "GBS_MOTOR_VEHICLE_SYSTEM",
-  "lastVerifiedCompletedProcedure": 20,
-  "lastVerifiedCompletedPhase": 20,
-  "lastVerifiedCompletedModule": "REAL_EXTERNAL_INTEGRATIONS_PAYSTACK_SMTP_ARKESEL",
+  "lastVerifiedCompletedProcedure": 21,
+  "lastVerifiedCompletedPhase": 21,
+  "lastVerifiedCompletedModule": "MAIN_LOGIN_AND_ROLE_WALKTHROUGH_VOICE_PRESENTATIONS",
   "checkpoints": [
     {
       "id": "CP-001",
@@ -354,6 +354,20 @@
         "REQ-079"
       ],
       "summary": "Real External Integrations implemented: Migration 013 (contact_verification_tokens + invoice receipt_number/payment_provider + deferrable FKs), Gmail SMTP TLS adapter, dual Arkesel v2 + Twilio SMS adapter, real onboarding Email & Phone OTP verification service + UI, Paystack transaction initialize/verify + HMAC-SHA512 signed webhooks + RCPT receipts + PAYMENT_SUCCESSFUL activation, OpenStreetMap/Leaflet map status, verified 68/68 Jest tests across 20 suites."
+    },
+    {
+      "id": "CP-021",
+      "phase": 21,
+      "procedure": 21,
+      "timestamp": "2026-12-21T19:54:00.000Z",
+      "status": "VERIFIED_COMPLETE",
+      "testsPassed": 70,
+      "testsFailed": 0,
+      "testSuitesPassed": 21,
+      "requirementsSatisfied": [
+        "REQ-077"
+      ],
+      "summary": "Unified Main Login Page (/login) added alongside compulsory role-specific portals with zero DEVELOPER exposure; interactive RoleWalkthroughPlayer & GET /api/v1/guides/walkthrough/:roleCode delivered synchronized video-style chapter slides and AI voice narration across all 6 visible roles (PublicPortalPage, OperatingGuidesPage & GuideAndVoiceDrawer), verified 70/70 Jest tests across 21 suites."
     }
   ]
 }

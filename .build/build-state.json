@@ -1,8 +1,8 @@
 {
   "system": "GBS_MOTOR_VEHICLE_SYSTEM",
-  "status": "PROCEDURE_20_COMPLETE_AND_VERIFIED",
-  "currentPhase": 20,
-  "currentProcedure": 20,
+  "status": "PROCEDURE_21_COMPLETE_AND_VERIFIED",
+  "currentPhase": 21,
+  "currentProcedure": 21,
   "moduleSystemBackend": "CommonJS",
   "databaseEngine": "PostgreSQL 18 (102 domain tables + schema_migrations, 13 migrations)",
   "apiChanges": [
@@ -34,7 +34,8 @@
     "14 dedicated URL detail pages (/dashboard/users/:userId, /dashboard/machines/:machineId, /dashboard/faults/:faultId, /dashboard/reports/:reportId, /dashboard/notifications, /dashboard/subscription, /dashboard/audit, /dashboard/consultations/:consultationId, /dashboard/migrations/:jobId, /dashboard/guides, /gbs-dev-portal/tenants/:tenantId, /gbs-dev-portal/backups/:backupId, /gbs-dev-portal/logs, /gbs-dev-portal/data-audit) with DetailPageLayout, top-left BackButton & useListState",
     "Migration 011 + /api/v1/engineering/* (physical-tests/protocols, physical-tests/results, instruments/readings, fault-families, fault-families/classify, knowledge, knowledge/:docId, wiring-diagnostics, fleet/history, coverage-matrix) + J1708/J1587, J2534, ISO 22900 protocol profiles + Mercedes-Benz, Nissan, Mitsubishi, Isuzu, MAN OEM coverage + /dashboard/knowledge/:docId detail page",
     "Migration 012 + /api/v1/media/* (upload, list, download backed by PostgreSQL BYTEA persistent blobs) + /api/v1/ai-diagnostics/* (analyze with Gemini API / truthful preliminary triage, list, detail, follow-up verification, ordered unrestricted bypass plan) + /dashboard/ai-diagnostics/:analysisId detail page + node --watch auto-restart on npm run dev",
-    "Migration 013 + /api/v1/tenants/verify-contact/request & /confirm (hashed Email/Phone OTPs via Gmail SMTP & Arkesel/Twilio SMS) + Paystack checkout initialization, HMAC-SHA512 x-paystack-signature webhooks, /tenants/me/payments/verify & RCPT receipts + OpenStreetMap/Leaflet live map provider status"
+    "Migration 013 + /api/v1/tenants/verify-contact/request & /confirm (hashed Email/Phone OTPs via Gmail SMTP & Arkesel/Twilio SMS) + Paystack checkout initialization, HMAC-SHA512 x-paystack-signature webhooks, /tenants/me/payments/verify & RCPT receipts + OpenStreetMap/Leaflet live map provider status",
+    "Unified Main Login Page (/login via MainLoginPage.jsx, zero DEVELOPER exposure) + GET /api/v1/guides/walkthrough/:roleCode + RoleWalkthroughPlayer (interactive video-style chapter slides + synchronized Web Speech AI voice narration across all 6 roles)"
   ],
   "errorsDiscovered": [
     "Chrome DevTools Live UI Audit caught 403 CORS block on Vite <script crossorigin> / <link crossorigin> asset requests when serving on non-default local ports (e.g. 127.0.0.1:5055) or cloud origins",
@@ -49,9 +50,9 @@
     "database.js normalizes sslmode/channel_binding params with explicit TLS (rejectUnauthorized: false) and 10s connect timeout; env.js auto-enables SSL for neon.tech/supabase hosts"
   ],
   "unresolvedErrors": [],
-  "lastCompletedTask": "Procedure 20 — Real External Integrations: Migration 013 (contact_verification_tokens + invoice receipt_number/payment_provider + deferrable FKs), Gmail SMTP TLS adapter, dual Arkesel + Twilio SMS adapter, real onboarding Email & Phone OTP verification service & UI, Paystack transaction initialize/verify + HMAC-SHA512 signed webhook + RCPT receipts + PAYMENT_SUCCESSFUL activation, OpenStreetMap/Leaflet map provider confirmation, and verified 68/68 Jest tests across 20 suites",
-  "exactNextTask": "Await owner authorization to proceed to Procedure 21 — Role Guides, Presentational Walkthroughs & AI Voice.",
-  "lastUpdated": "2026-12-21T19:38:00.000Z",
+  "lastCompletedTask": "Procedure 21 — Main Login Page (/login), Role Presentational Walkthroughs & Synchronized AI Voice Assistant: created unified MainLoginPage (/login) with role selector & real-life role visuals (zero DEVELOPER exposure), added GET /api/v1/guides/walkthrough/:roleCode (strictly 404 for DEVELOPER), built RoleWalkthroughPlayer with animated timeline, chapter slides & synchronized AI voice narration across PublicPortalPage, OperatingGuidesPage & GuideAndVoiceDrawer, fixed OperatingGuidesPage voice endpoint, and verified 70/70 Jest tests across 21 suites",
+  "exactNextTask": "Await owner authorization to proceed to Procedure 22 — Offline PWA Operation & Multi-Device / LAN Access (REQ-091, REQ-092).",
+  "lastUpdated": "2026-12-21T19:54:00.000Z",
   "liveUrl": "https://gbs-motor-vehicle-system.onrender.com",
   "githubRepository": "https://github.com/A1-ul/gbs-motor-vehicle-system",
   "renderService": "gbs-motor-vehicle-system (srv-dchiillg1s2s73ert8ug, Free, Oregon, Blueprint exs-dchifm1ksfps7398kfu0)",
