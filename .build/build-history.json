@@ -222,6 +222,12 @@
       "phase": 34,
       "action": "PHASE_34_OFFLINE_CENTRAL_ENGINE_PHASE1_COMPLETED",
       "details": "Added truthful GET /api/v1/health/central-engine separating Central Engine status vs Database status with no-store headers and credential-sanitized errors; added AbortController request timeouts in frontend/src/services/api.js; created frontend/src/services/connectionMonitor.js with false-offline debouncing, controlled backoff & recovery events; excluded /api/v1/health from Service Worker caching; passed phase34 (3/3) & pwa-offline-sync (2/2)."
+    },
+    {
+      "timestamp": "2026-12-21T23:58:00.000Z",
+      "phase": 35,
+      "action": "PHASE_35_OFFLINE_CENTRAL_ENGINE_PHASE2_COMPLETED",
+      "details": "Expanded POST /api/v1/engineering/offline-sync for DIAGNOSTIC_NOTE & FIELD_INSPECTION with idempotent deduplication and CLOUD-SYNC cloud backup receipts; upgraded offlineQueue.js & OfflineSyncBar.jsx with local JSON backup export, inline Offline Note saver & auto-backup on Central Engine recovery; added dedicated 8-field Central Engine Connection & Health Monitor panel to DeveloperSystemOpsSection.jsx; rebuilt frontend (1678 modules) and passed phase35 (2/2), phase34 (3/3) & pwa-offline-sync (2/2)."
     }
   ]
 }

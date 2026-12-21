@@ -538,10 +538,27 @@ async function syncOfflineReadingsBatch({ tenantId, userId, roleCode, deviceLabe
   const results = [];
   let syncedCount = 0;
   let failedCount = 0;
+  let deduplicatedCount = 0;
+  const cloudBackupReceiptId = `CLOUD-SYNC-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 
   for (const item of queuedItems) {
     const localId = item.localId || `item-${results.length + 1}`;
     try {
+      // Idempotent deduplication by tenant + localId so reconnect retries never duplicate cloud records
+      if (item.localId) {
+        const dupRes = await query(
+          `SELECT id FROM public.audit_logs
+           WHERE tenant_id = $1 AND action = 'OFFLINE_RECORD_BACKED_UP' AND after_state->>'localId' = $2
+           LIMIT 1`,
+          [tenantId, String(item.localId)]
+        ).catch(() => ({ rows: [] }));
+        if (dupRes.rows.length > 0) {
+          deduplicatedCount += 1;
+          results.push({ localId, itemType: item.itemType, status: 'DEDUPLICATED', existingAuditId: dupRes.rows[0].id });
+          continue;
+        }
+      }
+
       if (item.itemType === 'PHYSICAL_TEST') {
         const out = await recordPhysicalTestResult({
           tenantId,
@@ -553,6 +570,16 @@ async function syncOfflineReadingsBatch({ tenantId, userId, roleCode, deviceLabe
           measuredValue: Number(item.payload.measuredValue),
           cylinderOrCircuitReadings: item.payload.cylinderOrCircuitReadings || [],
           technicianNotes: `${item.payload.technicianNotes || ''}${item.capturedAt ? ` [Offline captured ${item.capturedAt}]` : ''}`.trim()
+        });
+        await recordAuditLog({
+          tenantId,
+          actorType: 'USER',
+          actorId: userId,
+          actorRole: roleCode,
+          action: 'OFFLINE_RECORD_BACKED_UP',
+          entityType: 'physical_test_results',
+          entityId: out.result.id,
+          afterState: { localId, itemType: item.itemType, cloudBackupReceiptId, capturedAt: item.capturedAt || null }
         });
         syncedCount += 1;
         results.push({ localId, itemType: item.itemType, status: 'SYNCED', serverId: out.result.id, verdict: out.specComparison.verdict });
@@ -574,8 +601,51 @@ async function syncOfflineReadingsBatch({ tenantId, userId, roleCode, deviceLabe
           wiringDiagramId: item.payload.wiringDiagramId || null,
           notes: `${item.payload.notes || ''}${item.capturedAt ? ` [Offline captured ${item.capturedAt}]` : ''}`.trim()
         });
+        await recordAuditLog({
+          tenantId,
+          actorType: 'USER',
+          actorId: userId,
+          actorRole: roleCode,
+          action: 'OFFLINE_RECORD_BACKED_UP',
+          entityType: 'instrument_readings',
+          entityId: reading.id,
+          afterState: { localId, itemType: item.itemType, cloudBackupReceiptId, capturedAt: item.capturedAt || null }
+        });
         syncedCount += 1;
         results.push({ localId, itemType: item.itemType, status: 'SYNCED', serverId: reading.id, withinSpec: reading.within_spec });
+      } else if (item.itemType === 'DIAGNOSTIC_NOTE' || item.itemType === 'FIELD_INSPECTION') {
+        const title = String(item.payload.title || (item.itemType === 'FIELD_INSPECTION' ? 'Offline Field Inspection' : 'Offline Diagnostic Note')).trim().slice(0, 180);
+        const notes = String(item.payload.notes || item.payload.summary || '').trim().slice(0, 2000);
+        if (!notes) {
+          throw httpError(400, 'EMPTY_OFFLINE_NOTE', 'Offline diagnostic note or inspection requires non-empty notes/summary.');
+        }
+        let verifiedMachineId = null;
+        if (item.payload.machineId) {
+          const machine = await verifyTenantMachine(tenantId, item.payload.machineId);
+          verifiedMachineId = machine.id;
+        }
+        const savedAudit = await recordAuditLog({
+          tenantId,
+          actorType: 'USER',
+          actorId: userId,
+          actorRole: roleCode,
+          action: 'OFFLINE_RECORD_BACKED_UP',
+          entityType: item.itemType === 'FIELD_INSPECTION' ? 'field_inspection_offline' : 'diagnostic_note_offline',
+          entityId: verifiedMachineId,
+          afterState: {
+            localId,
+            itemType: item.itemType,
+            cloudBackupReceiptId,
+            deviceLabel,
+            title,
+            notes,
+            machineId: verifiedMachineId,
+            severity: item.payload.severity || 'INFO',
+            capturedAt: item.capturedAt || null
+          }
+        });
+        syncedCount += 1;
+        results.push({ localId, itemType: item.itemType, status: 'SYNCED', serverId: savedAudit?.id || localId });
       } else {
         failedCount += 1;
         results.push({ localId, itemType: item.itemType, status: 'FAILED', error: `Unsupported offline queue itemType: ${item.itemType}` });
@@ -593,13 +663,16 @@ async function syncOfflineReadingsBatch({ tenantId, userId, roleCode, deviceLabe
     actorRole: roleCode,
     action: 'OFFLINE_PWA_BATCH_SYNCED',
     entityType: 'offline_sync_batch',
-    afterState: { deviceLabel, totalQueued: queuedItems.length, syncedCount, failedCount }
+    afterState: { deviceLabel, cloudBackupReceiptId, totalQueued: queuedItems.length, syncedCount, deduplicatedCount, failedCount }
   });
 
   return {
+    cloudBackupReceiptId,
+    cloudHost: 'POSTGRESQL_CLOUD_PERSISTENT',
     deviceLabel,
     totalQueued: queuedItems.length,
     syncedCount,
+    deduplicatedCount,
     failedCount,
     syncedAt: new Date().toISOString(),
     results

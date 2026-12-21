@@ -52,7 +52,7 @@ const offlineSyncSchema = z.object({
   queuedItems: z.array(
     z.object({
       localId: z.string().max(80).optional(),
-      itemType: z.enum(['PHYSICAL_TEST', 'INSTRUMENT_READING']),
+      itemType: z.enum(['PHYSICAL_TEST', 'INSTRUMENT_READING', 'DIAGNOSTIC_NOTE', 'FIELD_INSPECTION']),
       capturedAt: z.string().optional(),
       payload: z.record(z.any())
     })

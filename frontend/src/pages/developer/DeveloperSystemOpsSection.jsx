@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Activity, Wrench, AlertTriangle, Terminal, Server, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Activity, Wrench, AlertTriangle, Terminal, Server, CheckCircle2, ArrowRight, Wifi, RefreshCw } from 'lucide-react';
 import { apiRequest } from '../../services/api';
+import { subscribeConnectionState, probeCentralEngineNow } from '../../services/connectionMonitor';
 import EmptyState from '../../components/EmptyState';
 
 const REMOTE_ACTIONS = [
@@ -27,6 +28,9 @@ export default function DeveloperSystemOpsSection({
   const [diagReport, setDiagReport] = useState(null);
   const [lastActionResult, setLastActionResult] = useState(null);
   const [busyAction, setBusyAction] = useState('');
+  const [connState, setConnState] = useState(null);
+
+  useEffect(() => subscribeConnectionState(setConnState), []);
 
   const handleToggleMaintenance = async (enabled) => {
     setBusyAction('MAINT');
@@ -92,6 +96,85 @@ export default function DeveloperSystemOpsSection({
 
   return (
     <div className="space-y-6 text-xs">
+      {/* Dedicated 8-Field GBS Central Engine Connection & Health Monitor (Procedure 35) */}
+      <div className="gbs-panel p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sky-400 font-bold text-sm">
+            <Wifi className="w-4 h-4" />
+            <span>GBS Central Engine Connection &amp; Health Monitor</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold ${
+              connState?.overallState === 'ONLINE'
+                ? 'bg-emerald-500/20 text-emerald-300'
+                : (connState?.overallState === 'DEGRADED' ? 'bg-amber-500/20 text-amber-300' : 'bg-red-500/20 text-red-300')
+            }`}>
+              {connState?.overallState || 'PROBING'}
+            </span>
+            <button type="button" onClick={() => probeCentralEngineNow()} className="gbs-btn-secondary py-1 px-2.5 text-[11px]">
+              <RefreshCw className={`w-3 h-3 ${connState?.probing ? 'animate-spin' : ''}`} /> Probe Central Engine Now
+            </button>
+          </div>
+        </div>
+
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2 font-mono text-[11px]">
+          <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800">
+            <div className="text-slate-400">1. Frontend Status</div>
+            <div className={`font-bold mt-0.5 ${connState?.frontendStatus === 'ONLINE' ? 'text-emerald-300' : 'text-red-300'}`}>{connState?.frontendStatus || 'ONLINE'}</div>
+          </div>
+          <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800">
+            <div className="text-slate-400">2. Central Engine Status</div>
+            <div className={`font-bold mt-0.5 ${connState?.centralEngineStatus === 'ONLINE' ? 'text-emerald-300' : (connState?.centralEngineStatus === 'DEGRADED' ? 'text-amber-300' : 'text-red-300')}`}>{connState?.centralEngineStatus || 'CHECKING'}</div>
+          </div>
+          <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800">
+            <div className="text-slate-400">3. Database Status</div>
+            <div className={`font-bold mt-0.5 ${connState?.databaseStatus === 'CONNECTED' ? 'text-emerald-300' : 'text-amber-300'}`}>{connState?.databaseStatus || 'CHECKING'}</div>
+          </div>
+          <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800">
+            <div className="text-slate-400">4. API Response Time</div>
+            <div className="text-sky-300 font-bold mt-0.5">
+              {connState?.apiResponseTimeMs !== null && connState?.apiResponseTimeMs !== undefined ? `${connState.apiResponseTimeMs} ms` : '—'}
+              {connState?.databaseLatencyMs !== null && connState?.databaseLatencyMs !== undefined ? ` (DB: ${connState.databaseLatencyMs} ms)` : ''}
+            </div>
+          </div>
+          <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800">
+            <div className="text-slate-400">5. Last Successful Connection</div>
+            <div className="text-white mt-0.5">{connState?.lastSuccessfulConnectionAt ? new Date(connState.lastSuccessfulConnectionAt).toLocaleString() : 'Pending probe'}</div>
+          </div>
+          <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800">
+            <div className="text-slate-400">6. Last Failure Reason</div>
+            <div className={`mt-0.5 truncate ${connState?.lastFailureReason ? 'text-amber-300' : 'text-emerald-300'}`} title={connState?.lastFailureReason || 'None'}>
+              {connState?.lastFailureReason || 'None'}
+            </div>
+          </div>
+          <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800">
+            <div className="text-slate-400">7. Server Uptime</div>
+            <div className="text-white font-bold mt-0.5">
+              {connState?.serverUptimeSeconds !== null && connState?.serverUptimeSeconds !== undefined
+                ? `${Math.floor(connState.serverUptimeSeconds / 60)}m ${connState.serverUptimeSeconds % 60}s`
+                : `${Math.floor((telemetry?.live?.uptimeSeconds || 0) / 60)}m`}
+            </div>
+          </div>
+          <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800">
+            <div className="text-slate-400">8. Recent Connection Errors</div>
+            <div className={`font-bold mt-0.5 ${(connState?.recentConnectionErrors?.length || 0) > 0 ? 'text-amber-300' : 'text-emerald-300'}`}>
+              {connState?.recentConnectionErrors?.length || 0} recorded
+            </div>
+          </div>
+        </div>
+
+        {(connState?.recentConnectionErrors || []).length > 0 && (
+          <div className="space-y-1 max-h-28 overflow-y-auto font-mono text-[10px]">
+            {connState.recentConnectionErrors.slice(0, 6).map((ce, idx) => (
+              <div key={idx} className="p-1.5 rounded bg-slate-950 border border-slate-800 flex justify-between gap-2 text-amber-200">
+                <span>[{ce.code}] {ce.message}</span>
+                <span className="text-slate-500 shrink-0">{new Date(ce.timestamp).toLocaleTimeString()}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       <div className="grid lg:grid-cols-2 gap-6">
         <div className="gbs-panel p-4 space-y-3">
           <div className="flex items-center justify-between">
