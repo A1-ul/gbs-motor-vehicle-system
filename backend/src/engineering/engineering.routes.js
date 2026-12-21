@@ -47,6 +47,18 @@ const classifyFaultSchema = z.object({
   machineId: z.string().uuid().optional().nullable()
 });
 
+const offlineSyncSchema = z.object({
+  deviceLabel: z.string().max(120).optional(),
+  queuedItems: z.array(
+    z.object({
+      localId: z.string().max(80).optional(),
+      itemType: z.enum(['PHYSICAL_TEST', 'INSTRUMENT_READING']),
+      capturedAt: z.string().optional(),
+      payload: z.record(z.any())
+    })
+  ).min(1).max(100)
+});
+
 // Public / non-sensitive manufacturer coverage matrix can also be queried by authenticated tenants
 router.get('/coverage-matrix/public', controller.getCoverageMatrix);
 
@@ -75,5 +87,8 @@ router.get('/fleet/history', controller.getFleetHistory);
 
 // Manufacturer / Model Coverage Matrix (REQ-090)
 router.get('/coverage-matrix', controller.getCoverageMatrix);
+
+// Offline PWA Reading Queue Cloud Synchronization (REQ-091)
+router.post('/offline-sync', validateRequest(offlineSyncSchema), controller.postOfflineSync);
 
 module.exports = router;

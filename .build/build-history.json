@@ -144,6 +144,12 @@
       "phase": 21,
       "action": "PHASE_21_COMPLETED_AND_VERIFIED",
       "details": "Created unified MainLoginPage (/login) with dynamic role photography, role picker, live production auth, signup/company-registration/demo shortcuts, and zero DEVELOPER exposure. Added GET /api/v1/guides/walkthrough/:roleCode (strictly 404 for DEVELOPER) and built RoleWalkthroughPlayer with animated chapter timeline, transport controls, speed & mute toggles, and synchronized Web Speech AI voice narration integrated into PublicPortalPage, OperatingGuidesPage (with voice mic input & fixed /guides/voice-assistant/ask call), and GuideAndVoiceDrawer. Rebuilt frontend/dist/ (1669 modules) and passed 70/70 Jest tests across 21 suites + startup:verify VERIFIED_READY."
+    },
+    {
+      "timestamp": "2026-12-21T20:17:00.000Z",
+      "phase": 22,
+      "action": "PHASE_22_COMPLETED_AND_VERIFIED",
+      "details": "Added installable PWA manifest.webmanifest, production Service Worker sw.js (caching app-shell & safe OEM catalogs while excluding auth/dev-control), persistent localStorage offlineQueue.js, OfflineSyncBar with install prompt & auto cloud sync on reconnect, offline queueing in EngineeringExpansionPanel, POST /api/v1/engineering/offline-sync batch sync endpoint with per-item tenant isolation, private LAN CORS support + viewport-fit=cover. Rebuilt frontend/dist/ (1671 modules) and passed 72/72 Jest tests across 22 suites + startup:verify VERIFIED_READY."
     }
   ]
 }

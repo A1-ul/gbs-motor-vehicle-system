@@ -1,8 +1,8 @@
 {
   "system": "GBS_MOTOR_VEHICLE_SYSTEM",
-  "status": "PROCEDURE_21_COMPLETE_AND_VERIFIED",
-  "currentPhase": 21,
-  "currentProcedure": 21,
+  "status": "PROCEDURE_22_COMPLETE_AND_VERIFIED",
+  "currentPhase": 22,
+  "currentProcedure": 22,
   "moduleSystemBackend": "CommonJS",
   "databaseEngine": "PostgreSQL 18 (102 domain tables + schema_migrations, 13 migrations)",
   "apiChanges": [
@@ -35,7 +35,8 @@
     "Migration 011 + /api/v1/engineering/* (physical-tests/protocols, physical-tests/results, instruments/readings, fault-families, fault-families/classify, knowledge, knowledge/:docId, wiring-diagnostics, fleet/history, coverage-matrix) + J1708/J1587, J2534, ISO 22900 protocol profiles + Mercedes-Benz, Nissan, Mitsubishi, Isuzu, MAN OEM coverage + /dashboard/knowledge/:docId detail page",
     "Migration 012 + /api/v1/media/* (upload, list, download backed by PostgreSQL BYTEA persistent blobs) + /api/v1/ai-diagnostics/* (analyze with Gemini API / truthful preliminary triage, list, detail, follow-up verification, ordered unrestricted bypass plan) + /dashboard/ai-diagnostics/:analysisId detail page + node --watch auto-restart on npm run dev",
     "Migration 013 + /api/v1/tenants/verify-contact/request & /confirm (hashed Email/Phone OTPs via Gmail SMTP & Arkesel/Twilio SMS) + Paystack checkout initialization, HMAC-SHA512 x-paystack-signature webhooks, /tenants/me/payments/verify & RCPT receipts + OpenStreetMap/Leaflet live map provider status",
-    "Unified Main Login Page (/login via MainLoginPage.jsx, zero DEVELOPER exposure) + GET /api/v1/guides/walkthrough/:roleCode + RoleWalkthroughPlayer (interactive video-style chapter slides + synchronized Web Speech AI voice narration across all 6 roles)"
+    "Unified Main Login Page (/login via MainLoginPage.jsx, zero DEVELOPER exposure) + GET /api/v1/guides/walkthrough/:roleCode + RoleWalkthroughPlayer (interactive video-style chapter slides + synchronized Web Speech AI voice narration across all 6 roles)",
+    "Offline PWA Operation (manifest.webmanifest, sw.js service worker, offlineQueue.js local reading queue, OfflineSyncBar + install prompt, POST /api/v1/engineering/offline-sync batch sync) & Multi-Device / LAN CORS + viewport-fit=cover"
   ],
   "errorsDiscovered": [
     "Chrome DevTools Live UI Audit caught 403 CORS block on Vite <script crossorigin> / <link crossorigin> asset requests when serving on non-default local ports (e.g. 127.0.0.1:5055) or cloud origins",
@@ -50,9 +51,9 @@
     "database.js normalizes sslmode/channel_binding params with explicit TLS (rejectUnauthorized: false) and 10s connect timeout; env.js auto-enables SSL for neon.tech/supabase hosts"
   ],
   "unresolvedErrors": [],
-  "lastCompletedTask": "Procedure 21 — Main Login Page (/login), Role Presentational Walkthroughs & Synchronized AI Voice Assistant: created unified MainLoginPage (/login) with role selector & real-life role visuals (zero DEVELOPER exposure), added GET /api/v1/guides/walkthrough/:roleCode (strictly 404 for DEVELOPER), built RoleWalkthroughPlayer with animated timeline, chapter slides & synchronized AI voice narration across PublicPortalPage, OperatingGuidesPage & GuideAndVoiceDrawer, fixed OperatingGuidesPage voice endpoint, and verified 70/70 Jest tests across 21 suites",
-  "exactNextTask": "Await owner authorization to proceed to Procedure 22 — Offline PWA Operation & Multi-Device / LAN Access (REQ-091, REQ-092).",
-  "lastUpdated": "2026-12-21T19:54:00.000Z",
+  "lastCompletedTask": "Procedure 22 — Offline PWA Operation & Multi-Device / LAN Access: built installable manifest.webmanifest & sw.js Service Worker (caching app-shell + safe OEM reference catalogs/guides, strictly excluding auth & dev-control), created offlineQueue.js + OfflineSyncBar + POST /api/v1/engineering/offline-sync batch cloud sync with per-item tenant isolation, enabled non-production LAN CORS origins while preserving 403 block on third-party origins, updated viewport-fit=cover, and verified 72/72 Jest tests across 22 suites",
+  "exactNextTask": "Await owner authorization to proceed to Procedure 23 — Full Dashboard-by-Dashboard Cross-Check across all 8 dashboards (REQ-080).",
+  "lastUpdated": "2026-12-21T20:17:00.000Z",
   "liveUrl": "https://gbs-motor-vehicle-system.onrender.com",
   "githubRepository": "https://github.com/A1-ul/gbs-motor-vehicle-system",
   "renderService": "gbs-motor-vehicle-system (srv-dchiillg1s2s73ert8ug, Free, Oregon, Blueprint exs-dchifm1ksfps7398kfu0)",

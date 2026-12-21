@@ -5,6 +5,7 @@ import { useAuth, ROLE_META, ROLE_ROUTE_MAP } from '../context/AuthContext';
 import { apiRequest } from '../services/api';
 import { connectNamespace } from '../services/socket';
 import GuideAndVoiceDrawer from './GuideAndVoiceDrawer';
+import OfflineSyncBar from './OfflineSyncBar';
 
 export default function AppShell({
   title,
@@ -188,6 +189,9 @@ export default function AppShell({
             <span className="text-slate-400 font-mono">{user?.tenantCode || 'VERIFIED_TENANT'}</span>
           </div>
         )}
+
+        {/* Offline PWA Queue & Multi-Device Install Bar (REQ-091, REQ-092) */}
+        <OfflineSyncBar />
 
         {/* Top Bar */}
         <header className="sticky top-0 z-20 bg-gbs-950/90 backdrop-blur border-b border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3">

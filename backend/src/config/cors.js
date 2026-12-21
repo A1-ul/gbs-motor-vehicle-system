@@ -13,9 +13,27 @@ function isSameOriginHost(req, origin) {
   }
 }
 
+function isPrivateLanOrigin(origin) {
+  if (config.isProduction) return false;
+  try {
+    const parsed = new URL(origin);
+    const h = parsed.hostname.toLowerCase();
+    return (
+      h === 'localhost' ||
+      h === '127.0.0.1' ||
+      /^192\.168\.\d{1,3}\.\d{1,3}$/.test(h) ||
+      /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h) ||
+      /^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(h)
+    );
+  } catch (_) {
+    return false;
+  }
+}
+
 function isOriginAllowed(req, origin) {
   if (!origin) return true;
   if (isSameOriginHost(req, origin)) return true;
+  if (isPrivateLanOrigin(origin)) return true;
   if (config.corsOrigins.includes(origin)) return true;
   if (process.env.RENDER_EXTERNAL_URL && origin === process.env.RENDER_EXTERNAL_URL) return true;
   return false;
@@ -29,7 +47,7 @@ function createCorsMiddleware() {
         origin: true,
         credentials: true,
         methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-        allowedHeaders: ['Content-Type', 'Authorization', 'X-Tenant-Id', 'X-Device-Fingerprint', 'X-Request-Id']
+        allowedHeaders: ['Content-Type', 'Authorization', 'X-Tenant-Id', 'X-Device-Fingerprint', 'X-Request-Id', 'X-GBS-Mode', 'X-Offline-Sync-Id']
       });
     }
     const err = new Error(`CORS policy blocked unauthorized origin: ${origin}`);

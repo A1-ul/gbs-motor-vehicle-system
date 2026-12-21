@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { RefreshCw, LogOut, BookOpen, FlaskConical, ShieldCheck, ArrowUp, AlertCircle, Loader2 } from 'lucide-react';
 import BackButton from '../components/BackButton';
 import EmptyState from '../components/EmptyState';
+import OfflineSyncBar from '../components/OfflineSyncBar';
 import { useAuth, ROLE_ROUTE_MAP } from '../context/AuthContext';
 
 /**
@@ -68,6 +69,9 @@ export default function DetailPageLayout({
           </div>
         )
       )}
+
+      {/* Offline PWA Queue & Cloud Sync Bar */}
+      <OfflineSyncBar />
 
       {/* Sticky Top Header with Top-Left Back Button */}
       <header className="sticky top-0 z-20 bg-gbs-950/95 backdrop-blur border-b border-slate-800 px-4 sm:px-6 py-3">

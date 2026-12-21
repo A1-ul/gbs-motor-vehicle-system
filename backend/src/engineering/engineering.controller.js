@@ -147,6 +147,21 @@ async function getCoverageMatrix(req, res, next) {
   }
 }
 
+async function postOfflineSync(req, res, next) {
+  try {
+    const out = await engineeringService.syncOfflineReadingsBatch({
+      tenantId: req.tenantId,
+      userId: req.user.id,
+      roleCode: req.user.roleCode,
+      deviceLabel: req.body.deviceLabel || 'PWA Workshop Device',
+      queuedItems: req.body.queuedItems || []
+    });
+    return res.status(200).json({ success: true, ...out });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   getPhysicalTestProtocols,
   postPhysicalTestResult,
@@ -159,5 +174,6 @@ module.exports = {
   getKnowledgeDocumentDetail,
   getWiringDiagnostics,
   getFleetHistory,
-  getCoverageMatrix
+  getCoverageMatrix,
+  postOfflineSync
 };

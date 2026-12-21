@@ -533,6 +533,79 @@ async function listManufacturerCoverageMatrix({ coverageStatus = null, manufactu
   return { summary, matrix: res.rows };
 }
 
+// 7. Offline PWA Queue Cloud Synchronization (REQ-091)
+async function syncOfflineReadingsBatch({ tenantId, userId, roleCode, deviceLabel = 'PWA Device', queuedItems = [] }) {
+  const results = [];
+  let syncedCount = 0;
+  let failedCount = 0;
+
+  for (const item of queuedItems) {
+    const localId = item.localId || `item-${results.length + 1}`;
+    try {
+      if (item.itemType === 'PHYSICAL_TEST') {
+        const out = await recordPhysicalTestResult({
+          tenantId,
+          userId,
+          roleCode,
+          machineId: item.payload.machineId,
+          faultId: item.payload.faultId || null,
+          protocolId: item.payload.protocolId,
+          measuredValue: Number(item.payload.measuredValue),
+          cylinderOrCircuitReadings: item.payload.cylinderOrCircuitReadings || [],
+          technicianNotes: `${item.payload.technicianNotes || ''}${item.capturedAt ? ` [Offline captured ${item.capturedAt}]` : ''}`.trim()
+        });
+        syncedCount += 1;
+        results.push({ localId, itemType: item.itemType, status: 'SYNCED', serverId: out.result.id, verdict: out.specComparison.verdict });
+      } else if (item.itemType === 'INSTRUMENT_READING') {
+        const reading = await recordInstrumentReading({
+          tenantId,
+          userId,
+          roleCode,
+          machineId: item.payload.machineId,
+          faultId: item.payload.faultId || null,
+          instrumentType: item.payload.instrumentType,
+          captureMode: item.payload.captureMode || 'MANUAL_ENTRY',
+          parameterName: item.payload.parameterName,
+          measuredValue: Number(item.payload.measuredValue),
+          unit: item.payload.unit,
+          specMin: item.payload.specMin ?? null,
+          specMax: item.payload.specMax ?? null,
+          probeLocation: item.payload.probeLocation || null,
+          wiringDiagramId: item.payload.wiringDiagramId || null,
+          notes: `${item.payload.notes || ''}${item.capturedAt ? ` [Offline captured ${item.capturedAt}]` : ''}`.trim()
+        });
+        syncedCount += 1;
+        results.push({ localId, itemType: item.itemType, status: 'SYNCED', serverId: reading.id, withinSpec: reading.within_spec });
+      } else {
+        failedCount += 1;
+        results.push({ localId, itemType: item.itemType, status: 'FAILED', error: `Unsupported offline queue itemType: ${item.itemType}` });
+      }
+    } catch (err) {
+      failedCount += 1;
+      results.push({ localId, itemType: item.itemType, status: 'FAILED', error: err.message, code: err.code || 'SYNC_ITEM_ERROR' });
+    }
+  }
+
+  await recordAuditLog({
+    tenantId,
+    actorType: 'USER',
+    actorId: userId,
+    actorRole: roleCode,
+    action: 'OFFLINE_PWA_BATCH_SYNCED',
+    entityType: 'offline_sync_batch',
+    afterState: { deviceLabel, totalQueued: queuedItems.length, syncedCount, failedCount }
+  });
+
+  return {
+    deviceLabel,
+    totalQueued: queuedItems.length,
+    syncedCount,
+    failedCount,
+    syncedAt: new Date().toISOString(),
+    results
+  };
+}
+
 module.exports = {
   listPhysicalTestProtocols,
   recordPhysicalTestResult,
@@ -545,5 +618,6 @@ module.exports = {
   getKnowledgeDocumentById,
   getWiringDiagnostics,
   getFleetDiagnosticHistory,
-  listManufacturerCoverageMatrix
+  listManufacturerCoverageMatrix,
+  syncOfflineReadingsBatch
 };

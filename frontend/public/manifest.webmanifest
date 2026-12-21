@@ -1,0 +1,26 @@
+{
+  "name": "GBS UIMDES — Universal Intelligent Machine Diagnostic & Engineering System",
+  "short_name": "GBS UIMDES",
+  "description": "Enterprise multi-tenant automotive, hybrid/EV, and heavy-equipment diagnostic intelligence with offline PWA reading queue and cloud sync.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#020617",
+  "theme_color": "#0284c7",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/assets/images/login-engineer.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/images/dashboard-automotive.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

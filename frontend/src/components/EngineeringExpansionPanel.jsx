@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Gauge, Activity, BookOpen, Cable, Layers, ShieldCheck, ArrowRight, Search } from 'lucide-react';
 import EmptyState from './EmptyState';
 import { apiRequest } from '../services/api';
+import { enqueueOfflineReading } from '../services/offlineQueue';
 
 const SUB_TABS = [
   { id: 'physical', label: 'Guided Physical Tests', icon: Gauge },
@@ -99,21 +100,39 @@ export default function EngineeringExpansionPanel({ machines = [], selectedMachi
     setErr('');
     setMsg('');
     try {
+      const payload = {
+        machineId: selectedMachineId,
+        protocolId,
+        measuredValue: Number(measuredValue),
+        technicianNotes: techNotes || undefined
+      };
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        const q = enqueueOfflineReading('PHYSICAL_TEST', payload);
+        setMsg(`Saved offline locally (${q.localId}). Will automatically sync to cloud when connection returns.`);
+        setMeasuredValue('');
+        setTechNotes('');
+        return;
+      }
       const res = await apiRequest('/engineering/physical-tests/results', {
         method: 'POST',
-        body: {
-          machineId: selectedMachineId,
-          protocolId,
-          measuredValue: Number(measuredValue),
-          technicianNotes: techNotes || undefined
-        }
+        body: payload
       });
       setMsg(`Physical test recorded: ${res.specComparison.measuredValue} ${res.specComparison.unit} (OEM ${res.specComparison.specMin}-${res.specComparison.specMax}) -> Verdict: ${res.specComparison.verdict}`);
       setMeasuredValue('');
       setTechNotes('');
       await loadMachineEngineering();
     } catch (ex) {
-      setErr(ex.message);
+      if (!ex.status) {
+        const q = enqueueOfflineReading('PHYSICAL_TEST', {
+          machineId: selectedMachineId,
+          protocolId,
+          measuredValue: Number(measuredValue),
+          technicianNotes: techNotes || undefined
+        });
+        setMsg(`Network offline — queued physical test locally (${q.localId}) for automatic cloud sync.`);
+      } else {
+        setErr(ex.message);
+      }
     }
   };
 
@@ -126,25 +145,43 @@ export default function EngineeringExpansionPanel({ machines = [], selectedMachi
     setErr('');
     setMsg('');
     try {
+      const payload = {
+        machineId: selectedMachineId,
+        instrumentType: instrForm.instrumentType,
+        captureMode: instrForm.captureMode,
+        parameterName: instrForm.parameterName,
+        measuredValue: Number(instrForm.measuredValue),
+        unit: instrForm.unit,
+        specMin: instrForm.specMin !== '' ? Number(instrForm.specMin) : null,
+        specMax: instrForm.specMax !== '' ? Number(instrForm.specMax) : null,
+        probeLocation: instrForm.probeLocation || null,
+        wiringDiagramId: instrForm.wiringDiagramId || null
+      };
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        const q = enqueueOfflineReading('INSTRUMENT_READING', payload);
+        setMsg(`Saved instrument reading offline (${q.localId}). Will automatically sync to cloud when online.`);
+        return;
+      }
       const res = await apiRequest('/engineering/instruments/readings', {
         method: 'POST',
-        body: {
+        body: payload
+      });
+      setMsg(`Saved ${res.reading.instrument_type} (${res.reading.capture_mode}) reading: ${res.reading.measured_value} ${res.reading.unit} — Within Spec: ${res.reading.within_spec === null ? 'N/A' : String(res.reading.within_spec)}`);
+      await loadMachineEngineering();
+    } catch (ex) {
+      if (!ex.status) {
+        const q = enqueueOfflineReading('INSTRUMENT_READING', {
           machineId: selectedMachineId,
           instrumentType: instrForm.instrumentType,
           captureMode: instrForm.captureMode,
           parameterName: instrForm.parameterName,
           measuredValue: Number(instrForm.measuredValue),
-          unit: instrForm.unit,
-          specMin: instrForm.specMin !== '' ? Number(instrForm.specMin) : null,
-          specMax: instrForm.specMax !== '' ? Number(instrForm.specMax) : null,
-          probeLocation: instrForm.probeLocation || null,
-          wiringDiagramId: instrForm.wiringDiagramId || null
-        }
-      });
-      setMsg(`Saved ${res.reading.instrument_type} (${res.reading.capture_mode}) reading: ${res.reading.measured_value} ${res.reading.unit} — Within Spec: ${res.reading.within_spec === null ? 'N/A' : String(res.reading.within_spec)}`);
-      await loadMachineEngineering();
-    } catch (ex) {
-      setErr(ex.message);
+          unit: instrForm.unit
+        });
+        setMsg(`Network offline — queued instrument reading locally (${q.localId}) for automatic cloud sync.`);
+      } else {
+        setErr(ex.message);
+      }
     }
   };
 

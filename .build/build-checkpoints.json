@@ -1,8 +1,8 @@
 {
   "system": "GBS_MOTOR_VEHICLE_SYSTEM",
-  "lastVerifiedCompletedProcedure": 21,
-  "lastVerifiedCompletedPhase": 21,
-  "lastVerifiedCompletedModule": "MAIN_LOGIN_AND_ROLE_WALKTHROUGH_VOICE_PRESENTATIONS",
+  "lastVerifiedCompletedProcedure": 22,
+  "lastVerifiedCompletedPhase": 22,
+  "lastVerifiedCompletedModule": "OFFLINE_PWA_CLOUD_SYNC_AND_MULTI_DEVICE_LAN",
   "checkpoints": [
     {
       "id": "CP-001",
@@ -368,6 +368,21 @@
         "REQ-077"
       ],
       "summary": "Unified Main Login Page (/login) added alongside compulsory role-specific portals with zero DEVELOPER exposure; interactive RoleWalkthroughPlayer & GET /api/v1/guides/walkthrough/:roleCode delivered synchronized video-style chapter slides and AI voice narration across all 6 visible roles (PublicPortalPage, OperatingGuidesPage & GuideAndVoiceDrawer), verified 70/70 Jest tests across 21 suites."
+    },
+    {
+      "id": "CP-022",
+      "phase": 22,
+      "procedure": 22,
+      "timestamp": "2026-12-21T20:17:00.000Z",
+      "status": "VERIFIED_COMPLETE",
+      "testsPassed": 72,
+      "testsFailed": 0,
+      "testSuitesPassed": 22,
+      "requirementsSatisfied": [
+        "REQ-091",
+        "REQ-092"
+      ],
+      "summary": "Offline PWA Operation & Multi-Device/LAN Access implemented: manifest.webmanifest, sw.js Service Worker (caching app-shell & OEM catalogs, excluding auth/dev-control), offlineQueue.js + OfflineSyncBar + POST /api/v1/engineering/offline-sync batch cloud sync with per-item tenant isolation, private LAN CORS + viewport-fit=cover, verified 72/72 Jest tests across 22 suites."
     }
   ]
 }
