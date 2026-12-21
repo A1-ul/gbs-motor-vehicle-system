@@ -25,6 +25,9 @@ const protocolPackageSchema = z.object({
     'UDS_ISO_14229',
     'DOIP_ISO_13400',
     'SAE_J1939',
+    'SAE_J1708_J1587',
+    'SAE_J2534',
+    'ISO_22900_MVCI',
     'MANUFACTURER_PROPRIETARY'
   ]),
   requiresOemLicense: z.boolean().optional(),
@@ -73,6 +76,9 @@ const connectSchema = z.object({
     'UDS_ISO_14229',
     'DOIP_ISO_13400',
     'SAE_J1939',
+    'SAE_J1708_J1587',
+    'SAE_J2534',
+    'ISO_22900_MVCI',
     'MANUFACTURER_PROPRIETARY'
   ]),
   handshakeFrame: z.object({

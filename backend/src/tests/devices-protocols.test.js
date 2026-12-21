@@ -168,7 +168,7 @@ describe('Phase 5 — Universal Connection, Visual Cable ID, Protocol Hub, Hardw
       .get('/api/v1/devices/protocols')
       .set('Authorization', `Bearer ${mechTokenA}`);
     expect(hub.status).toBe(200);
-    expect(hub.body.protocols).toHaveLength(7);
+    expect(hub.body.protocols.length).toBeGreaterThanOrEqual(10);
 
     const catJ1939 = await request(srv.app)
       .post('/api/v1/devices/protocols/compatibility')

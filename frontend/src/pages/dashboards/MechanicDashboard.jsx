@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Cable, Wrench, Box, Video, ArrowRight } from 'lucide-react';
+import { Cable, Wrench, Box, Video, ArrowRight, Gauge } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
 import RepairAndVerificationPanel from '../../components/RepairAndVerificationPanel';
 import Machine3DViewer from '../../components/Machine3DViewer';
 import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
+import EngineeringExpansionPanel from '../../components/EngineeringExpansionPanel';
 import EmptyState from '../../components/EmptyState';
 import { useLiveQuery } from '../../hooks/useLiveQuery';
 import { useListState } from '../../hooks/useListState';
@@ -13,6 +14,7 @@ import { apiRequest } from '../../services/api';
 
 const NAV = [
   { id: 'cables', label: 'Visual Cable & Auto Scan', icon: Cable },
+  { id: 'engineering', label: 'Physical Tests, Instruments & Wiring', icon: Gauge },
   { id: 'repair', label: 'AI Guided Repair & Parts', icon: Wrench },
   { id: 'anatomy', label: '3D Reference & Torque', icon: Box },
   { id: 'consultation', label: 'Join Video Engineering Help', icon: Video }
@@ -58,6 +60,7 @@ export default function MechanicDashboard() {
         </div>
       )}
       {tab === 'cables' && <CableAndDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
+      {tab === 'engineering' && <EngineeringExpansionPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
       {tab === 'repair' && <RepairAndVerificationPanel machineId={selectedMachineId} canCertifyReport={true} />}
       {tab === 'anatomy' && <Machine3DViewer machineId={selectedMachineId} />}
       {tab === 'consultation' && <ConsultationMeshPanel machineId={selectedMachineId} canHost={false} />}

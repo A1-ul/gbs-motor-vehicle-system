@@ -1,10 +1,10 @@
 {
   "system": "GBS_MOTOR_VEHICLE_SYSTEM",
-  "status": "PROCEDURE_17_COMPLETE_AND_VERIFIED",
-  "currentPhase": 17,
-  "currentProcedure": 17,
+  "status": "PROCEDURE_18_COMPLETE_AND_VERIFIED",
+  "currentPhase": 18,
+  "currentProcedure": 18,
   "moduleSystemBackend": "CommonJS",
-  "databaseEngine": "PostgreSQL 18 (93 domain tables + schema_migrations, 10 migrations)",
+  "databaseEngine": "PostgreSQL 18 (99 domain tables + schema_migrations, 11 migrations)",
   "apiChanges": [
     "POST /api/v1/auth/register, /login, /refresh, /logout, GET /api/v1/auth/me",
     "GET /api/v1/users/role-counts, GET /api/v1/users, GET/PATCH/DELETE /api/v1/users/:id (+ /approve, /status, /role)",
@@ -31,7 +31,8 @@
     "GET /api/v1/demo/status (public demo separation status), demoSessionRateLimiter on POST /api/v1/demo/sessions, X-GBS-Data-Scope header (DEMO_SEPARATE_DATABASE | LIVE_PRIMARY | DEVELOPER_PRIMARY)",
     "GET /api/v1/dev-control/deployments (schema migrations, deployment info, restore_operations), GET /api/v1/dev-control/remote/maintenance-mode",
     "GET /api/v1/diagnostics/faults/:faultId (tenant-scoped fault detail + investigations + responseCases), GET /api/v1/dev-control/backups/:backupId (developer backup detail + validations + restoreOperations)",
-    "14 dedicated URL detail pages (/dashboard/users/:userId, /dashboard/machines/:machineId, /dashboard/faults/:faultId, /dashboard/reports/:reportId, /dashboard/notifications, /dashboard/subscription, /dashboard/audit, /dashboard/consultations/:consultationId, /dashboard/migrations/:jobId, /dashboard/guides, /gbs-dev-portal/tenants/:tenantId, /gbs-dev-portal/backups/:backupId, /gbs-dev-portal/logs, /gbs-dev-portal/data-audit) with DetailPageLayout, top-left BackButton & useListState"
+    "14 dedicated URL detail pages (/dashboard/users/:userId, /dashboard/machines/:machineId, /dashboard/faults/:faultId, /dashboard/reports/:reportId, /dashboard/notifications, /dashboard/subscription, /dashboard/audit, /dashboard/consultations/:consultationId, /dashboard/migrations/:jobId, /dashboard/guides, /gbs-dev-portal/tenants/:tenantId, /gbs-dev-portal/backups/:backupId, /gbs-dev-portal/logs, /gbs-dev-portal/data-audit) with DetailPageLayout, top-left BackButton & useListState",
+    "Migration 011 + /api/v1/engineering/* (physical-tests/protocols, physical-tests/results, instruments/readings, fault-families, fault-families/classify, knowledge, knowledge/:docId, wiring-diagnostics, fleet/history, coverage-matrix) + J1708/J1587, J2534, ISO 22900 protocol profiles + Mercedes-Benz, Nissan, Mitsubishi, Isuzu, MAN OEM coverage + /dashboard/knowledge/:docId detail page"
   ],
   "errorsDiscovered": [
     "Chrome DevTools Live UI Audit caught 403 CORS block on Vite <script crossorigin> / <link crossorigin> asset requests when serving on non-default local ports (e.g. 127.0.0.1:5055) or cloud origins",
@@ -46,9 +47,9 @@
     "database.js normalizes sslmode/channel_binding params with explicit TLS (rejectUnauthorized: false) and 10s connect timeout; env.js auto-enables SSL for neon.tech/supabase hosts"
   ],
   "unresolvedErrors": [],
-  "lastCompletedTask": "Procedure 17 — Universal Page Navigation with Dedicated Detail Pages & Top-Left Back Button: added GET /diagnostics/faults/:faultId & GET /dev-control/backups/:backupId, created BackButton, DetailPageLayout & useListState, built & routed all 14 dedicated URL detail pages (with ProtectedDeveloperRoute & ProtectedRoleRoute), wired View Details links, Operating Guide, Notifications & Scroll-to-Top across AppShell, all 6 role dashboards, HiddenDeveloperPortal & panels, rebuilt frontend/dist/, and verified 61/61 Jest tests across 17 suites",
-  "exactNextTask": "Await owner authorization to proceed to Procedure 18 — Blueprint Expansion I: Engineering, Physical Tests, Knowledge Centre & Fleet.",
-  "lastUpdated": "2026-12-21T18:47:00.000Z",
+  "lastCompletedTask": "Procedure 18 — Blueprint Expansion I: Migration 011 (6 new engineering tables + deferrable FKs + J1708/J1587, J2534 & ISO 22900 protocols), idempotent reference seeder (8 OEM physical test protocols, 5 fault families, 8 versioned manuals/wiring diagrams, 5 new OEMs incl. Mercedes-Benz, Nissan, Mitsubishi, Isuzu & MAN, 12-row OEM coverage matrix), backend/src/engineering/ APIs, EngineeringExpansionPanel, FleetHistoryPanel & KnowledgeDocDetailPage (/dashboard/knowledge/:docId), verified 64/64 Jest tests across 18 suites",
+  "exactNextTask": "Await owner authorization to proceed to Procedure 19 — Blueprint Expansion II: AI Visual & Audio Diagnostics + Persistent Media Storage.",
+  "lastUpdated": "2026-12-21T19:07:00.000Z",
   "liveUrl": "https://gbs-motor-vehicle-system.onrender.com",
   "githubRepository": "https://github.com/A1-ul/gbs-motor-vehicle-system",
   "renderService": "gbs-motor-vehicle-system (srv-dchiillg1s2s73ert8ug, Free, Oregon, Blueprint exs-dchifm1ksfps7398kfu0)",

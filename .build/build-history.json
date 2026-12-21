@@ -120,6 +120,12 @@
       "phase": 17,
       "action": "PHASE_17_COMPLETED_AND_VERIFIED",
       "details": "Added GET /api/v1/diagnostics/faults/:faultId (strictly tenant-scoped) and GET /api/v1/dev-control/backups/:backupId. Built shared BackButton (top-left), DetailPageLayout (breadcrumbs, loading/error/EmptyState, Operating Guide, Sign Out, Scroll-to-Top), useListState (URL params + sessionStorage scroll preservation), and all 14 dedicated URL detail pages routed via App.jsx (with ProtectedDeveloperRoute & ProtectedRoleRoute). Wired View Details links and state preservation across AppShell, all 6 role dashboards, HiddenDeveloperPortal, and panels. Built frontend/dist/ (1662 modules) and verified 61/61 Jest tests across 17 suites + startup:verify VERIFIED_READY."
+    },
+    {
+      "timestamp": "2026-12-21T19:07:00.000Z",
+      "phase": 18,
+      "action": "PHASE_18_COMPLETED_AND_VERIFIED",
+      "details": "Created additive Migration 011_engineering_expansion.sql + 011_down.sql (6 new tables with DEFERRABLE INITIALLY IMMEDIATE FKs + expanded protocol CHECK constraint for SAE_J1708_J1587, SAE_J2534, ISO_22900_MVCI) and idempotent seeder seed_engineering_expansion.sql (8 OEM physical test protocols, 5 fault families, 8 versioned manuals/wiring diagrams, 5 new OEMs incl. Mercedes-Benz, Nissan, Mitsubishi, Isuzu & MAN, and truthful OEM coverage matrix). Built backend/src/engineering/ APIs, EngineeringExpansionPanel, FleetHistoryPanel, and KnowledgeDocDetailPage (/dashboard/knowledge/:docId), wired into Admin/Engineer/Mechanic/OEM Tech dashboards. Rebuilt frontend/dist/ (1665 modules) and passed 64/64 Jest tests across 18 suites including full rollback/re-apply and TOTP-protected DB restore."
     }
   ]
 }

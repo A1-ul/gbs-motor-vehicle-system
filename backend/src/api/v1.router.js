@@ -22,6 +22,7 @@ const consultationRoutes = require('../consultation/consultation.routes');
 const migrationRoutes = require('../migration/migration.routes');
 const guidesRoutes = require('../guides/guides.routes');
 const demoRoutes = require('../demo/demo.routes');
+const engineeringRoutes = require('../engineering/engineering.routes');
 const { MODULE_REGISTRY } = require('../config/constants');
 const { config } = require('../config/env');
 
@@ -60,6 +61,7 @@ router.use('/consultations', consultationRoutes);
 router.use('/migrations', migrationRoutes);
 router.use('/guides', guidesRoutes);
 router.use('/demo', demoRoutes);
+router.use('/engineering', engineeringRoutes);
 // Hidden Developer Control Center (excluded from tenant/public discovery payloads)
 router.use('/dev-control', developerRoutes);
 

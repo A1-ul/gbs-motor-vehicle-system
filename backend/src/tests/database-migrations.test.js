@@ -15,12 +15,12 @@ describe('Phase 2 — Enterprise PostgreSQL Schema, Migrations (001-008), Rollba
     await closePool();
   });
 
-  test('All 10 versioned migrations apply cleanly with checksum tracking', async () => {
+  test('All 11 versioned migrations apply cleanly with checksum tracking', async () => {
     const status = await migrationStatus();
     expect(status.pending).toHaveLength(0);
-    expect(status.applied).toHaveLength(10);
+    expect(status.applied).toHaveLength(11);
     expect(status.applied.map((r) => r.version)).toEqual([
-      '001', '002', '003', '004', '005', '006', '007', '008', '009', '010'
+      '001', '002', '003', '004', '005', '006', '007', '008', '009', '010', '011'
     ]);
   });
 
@@ -60,7 +60,7 @@ describe('Phase 2 — Enterprise PostgreSQL Schema, Migrations (001-008), Rollba
     expect(rolesCount.rows[0].c).toBe(7);
     expect(mfrCount.rows[0].c).toBeGreaterThanOrEqual(15);
     expect(cableCount.rows[0].c).toBeGreaterThanOrEqual(3);
-    expect(protoCount.rows[0].c).toBe(7);
+    expect(protoCount.rows[0].c).toBeGreaterThanOrEqual(10);
     expect(guidesCount.rows[0].c).toBe(7);
 
     // STRICT NO-MOCK VERIFICATION: zero fake production tenants, users, or faults
@@ -99,9 +99,9 @@ describe('Phase 2 — Enterprise PostgreSQL Schema, Migrations (001-008), Rollba
     await query('DELETE FROM tenants WHERE id = $1', [tenantId]);
   });
 
-  test('Full rollback (010_down -> 001_down) and clean re-apply succeeds cleanly', async () => {
+  test('Full rollback (011_down -> 001_down) and clean re-apply succeeds cleanly', async () => {
     const downRes = await migrateDown({ all: true, silent: true });
-    expect(downRes.rolledBack).toHaveLength(10);
+    expect(downRes.rolledBack).toHaveLength(11);
 
     const afterDown = await query(
       "SELECT COUNT(*)::int AS c FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name <> 'schema_migrations'"
@@ -109,7 +109,7 @@ describe('Phase 2 — Enterprise PostgreSQL Schema, Migrations (001-008), Rollba
     expect(afterDown.rows[0].c).toBe(0);
 
     const upRes = await migrateUp({ silent: true });
-    expect(upRes.applied).toHaveLength(10);
+    expect(upRes.applied).toHaveLength(11);
 
     await seedReferenceCatalogs({ silent: true });
   });

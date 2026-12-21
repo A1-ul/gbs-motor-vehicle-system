@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Users, Truck, Box, Wrench, Database, CreditCard, ShieldCheck, ChevronDown, ArrowRight } from 'lucide-react';
+import { Users, Truck, Box, Wrench, Database, CreditCard, ShieldCheck, ChevronDown, ArrowRight, BookOpen } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
 import Machine3DViewer from '../../components/Machine3DViewer';
 import RepairAndVerificationPanel from '../../components/RepairAndVerificationPanel';
 import DataMigrationPanel from '../../components/DataMigrationPanel';
+import EngineeringExpansionPanel from '../../components/EngineeringExpansionPanel';
+import FleetHistoryPanel from '../../components/FleetHistoryPanel';
 import EmptyState from '../../components/EmptyState';
 import { useListState } from '../../hooks/useListState';
 import { apiRequest } from '../../services/api';
@@ -14,7 +16,9 @@ import { connectNamespace } from '../../services/socket';
 const NAV = [
   { id: 'overview', label: 'Users & Role Counts', icon: Users },
   { id: 'fleet', label: 'Fleet & Register Machine', icon: Truck },
+  { id: 'fleetHistory', label: 'Fleet History Centre', icon: Truck },
   { id: 'diagnostics', label: 'Diagnostics & Cables', icon: Wrench },
+  { id: 'engineering', label: 'Tests, Instruments & Knowledge', icon: BookOpen },
   { id: 'anatomy', label: '3D Twin & Sequences', icon: Box },
   { id: 'repair', label: 'Verification & Reports', icon: ShieldCheck },
   { id: 'migration', label: '12-Stage Data Migration', icon: Database },
@@ -265,7 +269,9 @@ export default function AdminDashboard() {
         </div>
       )}
 
+      {tab === 'fleetHistory' && <FleetHistoryPanel />}
       {tab === 'diagnostics' && <CableAndDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
+      {tab === 'engineering' && <EngineeringExpansionPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
       {tab === 'anatomy' && <Machine3DViewer machineId={selectedMachineId} />}
       {tab === 'repair' && <RepairAndVerificationPanel machineId={selectedMachineId} canCertifyReport={true} />}
       {tab === 'migration' && <DataMigrationPanel />}

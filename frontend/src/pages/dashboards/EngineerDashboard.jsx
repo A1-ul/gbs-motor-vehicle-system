@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Activity, HardHat, Box, Wrench, Video, ArrowRight } from 'lucide-react';
+import { Activity, HardHat, Box, Wrench, Video, ArrowRight, Gauge, Truck } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
 import HeavyDutyPanel from '../../components/HeavyDutyPanel';
 import Machine3DViewer from '../../components/Machine3DViewer';
 import RepairAndVerificationPanel from '../../components/RepairAndVerificationPanel';
 import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
+import EngineeringExpansionPanel from '../../components/EngineeringExpansionPanel';
+import FleetHistoryPanel from '../../components/FleetHistoryPanel';
 import EmptyState from '../../components/EmptyState';
 import { useLiveQuery } from '../../hooks/useLiveQuery';
 import { useListState } from '../../hooks/useListState';
@@ -14,6 +16,8 @@ import { apiRequest } from '../../services/api';
 
 const NAV = [
   { id: 'diagnostics', label: 'Deep Diagnostics & Cables', icon: Activity },
+  { id: 'engineering', label: 'Physical Tests, Instruments & Knowledge', icon: Gauge },
+  { id: 'fleetHistory', label: 'Fleet History Centre', icon: Truck },
   { id: 'heavy', label: 'Heavy-Duty 15-Pt & Hydraulics', icon: HardHat },
   { id: 'anatomy', label: '3D Exploded Digital Twin', icon: Box },
   { id: 'repair', label: 'Repair, Verify & PDF Reports', icon: Wrench },
@@ -60,6 +64,8 @@ export default function EngineerDashboard() {
         </div>
       )}
       {tab === 'diagnostics' && <CableAndDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
+      {tab === 'engineering' && <EngineeringExpansionPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
+      {tab === 'fleetHistory' && <FleetHistoryPanel />}
       {tab === 'heavy' && <HeavyDutyPanel machineId={selectedMachineId} />}
       {tab === 'anatomy' && <Machine3DViewer machineId={selectedMachineId} />}
       {tab === 'repair' && <RepairAndVerificationPanel machineId={selectedMachineId} canCertifyReport={true} />}

@@ -21,6 +21,7 @@ import AuditHistoryPage from './pages/details/AuditHistoryPage';
 import ConsultationDetailPage from './pages/details/ConsultationDetailPage';
 import MigrationJobDetailPage from './pages/details/MigrationJobDetailPage';
 import OperatingGuidesPage from './pages/details/OperatingGuidesPage';
+import KnowledgeDocDetailPage from './pages/details/KnowledgeDocDetailPage';
 import DeveloperTenantDetailPage from './pages/details/DeveloperTenantDetailPage';
 import DeveloperBackupDetailPage from './pages/details/DeveloperBackupDetailPage';
 import DeveloperLogsDetailPage from './pages/details/DeveloperLogsDetailPage';
@@ -227,6 +228,14 @@ export default function App() {
             element={(
               <ProtectedRoleRoute allowedRoles={ALL_TENANT_ROLES}>
                 <OperatingGuidesPage />
+              </ProtectedRoleRoute>
+            )}
+          />
+          <Route
+            path="/dashboard/knowledge/:docId"
+            element={(
+              <ProtectedRoleRoute allowedRoles={ALL_TENANT_ROLES}>
+                <KnowledgeDocDetailPage />
               </ProtectedRoleRoute>
             )}
           />
