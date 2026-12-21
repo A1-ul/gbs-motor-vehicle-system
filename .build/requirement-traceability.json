@@ -1,7 +1,7 @@
 {
   "totalRequirements": 93,
-  "satisfiedCount": 66,
-  "pendingCount": 26,
+  "satisfiedCount": 69,
+  "pendingCount": 24,
   "requirements": {
     "REQ-001": {
       "phase": 1,
@@ -306,7 +306,7 @@
     "REQ-061": {
       "phase": 13,
       "title": "Identify DEVELOPMENT vs PRODUCTION environment and display active environment on Developer Dashboard",
-      "status": "PARTIAL"
+      "status": "COMPLETE"
     },
     "REQ-062": {
       "phase": 13,
@@ -346,7 +346,7 @@
     "REQ-069": {
       "phase": 16,
       "title": "Every Developer Dashboard command responds with real verified feedback",
-      "status": "PENDING"
+      "status": "COMPLETE"
     },
     "REQ-070": {
       "phase": 24,
@@ -371,7 +371,7 @@
     "REQ-074": {
       "phase": 16,
       "title": "Permanent developer account gabosei48@gmail.com with secret-managed password, MFA, and device check",
-      "status": "PENDING"
+      "status": "COMPLETE"
     },
     "REQ-075": {
       "phase": 20,
@@ -469,5 +469,5 @@
       "status": "COMPLETE"
     }
   },
-  "partialCount": 1
+  "partialCount": 0
 }

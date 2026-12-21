@@ -1,10 +1,27 @@
-import React, { useEffect, useRef, useState } from 'react';
-import L from 'leaflet';
-import { Shield, MapPin, HardDrive, Activity, Power, CheckCircle2, Lock, RefreshCw } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  Shield, Building2, Clock, MapPin, Activity, HardDrive, Database,
+  Power, Lock, RefreshCw, CheckCircle2, AlertCircle
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../services/api';
 import { connectNamespace } from '../services/socket';
 import EmptyState from '../components/EmptyState';
+import DeveloperTenantsSection from './developer/DeveloperTenantsSection';
+import DeveloperCountdownsSection from './developer/DeveloperCountdownsSection';
+import DeveloperMapSection from './developer/DeveloperMapSection';
+import DeveloperSystemOpsSection from './developer/DeveloperSystemOpsSection';
+import DeveloperBackupsSection from './developer/DeveloperBackupsSection';
+import DeveloperDataAuditSection from './developer/DeveloperDataAuditSection';
+
+const DEV_TABS = [
+  { id: 'tenants', label: 'Organizations & Commands', icon: Building2 },
+  { id: 'countdowns', label: 'Countdowns & Revenue', icon: Clock },
+  { id: 'map', label: 'Live GPS & Geofences', icon: MapPin },
+  { id: 'ops', label: 'Telemetry, Remote & Deploys', icon: Activity },
+  { id: 'backups', label: 'Backups & Restore', icon: HardDrive },
+  { id: 'audit', label: 'Data Audit & 5-Ch Logs', icon: Database }
+];
 
 export default function HiddenDeveloperPortal() {
   const { devSession, loginDeveloper, verifyDeveloperDevice, logoutDeveloper } = useAuth();
@@ -15,31 +32,65 @@ export default function HiddenDeveloperPortal() {
   const [needsDeviceVerify, setNeedsDeviceVerify] = useState(false);
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
+  const [activeTab, setActiveTab] = useState('tenants');
+  const [loadingData, setLoadingData] = useState(false);
 
+  const [envInfo, setEnvInfo] = useState(null);
   const [consoleData, setConsoleData] = useState(null);
-  const [locations, setLocations] = useState([]);
+  const [countdowns, setCountdowns] = useState([]);
+  const [analytics, setAnalytics] = useState(null);
+  const [locationsData, setLocationsData] = useState(null);
   const [telemetry, setTelemetry] = useState(null);
+  const [maintenanceMode, setMaintenanceMode] = useState(null);
+  const [crashReports, setCrashReports] = useState([]);
+  const [deployments, setDeployments] = useState(null);
   const [backups, setBackups] = useState([]);
-  const mapContainerRef = useRef(null);
-  const mapRef = useRef(null);
+  const [dataAudit, setDataAudit] = useState(null);
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [devices, setDevices] = useState([]);
 
-  const loadDeveloperData = async () => {
+  const loadDeveloperData = useCallback(async () => {
+    setLoadingData(true);
     try {
-      const [s, tList, l, t, b] = await Promise.all([
+      const [
+        envRes, sumRes, tenRes, cdRes, anaRes, locRes,
+        telRes, maintRes, crashRes, depRes, bkRes, audRes, logRes, devRes
+      ] = await Promise.all([
+        apiRequest('/dev-control/environment', { isDeveloper: true }),
         apiRequest('/dev-control/tenants/summary', { isDeveloper: true }),
         apiRequest('/dev-control/tenants', { isDeveloper: true }),
+        apiRequest('/dev-control/countdowns', { isDeveloper: true }),
+        apiRequest('/dev-control/analytics', { isDeveloper: true }),
         apiRequest('/dev-control/locations', { isDeveloper: true }),
         apiRequest('/dev-control/telemetry', { isDeveloper: true }),
-        apiRequest('/dev-control/backups', { isDeveloper: true })
+        apiRequest('/dev-control/remote/maintenance-mode', { isDeveloper: true }),
+        apiRequest('/dev-control/crash-reports', { isDeveloper: true }),
+        apiRequest('/dev-control/deployments', { isDeveloper: true }),
+        apiRequest('/dev-control/backups', { isDeveloper: true }),
+        apiRequest('/dev-control/data-audit', { isDeveloper: true }),
+        apiRequest('/dev-control/logs?limit=100', { isDeveloper: true }),
+        apiRequest('/dev-control/devices', { isDeveloper: true })
       ]);
-      setConsoleData({ summary: s.summary, tenants: tList.tenants || [] });
-      setLocations(l.pins || l.locations || []);
-      setTelemetry(t);
-      setBackups(b.backups || []);
+
+      setEnvInfo(envRes.environment || null);
+      setConsoleData({ summary: sumRes.summary, tenants: tenRes.tenants || [] });
+      setCountdowns(cdRes.tenants || []);
+      setAnalytics(anaRes.analytics || null);
+      setLocationsData(locRes || null);
+      setTelemetry(telRes || null);
+      setMaintenanceMode(maintRes.maintenanceMode || null);
+      setCrashReports(crashRes.crashReports || []);
+      setDeployments(depRes || null);
+      setBackups(bkRes.backups || []);
+      setDataAudit(audRes.audit || null);
+      setAuditLogs(logRes.logs || []);
+      setDevices(devRes.devices || []);
     } catch (e) {
       setErr(e.message);
+    } finally {
+      setLoadingData(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     if (!devSession) return undefined;
@@ -49,39 +100,15 @@ export default function HiddenDeveloperPortal() {
     sock.on('developer:tenant-registered', onLiveUpdate);
     sock.on('developer:tenant-updated', onLiveUpdate);
     sock.on('developer:countdowns', onLiveUpdate);
+    sock.on('developer:maintenance-mode', onLiveUpdate);
     return () => {
       sock.off('developer:tenant-registered', onLiveUpdate);
       sock.off('developer:tenant-updated', onLiveUpdate);
       sock.off('developer:countdowns', onLiveUpdate);
+      sock.off('developer:maintenance-mode', onLiveUpdate);
       sock.disconnect();
     };
-  }, [devSession]);
-
-  useEffect(() => {
-    if (!devSession || !mapContainerRef.current) return;
-    if (!mapRef.current) {
-      mapRef.current = L.map(mapContainerRef.current).setView([20, 0], 2);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors'
-      }).addTo(mapRef.current);
-    }
-    const markersLayer = L.layerGroup().addTo(mapRef.current);
-    locations.forEach((loc) => {
-      if (loc.latitude && loc.longitude) {
-        L.circleMarker([Number(loc.latitude), Number(loc.longitude)], {
-          radius: 8,
-          color: '#38bdf8',
-          fillColor: '#0ea5e9',
-          fillOpacity: 0.85
-        })
-          .bindPopup(`<strong>${loc.tenant_name}</strong><br/>${loc.city}, ${loc.country}<br/>Status: ${loc.status}`)
-          .addTo(markersLayer);
-      }
-    });
-    return () => {
-      markersLayer.clearLayers();
-    };
-  }, [devSession, locations]);
+  }, [devSession, loadDeveloperData]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -108,37 +135,6 @@ export default function HiddenDeveloperPortal() {
     }
   };
 
-  const handleApproveTenant = async (tenantId) => {
-    setErr('');
-    try {
-      await apiRequest(`/dev-control/tenants/${tenantId}/approve`, {
-        method: 'POST',
-        isDeveloper: true,
-        body: { notes: 'Approved via Hidden Developer Console' }
-      });
-      setMsg('Tenant approved & automatically provisioned with 30-day backend countdown!');
-      loadDeveloperData();
-    } catch (e) {
-      setErr(e.message);
-    }
-  };
-
-  const handleCreateBackup = async () => {
-    setErr('');
-    try {
-      const res = await apiRequest('/dev-control/backups', {
-        method: 'POST',
-        isDeveloper: true,
-        body: { backupType: 'DATABASE', triggerMode: 'MANUAL' }
-      });
-      await apiRequest(`/dev-control/backups/${res.backup.id}/verify-restore`, { method: 'POST', isDeveloper: true, body: {} });
-      setMsg('AES-256-GCM persistent DB backup created & scratch-schema test-restore validated!');
-      loadDeveloperData();
-    } catch (e) {
-      setErr(e.message);
-    }
-  };
-
   if (!devSession) {
     return (
       <div className="min-h-screen bg-gbs-950 text-slate-100 grid lg:grid-cols-2">
@@ -147,7 +143,7 @@ export default function HiddenDeveloperPortal() {
           <div className="absolute inset-0 bg-gradient-to-t from-gbs-950 via-gbs-950/60 to-transparent flex flex-col justify-end p-10">
             <span className="text-xs font-mono text-sky-400">RESTRICTED PLATFORM COMMAND CENTER</span>
             <h1 className="text-3xl font-extrabold text-white mt-1">GBS UIMDES Developer Vault</h1>
-            <p className="text-xs text-slate-300 mt-1">Requires verified encrypted account, hardware device fingerprint &amp; rotating TOTP MFA.</p>
+            <p className="text-xs text-slate-300 mt-1">Requires verified permanent Developer account, hardware device fingerprint &amp; rotating TOTP MFA.</p>
           </div>
         </div>
 
@@ -158,7 +154,7 @@ export default function HiddenDeveloperPortal() {
               <h2>Developer Control Center Authentication</h2>
             </div>
             {err && <div className="p-2.5 rounded bg-red-500/15 border border-red-500/40 text-xs text-red-200">{err}</div>}
-            <div><label className="gbs-label">Developer Email</label><input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="gbs-input" /></div>
+            <div><label className="gbs-label">Developer Email</label><input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="gabosei48@gmail.com" className="gbs-input" /></div>
             <div><label className="gbs-label">Password</label><input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="gbs-input" /></div>
             <div className="grid grid-cols-2 gap-3">
               <div><label className="gbs-label">6-Digit TOTP MFA</label><input required value={totpCode} onChange={(e) => setTotpCode(e.target.value)} className="gbs-input font-mono" /></div>
@@ -180,16 +176,35 @@ export default function HiddenDeveloperPortal() {
     );
   }
 
+  const isProd = envInfo?.appEnvironment === 'PRODUCTION';
+
   return (
-    <div className="min-h-screen bg-gbs-950 text-slate-100 p-4 sm:p-6 space-y-6">
+    <div className="min-h-screen bg-gbs-950 text-slate-100 p-4 sm:p-6 space-y-5">
+      {/* REQ-061: Prominent Active Environment & Database Identity Header */}
+      <div className={`rounded-xl px-4 py-2.5 border flex flex-wrap items-center justify-between gap-2 text-xs ${
+        isProd ? 'bg-rose-950/70 border-rose-500/50 text-rose-100' : 'bg-amber-950/60 border-amber-500/40 text-amber-100'
+      }`}>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`px-2 py-0.5 rounded font-mono font-extrabold uppercase ${isProd ? 'bg-rose-600 text-white' : 'bg-amber-500 text-slate-950'}`}>
+            ENV: {envInfo?.appEnvironment || 'LOADING'}
+          </span>
+          <span className="font-mono">
+            DB Stamp: <strong>{envInfo?.databaseEnvironment || '—'}</strong> · DB: <strong>{envInfo?.databaseName || '—'}</strong> · Host#: <strong>{envInfo?.hostFingerprint || '—'}</strong> · Matched: <strong>{String(Boolean(envInfo?.matched))}</strong>
+          </span>
+        </div>
+        <span className="font-mono text-[11px] opacity-90">
+          {envInfo?.serverVersion || 'PostgreSQL'}
+        </span>
+      </div>
+
       <header className="gbs-panel p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-sky-400 font-bold">
           <Shield className="w-5 h-5" />
-          <span>Hidden Developer Control Center ({devSession.developer?.email})</span>
+          <span>GBS Developer Control Center ({devSession.developer?.email})</span>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={loadDeveloperData} className="gbs-btn-secondary text-xs">
-            <RefreshCw className="w-3.5 h-3.5" /> Refresh Live DB
+          <button onClick={loadDeveloperData} disabled={loadingData} className="gbs-btn-secondary text-xs">
+            <RefreshCw className={`w-3.5 h-3.5 ${loadingData ? 'animate-spin' : ''}`} /> {loadingData ? 'Syncing...' : 'Refresh Live DB'}
           </button>
           <button onClick={logoutDeveloper} className="gbs-btn-secondary text-xs">
             <Power className="w-3.5 h-3.5" /> Lock Vault Session
@@ -197,97 +212,105 @@ export default function HiddenDeveloperPortal() {
         </div>
       </header>
 
-      {msg && <div className="p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-200">{msg}</div>}
-      {err && <div className="p-3 rounded-lg bg-red-500/15 border border-red-500/40 text-xs text-red-200">{err}</div>}
+      {/* Command Tabs */}
+      <nav className="flex flex-wrap gap-2">
+        {DEV_TABS.map((t) => {
+          const Icon = t.icon;
+          const active = activeTab === t.id;
+          return (
+            <button
+              key={t.id}
+              onClick={() => setActiveTab(t.id)}
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold border transition ${
+                active
+                  ? 'bg-sky-500/20 border-sky-400 text-sky-200'
+                  : 'bg-slate-900/70 border-slate-800 text-slate-300 hover:border-slate-700 hover:text-white'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span>{t.label}</span>
+            </button>
+          );
+        })}
+      </nav>
 
-      {/* Real-Time Backend Console Summary */}
-      {consoleData?.summary && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 text-xs">
-          <div className="gbs-panel p-3"><div className="text-slate-400">Total Tenants</div><div className="text-xl font-extrabold text-white">{consoleData.summary.total_tenants}</div></div>
-          <div className="gbs-panel p-3"><div className="text-slate-400">Pending Review</div><div className="text-xl font-extrabold text-amber-300">{consoleData.summary.unverified_tenants}</div></div>
-          <div className="gbs-panel p-3"><div className="text-slate-400">Active Trial</div><div className="text-xl font-extrabold text-sky-300">{consoleData.summary.trial_tenants}</div></div>
-          <div className="gbs-panel p-3"><div className="text-slate-400">Paid Active</div><div className="text-xl font-extrabold text-emerald-300">{consoleData.summary.paid_tenants}</div></div>
-          <div className="gbs-panel p-3"><div className="text-slate-400">Suspended/Locked</div><div className="text-xl font-extrabold text-red-300">{consoleData.summary.locked_tenants}</div></div>
-          <div className="gbs-panel p-3"><div className="text-slate-400">Demo Sandboxes</div><div className="text-xl font-extrabold text-purple-300">{consoleData.summary.demo_sandbox_tenants}</div></div>
+      {/* Instant Verified Feedback Banners */}
+      {msg && (
+        <div className="p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-200 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{msg}</span>
+        </div>
+      )}
+      {err && (
+        <div className="p-3 rounded-lg bg-red-500/15 border border-red-500/40 text-xs text-red-200 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+          <span>{err}</span>
         </div>
       )}
 
-      {/* Developer-Only Live GPS Map + Tenant Approval / Countdown Table */}
-      <div className="grid lg:grid-cols-2 gap-6">
-        <div className="gbs-panel p-4 space-y-3">
-          <div className="flex items-center gap-2 text-sky-400 font-bold text-sm">
-            <MapPin className="w-4 h-4" />
-            <span>Developer-Only Live Tenant GPS Map ({locations.length} Active Locations)</span>
-          </div>
-          <div ref={mapContainerRef} className="w-full h-72 rounded-lg border border-slate-800 z-10" />
-        </div>
+      {!consoleData && !loadingData && (
+        <EmptyState title="No records available" description="Unable to load live Developer Control Center data." />
+      )}
 
-        <div className="gbs-panel p-4 space-y-3">
-          <h3 className="font-bold text-white text-sm">Tenant Onboarding &amp; Server Countdowns</h3>
-          <div className="space-y-2 max-h-72 overflow-y-auto text-xs">
-            {(consoleData?.tenants || []).length === 0 ? (
-              <EmptyState
-                title="No records available"
-                description="No registered production organizations yet. New registrations appear here automatically in real time."
-              />
-            ) : (
-              (consoleData?.tenants || []).map((t) => (
-                <div key={t.id} className="p-3 rounded-lg bg-slate-950/75 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="font-bold text-white">{t.name} <span className="font-mono text-sky-300">({t.tenant_code})</span></div>
-                    <div className="text-slate-400">Status: {t.status} • Remaining: {t.countdown?.remainingDays ?? 0}d {t.countdown?.remainingHours ?? 0}h</div>
-                  </div>
-                  {t.status === 'PENDING' && (
-                    <button onClick={() => handleApproveTenant(t.id)} className="gbs-btn-primary py-1 px-2.5 text-xs">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Approve &amp; Provision
-                    </button>
-                  )}
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      </div>
+      {activeTab === 'tenants' && (
+        <DeveloperTenantsSection
+          summary={consoleData?.summary}
+          tenants={consoleData?.tenants || []}
+          onRefresh={loadDeveloperData}
+          onFeedback={setMsg}
+          onError={setErr}
+        />
+      )}
 
-      {/* Infrastructure Telemetry & Encrypted Backups */}
-      <div className="grid lg:grid-cols-2 gap-6">
-        <div className="gbs-panel p-4 space-y-2 text-xs">
-          <div className="flex items-center gap-2 text-sky-400 font-bold text-sm">
-            <Activity className="w-4 h-4" /> Live Host &amp; DB Telemetry
-          </div>
-          {telemetry?.live ? (
-            <pre className="p-3 rounded bg-slate-950 border border-slate-800 text-[11px] overflow-x-auto text-slate-300">
-              {JSON.stringify(telemetry.live, null, 2)}
-            </pre>
-          ) : (
-            <p className="text-slate-400">Loading telemetry...</p>
-          )}
-        </div>
+      {activeTab === 'countdowns' && (
+        <DeveloperCountdownsSection
+          countdowns={countdowns}
+          analytics={analytics}
+          onRefresh={loadDeveloperData}
+          onFeedback={setMsg}
+          onError={setErr}
+        />
+      )}
 
-        <div className="gbs-panel p-4 space-y-3 text-xs">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sky-400 font-bold text-sm">
-              <HardDrive className="w-4 h-4" /> Encrypted AES-256-GCM Backups ({backups.length})
-            </div>
-            <button onClick={handleCreateBackup} className="gbs-btn-primary py-1.5 px-3 text-xs">Create &amp; Verify Backup</button>
-          </div>
-          <div className="space-y-1.5 max-h-48 overflow-y-auto">
-            {backups.length === 0 ? (
-              <EmptyState
-                title="No records available"
-                description="No encrypted database backups recorded yet. Click Create & Verify Backup to store an AES-256-GCM snapshot."
-              />
-            ) : (
-              backups.map((b) => (
-                <div key={b.id} className="p-2 rounded bg-slate-950/75 border border-slate-800 flex items-center justify-between">
-                  <span className="font-mono text-white">{b.backup_type || 'DATABASE'} ({b.storage_location || 'ARCHIVE'}) • {b.file_size_bytes} B</span>
-                  <span className="text-emerald-300">{b.verification_status}</span>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      </div>
+      {activeTab === 'map' && (
+        <DeveloperMapSection
+          locationsData={locationsData}
+          tenants={consoleData?.tenants || []}
+          onRefresh={loadDeveloperData}
+          onFeedback={setMsg}
+          onError={setErr}
+        />
+      )}
+
+      {activeTab === 'ops' && (
+        <DeveloperSystemOpsSection
+          telemetry={telemetry}
+          maintenanceMode={maintenanceMode}
+          crashReports={crashReports}
+          deployments={deployments}
+          onRefresh={loadDeveloperData}
+          onFeedback={setMsg}
+          onError={setErr}
+        />
+      )}
+
+      {activeTab === 'backups' && (
+        <DeveloperBackupsSection
+          backups={backups}
+          restoreOperations={deployments?.restoreOperations || []}
+          onRefresh={loadDeveloperData}
+          onFeedback={setMsg}
+          onError={setErr}
+        />
+      )}
+
+      {activeTab === 'audit' && (
+        <DeveloperDataAuditSection
+          dataAudit={dataAudit}
+          auditLogs={auditLogs}
+          devices={devices}
+        />
+      )}
     </div>
   );
 }

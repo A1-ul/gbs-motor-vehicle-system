@@ -255,6 +255,15 @@ async function resolveCrash(req, res, next) {
   }
 }
 
+async function getMaintenanceMode(req, res, next) {
+  try {
+    const maintenanceMode = await devService.getMaintenanceModeState();
+    res.status(200).json({ success: true, maintenanceMode });
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function maintenanceMode(req, res, next) {
   try {
     const control = await devService.setMaintenanceMode(req.developer, req.body, req.ip);
@@ -348,6 +357,15 @@ async function getDataAudit(req, res, next) {
   }
 }
 
+async function getDeployments(req, res, next) {
+  try {
+    const data = await devService.getDeveloperDeploymentsOverview(req.developer, req.ip);
+    res.status(200).json({ success: true, ...data });
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function logs(req, res, next) {
   try {
     const entries = await devService.listDeveloperAuditLogs({
@@ -387,6 +405,7 @@ module.exports = {
   diagnostics,
   crashReports,
   resolveCrash,
+  getMaintenanceMode,
   maintenanceMode,
   remoteAction,
   listBackups,
@@ -396,5 +415,6 @@ module.exports = {
   restoreBackup,
   getEnvironment,
   getDataAudit,
+  getDeployments,
   logs
 };

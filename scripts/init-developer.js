@@ -22,6 +22,32 @@ async function ensurePermanentDeveloperAccount(options = {}) {
     };
   }
 
+  // Safely migrate legacy default permanent developer email (developer@gbs-uimdes.internal -> configured official email)
+  if (!options.email && email !== 'developer@gbs-uimdes.internal') {
+    const legacyRes = await query(
+      "SELECT id, email FROM developer_accounts WHERE LOWER(email) = 'developer@gbs-uimdes.internal' AND is_permanent = TRUE LIMIT 1"
+    );
+    if (legacyRes.rows.length > 0) {
+      const migrated = await query(
+        `UPDATE developer_accounts
+         SET email = $2, updated_at = NOW()
+         WHERE id = $1
+         RETURNING id, email, full_name, mfa_enabled, account_status, created_at`,
+        [legacyRes.rows[0].id, email]
+      );
+      await query(
+        `INSERT INTO developer_audit_logs (developer_id, log_channel, action, severity, metadata)
+         VALUES ($1, 'SECURITY', 'PERMANENT_DEVELOPER_EMAIL_MIGRATED', 'INFO', $2)`,
+        [migrated.rows[0].id, JSON.stringify({ fromEmail: legacyRes.rows[0].email, toEmail: email })]
+      );
+      return {
+        created: false,
+        migrated: true,
+        developer: migrated.rows[0]
+      };
+    }
+  }
+
   if (!initialPassword || initialPassword.length < 10) {
     throw new Error('DEVELOPER_INITIAL_PASSWORD must be configured with at least 10 characters to bootstrap permanent developer account.');
   }

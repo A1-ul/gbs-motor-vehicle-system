@@ -60,7 +60,7 @@ const config = {
   },
 
   developer: {
-    email: process.env.DEVELOPER_EMAIL || 'developer@gbs-uimdes.internal',
+    email: process.env.DEVELOPER_EMAIL || 'gabosei48@gmail.com',
     initialPassword: process.env.DEVELOPER_INITIAL_PASSWORD || '',
     totpIssuer: process.env.DEVELOPER_TOTP_ISSUER || 'GBS-UIMDES-DEV-CONTROL'
   },

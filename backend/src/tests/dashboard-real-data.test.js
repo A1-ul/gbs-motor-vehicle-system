@@ -81,12 +81,16 @@ describe('Phase 15 — Production Data Activation, Zero-Record Empty States & Li
       expect(src).toContain('EmptyState');
     }
 
-    // Confirm HiddenDeveloperPortal uses real backend fields (pins, backupType, backup_type)
-    const devSrc = fs.readFileSync(devPortalPath, 'utf8');
-    expect(devSrc).toContain('l.pins');
-    expect(devSrc).toContain("backupType: 'DATABASE'");
-    expect(devSrc).toContain('b.backup_type');
-    expect(devSrc).not.toContain('backupScope');
+    // Confirm Developer Control Center sections use real backend fields (pins, backupType, backup_type)
+    const devDir = path.resolve(__dirname, '../../../frontend/src/pages/developer');
+    const devSources = [
+      fs.readFileSync(devPortalPath, 'utf8'),
+      ...fs.readdirSync(devDir).filter((f) => f.endsWith('.jsx')).map((f) => fs.readFileSync(path.join(devDir, f), 'utf8'))
+    ].join('\n');
+    expect(devSources).toContain('locationsData?.pins');
+    expect(devSources).toContain("backupType: 'DATABASE'");
+    expect(devSources).toContain('b.backup_type');
+    expect(devSources).not.toContain('backupScope');
   });
 
   test('REQ-058 & REQ-059: Freshly approved tenant starts at truthful 0 records and reflects real registrations/machines immediately across Developer, Admin & Staff APIs', async () => {

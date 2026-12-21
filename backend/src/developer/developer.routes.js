@@ -117,8 +117,10 @@ router.get('/telemetry', controller.telemetry);
 router.get('/diagnostics', controller.diagnostics);
 router.get('/crash-reports', controller.crashReports);
 router.patch('/crash-reports/:crashId/resolve', controller.resolveCrash);
+router.get('/remote/maintenance-mode', controller.getMaintenanceMode);
 router.post('/remote/maintenance-mode', validateRequest(maintenanceSchema), controller.maintenanceMode);
 router.post('/remote/action', validateRequest(remoteActionSchema), controller.remoteAction);
+router.get('/deployments', controller.getDeployments);
 
 // Encrypted Backup, Download & Protected Restore
 router.get('/backups', controller.listBackups);

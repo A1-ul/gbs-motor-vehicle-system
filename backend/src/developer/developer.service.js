@@ -21,6 +21,7 @@ const { getSocketServer } = require('../realtime/socket.server');
 const { listLogFiles } = require('../../../storage/logs/log-rotator');
 const { haversineMeters } = require('../config/geo');
 const devRepo = require('./developer.repository');
+const { getMaintenanceModeState, getDeploymentAndHistoryOverview } = require('./developer-actions.service');
 
 function httpError(statusCode, code, message, details = null) {
   const err = new Error(message);
@@ -476,6 +477,15 @@ async function executeTenantLifecycleCommand(tenantId, developer, command, paylo
   }
 
   await broadcastDeveloperCountdowns().catch(() => {});
+  const io = getSocketServer();
+  if (io) {
+    io.of('/developer').emit('developer:tenant-updated', {
+      tenantId,
+      command,
+      status: updatedTenant.status,
+      updatedAt: new Date().toISOString()
+    });
+  }
   return updatedTenant;
 }
 
@@ -1191,6 +1201,18 @@ async function getDeveloperDataAudit(developer, ipAddress = null) {
   return report;
 }
 
+async function getDeveloperDeploymentsOverview(developer, ipAddress = null) {
+  const overview = await getDeploymentAndHistoryOverview();
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'ACTIVITY',
+    action: 'DEPLOYMENTS_HISTORY_VIEWED',
+    ipAddress,
+    metadata: { migrationsAppliedCount: overview.migrationsAppliedCount }
+  });
+  return overview;
+}
+
 async function listDeveloperAuditLogs({ channel = null, limit = 100 } = {}) {
   const params = [];
   let where = '';
@@ -1252,5 +1274,7 @@ module.exports = {
   restoreBackupToDatabase,
   getDeveloperEnvironmentInfo,
   getDeveloperDataAudit,
+  getDeveloperDeploymentsOverview,
+  getMaintenanceModeState,
   listDeveloperAuditLogs
 };

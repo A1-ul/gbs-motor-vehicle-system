@@ -36,7 +36,7 @@ services:
       - key: ENCRYPTION_KEY
         generateValue: true
       - key: DEVELOPER_EMAIL
-        value: developer@gbs-uimdes.internal
+        value: gabosei48@gmail.com
       - key: DEVELOPER_INITIAL_PASSWORD
         generateValue: true
       - key: HARDWARE_DEFAULT_MODE
