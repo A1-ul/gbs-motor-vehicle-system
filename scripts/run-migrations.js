@@ -88,6 +88,22 @@ async function migrateDown(options = {}) {
   const all = Boolean(options.all);
 
   try {
+    // Production rollback safety guard: refuse destructive rollback on a PRODUCTION-stamped database
+    try {
+      const envRes = await client.query('SELECT environment FROM public.system_environment WHERE id = 1');
+      if (
+        envRes.rows.length > 0 &&
+        envRes.rows[0].environment === 'PRODUCTION' &&
+        process.env.ALLOW_PRODUCTION_ROLLBACK !== 'true'
+      ) {
+        throw new Error('Refusing rollback: database is stamped PRODUCTION');
+      }
+    } catch (err) {
+      if (err.code !== '42P01') {
+        throw err;
+      }
+    }
+
     await ensureMigrationsTable(client);
     const existingRes = await client.query('SELECT version, filename FROM public.schema_migrations ORDER BY version DESC');
     const targets = all ? existingRes.rows : existingRes.rows.slice(0, 1);

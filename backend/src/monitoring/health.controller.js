@@ -2,6 +2,7 @@
 
 const { collectLiveSystemTelemetry } = require('./telemetry.service');
 const { MODULE_REGISTRY } = require('../config/constants');
+const { getEnvironmentStatus } = require('../config/environment');
 
 let lastStartupVerificationReport = null;
 
@@ -15,10 +16,13 @@ function getStartupVerificationReport() {
 
 async function getHealth(req, res, next) {
   try {
-    const telemetry = await collectLiveSystemTelemetry();
+    const [telemetry, envStatus] = await Promise.all([
+      collectLiveSystemTelemetry(),
+      getEnvironmentStatus()
+    ]);
     const dbOk = telemetry.services.database.status === 'CONNECTED';
     const storageOk = telemetry.services.storage.allWritable;
-    const overallStatus = dbOk && storageOk ? 'HEALTHY' : 'DEGRADED';
+    const overallStatus = dbOk && storageOk && !envStatus.criticalMismatch ? 'HEALTHY' : 'DEGRADED';
 
     res.status(dbOk ? 200 : 503).json({
       success: dbOk,
@@ -27,12 +31,17 @@ async function getHealth(req, res, next) {
       company: 'GBS COMPANY OF MANAGEMENT SYSTEMS',
       timestamp: telemetry.timestamp,
       uptimeSeconds: telemetry.uptimeSeconds,
+      environment: {
+        app: envStatus.appEnvironment,
+        database: envStatus.databaseEnvironment,
+        matched: envStatus.matched
+      },
       services: {
         database: telemetry.services.database.status,
         databaseLatencyMs: telemetry.services.database.latencyMs,
         redis: telemetry.services.redis.status,
         bullmqReady: telemetry.services.redis.bullmqReady,
-        queueEngine: telemetry.services.redis.queueBackend || 'UNCONFIGURED',
+        queueEngine: telemetry.services.redis.bullmqReady ? 'BULLMQ_REDIS' : 'POSTGRESQL_DURABLE_QUEUE',
         storage: telemetry.services.storage.status
       },
       modules: {

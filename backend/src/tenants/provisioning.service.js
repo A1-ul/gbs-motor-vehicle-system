@@ -43,8 +43,8 @@ async function submitTenantRegistration(payload) {
 
     const tenantRes = await client.query(
       `INSERT INTO tenants
-        (tenant_uid, tenant_code, institution_uid, subscription_uid, name, status, settings)
-       VALUES ($1, $2, $3, $4, $5, 'PENDING', $6)
+        (tenant_uid, tenant_code, institution_uid, subscription_uid, name, status, record_source, settings)
+       VALUES ($1, $2, $3, $4, $5, 'PENDING', 'PUBLIC_REGISTRATION', $6)
        RETURNING *`,
       [
         ids.tenantUid,
@@ -71,8 +71,8 @@ async function submitTenantRegistration(payload) {
         (tenant_id, institution_name, institution_type, country, region, city, physical_address,
          gps_latitude, gps_longitude, official_email, official_phone, website, registration_number,
          business_license_number, tax_id_number, institution_logo_url, rep_full_name, rep_position,
-         rep_email, rep_phone, terms_accepted, privacy_accepted, data_processing_consent)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)`,
+         rep_email, rep_phone, terms_accepted, privacy_accepted, data_processing_consent, record_source)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,'PUBLIC_REGISTRATION')`,
       [
         tenant.id,
         payload.institutionName,
@@ -101,15 +101,15 @@ async function submitTenantRegistration(payload) {
     );
 
     const subRes = await client.query(
-      `INSERT INTO subscriptions (tenant_id, subscription_uid, plan_id, status, billing_cycle)
-       VALUES ($1, $2, $3, 'PENDING', $4)
+      `INSERT INTO subscriptions (tenant_id, subscription_uid, plan_id, status, billing_cycle, record_source)
+       VALUES ($1, $2, $3, 'PENDING', $4, 'PUBLIC_REGISTRATION')
        RETURNING *`,
       [tenant.id, ids.subscriptionUid, plan.id, payload.billingCycle || 'MONTHLY']
     );
 
     await client.query(
-      `INSERT INTO subscription_history (subscription_id, tenant_id, previous_status, new_status, changed_by_actor_type, reason)
-       VALUES ($1, $2, NULL, 'PENDING', 'TENANT_ADMIN', 'Institution registration submitted awaiting Developer review')`,
+      `INSERT INTO subscription_history (subscription_id, tenant_id, previous_status, new_status, changed_by_actor_type, reason, record_source)
+       VALUES ($1, $2, NULL, 'PENDING', 'TENANT_ADMIN', 'Institution registration submitted awaiting Developer review', 'PUBLIC_REGISTRATION')`,
       [subRes.rows[0].id, tenant.id]
     );
 
@@ -189,8 +189,8 @@ async function approveAndProvisionTenant(tenantId, developerId, options = {}) {
     let adminDeptId = null;
     for (const [code, name, desc] of defaultDepts) {
       const dRes = await client.query(
-        `INSERT INTO departments (tenant_id, code, name, description)
-         VALUES ($1, $2, $3, $4)
+        `INSERT INTO departments (tenant_id, code, name, description, record_source)
+         VALUES ($1, $2, $3, $4, 'DEVELOPER_CONSOLE')
          ON CONFLICT (tenant_id, code) DO UPDATE SET name = EXCLUDED.name
          RETURNING id`,
         [tenantId, code, name, desc]
@@ -201,8 +201,8 @@ async function approveAndProvisionTenant(tenantId, developerId, options = {}) {
     // 2. Provision initial Organization Administrator (active & approved)
     const adminRes = await client.query(
       `INSERT INTO users
-        (tenant_id, department_id, role_code, full_name, email, phone, password_hash, email_verified, approval_status, account_status, approved_at)
-       VALUES ($1, $2, 'TENANT_ADMIN', $3, LOWER($4), $5, $6, TRUE, 'APPROVED', 'ACTIVE', NOW())
+        (tenant_id, department_id, role_code, full_name, email, phone, password_hash, email_verified, approval_status, account_status, approved_at, record_source)
+       VALUES ($1, $2, 'TENANT_ADMIN', $3, LOWER($4), $5, $6, TRUE, 'APPROVED', 'ACTIVE', NOW(), 'DEVELOPER_CONSOLE')
        ON CONFLICT (tenant_id, email) DO UPDATE SET account_status = 'ACTIVE', approval_status = 'APPROVED'
        RETURNING id, full_name, email, role_code`,
       [tenantId, adminDeptId, pendingAdmin.fullName, pendingAdmin.email, pendingAdmin.phone || null, pendingAdmin.passwordHash]
@@ -246,8 +246,8 @@ async function approveAndProvisionTenant(tenantId, developerId, options = {}) {
 
     await client.query(
       `INSERT INTO subscription_history
-        (subscription_id, tenant_id, previous_status, new_status, changed_by_actor_type, changed_by_actor_id, reason)
-       VALUES ($1, $2, $3, 'ACTIVE_TRIAL', 'DEVELOPER', $4, $5)`,
+        (subscription_id, tenant_id, previous_status, new_status, changed_by_actor_type, changed_by_actor_id, reason, record_source)
+       VALUES ($1, $2, $3, 'ACTIVE_TRIAL', 'DEVELOPER', $4, $5, 'DEVELOPER_CONSOLE')`,
       [tenant.subscription_id, tenantId, tenant.status, developerId, `Developer approved & provisioned ${trialDays}-day trial`]
     );
 
@@ -256,8 +256,8 @@ async function approveAndProvisionTenant(tenantId, developerId, options = {}) {
     const lng = tenant.gps_longitude !== null ? Number(tenant.gps_longitude) : -0.1870;
     const locRes = await client.query(
       `INSERT INTO tenant_locations
-        (tenant_id, branch_name, country, region, city, latitude, longitude, online_status, nearest_support_team)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, 'ONLINE', 'GBS Regional Engineering Desk')
+        (tenant_id, branch_name, country, region, city, latitude, longitude, online_status, nearest_support_team, record_source)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'ONLINE', 'GBS Regional Engineering Desk', 'DEVELOPER_CONSOLE')
        RETURNING id`,
       [tenantId, `${tenant.institution_name} HQ`, tenant.country, tenant.region, tenant.city, lat, lng]
     );
@@ -270,8 +270,8 @@ async function approveAndProvisionTenant(tenantId, developerId, options = {}) {
 
     // 6. Welcome notification for newly provisioned Tenant Admin
     await client.query(
-      `INSERT INTO notifications (tenant_id, recipient_user_id, category, severity, title, message)
-       VALUES ($1, $2, 'SYSTEM_NOTICE', 'INFO', 'Organization Provisioned & Active', $3)`,
+      `INSERT INTO notifications (tenant_id, recipient_user_id, category, severity, title, message, record_source)
+       VALUES ($1, $2, 'SYSTEM_NOTICE', 'INFO', 'Organization Provisioned & Active', $3, 'DEVELOPER_CONSOLE')`,
       [
         tenantId,
         adminUser.id,

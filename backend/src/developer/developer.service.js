@@ -1,5 +1,6 @@
 'use strict';
 
+const crypto = require('crypto');
 const { query, getPool } = require('../config/database');
 const { getRedisClient } = require('../config/redis');
 const { verifyPassword, hashPassword, validatePasswordStrength } = require('../security/password.service');
@@ -7,9 +8,11 @@ const { decryptText, randomHex, sha256Hex } = require('../security/crypto.servic
 const { verifyTotpCode } = require('../security/mfa.service');
 const { signDeveloperToken } = require('../security/token.service');
 const { collectLiveSystemTelemetry } = require('../monitoring/telemetry.service');
+const { getEnvironmentStatus } = require('../config/environment');
+const { buildDataAuditReport } = require('../monitoring/data-audit.service');
 const { getQueueHealthSummary } = require('../queues/queue.manager');
-const { createEncryptedDatabaseBackup } = require('../queues/backup.worker');
-const { verifyAndTestRestoreBackup } = require('../../../scripts/verify-backup');
+const { createEncryptedDatabaseBackup, loadEncryptedBackupBytes } = require('../queues/backup.worker');
+const { verifyAndTestRestoreBackup, decodeBackupPayload } = require('../../../scripts/verify-backup');
 const { approveAndProvisionTenant } = require('../tenants/provisioning.service');
 const { computeCountdown, evaluateAllSubscriptionCountdowns } = require('../tenants/countdown.engine');
 const { broadcastDeveloperCountdowns, startCountdownScheduler, stopCountdownScheduler } = require('../queues/countdown.scheduler');
@@ -867,6 +870,327 @@ async function verifyRestoreBackup(developer, backupId, ipAddress = null) {
   return out;
 }
 
+const RESTORE_PROTECTED_TABLES = new Set([
+  'backup_records',
+  'backup_archives',
+  'recovery_validations',
+  'restore_operations',
+  'schema_migrations',
+  'system_environment'
+]);
+
+async function recordRestoreAttempt({
+  backupId,
+  preRestoreBackupId = null,
+  developerId,
+  reason,
+  status,
+  tablesRestored = null,
+  rowsRestored = null,
+  error = null
+}) {
+  try {
+    const res = await query(
+      `INSERT INTO public.restore_operations
+        (backup_id, pre_restore_backup_id, requested_by_developer_id, reason, status, tables_restored, rows_restored, error)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING *`,
+      [backupId, preRestoreBackupId, developerId, String(reason || '(none)'), status, tablesRestored, rowsRestored, error]
+    );
+    return res.rows[0];
+  } catch (_) {
+    return null;
+  }
+}
+
+async function downloadEncryptedBackup(developer, backupId, ipAddress = null) {
+  const loaded = await loadEncryptedBackupBytes(backupId);
+  if (!loaded) {
+    throw httpError(404, 'BACKUP_NOT_FOUND', `Backup ${backupId} not found.`);
+  }
+  if (!loaded.encryptedBytes) {
+    throw httpError(404, 'BACKUP_PAYLOAD_UNAVAILABLE', loaded.missingReason || 'Encrypted backup payload is unavailable.');
+  }
+
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'AUDIT',
+    action: 'ENCRYPTED_BACKUP_DOWNLOADED',
+    ipAddress,
+    metadata: { backupId, sizeBytes: loaded.encryptedBytes.length, sha256: loaded.record.sha256_checksum }
+  });
+
+  return {
+    filename: `gbs-backup-${loaded.record.backup_type.toLowerCase()}-${backupId.slice(0, 8)}.enc`,
+    encryptedBytes: loaded.encryptedBytes,
+    sha256Checksum: loaded.record.sha256_checksum
+  };
+}
+
+async function restoreBackupToDatabase(developer, backupId, { totpCode, confirmationPhrase, reason } = {}, ipAddress = null) {
+  const cleanReason = String(reason || '').trim();
+  const loaded = await loadEncryptedBackupBytes(backupId);
+  if (!loaded) {
+    throw httpError(404, 'BACKUP_NOT_FOUND', `Backup ${backupId} not found.`);
+  }
+  const { record, encryptedBytes, compression, missingReason } = loaded;
+
+  async function refuse(statusCode, code, message) {
+    await recordRestoreAttempt({
+      backupId,
+      developerId: developer.id,
+      reason: cleanReason || message,
+      status: 'REFUSED',
+      error: `${code}: ${message}`
+    });
+    await devRepo.recordDeveloperLog({
+      developerId: developer.id,
+      channel: 'SECURITY',
+      action: 'BACKUP_RESTORE_REFUSED',
+      ipAddress,
+      severity: 'HIGH',
+      metadata: { backupId, code, message }
+    });
+    throw httpError(statusCode, code, message);
+  }
+
+  if (record.verification_status !== 'VERIFIED') {
+    await refuse(409, 'BACKUP_NOT_VERIFIED', `Backup must be VERIFIED before restore (current status: ${record.verification_status}).`);
+  }
+
+  const expectedPhrase = `RESTORE ${backupId.slice(0, 8)}`;
+  if (String(confirmationPhrase || '').trim() !== expectedPhrase) {
+    await refuse(400, 'INVALID_CONFIRMATION_PHRASE', `Confirmation phrase must exactly equal "${expectedPhrase}".`);
+  }
+
+  if (cleanReason.length < 10) {
+    await refuse(400, 'REASON_TOO_SHORT', 'Restore reason must be at least 10 characters.');
+  }
+
+  const devRes = await query('SELECT id, totp_secret_encrypted FROM public.developer_accounts WHERE id = $1', [developer.id]);
+  if (devRes.rows.length === 0) {
+    await refuse(401, 'DEVELOPER_NOT_FOUND', 'Developer account not found.');
+  }
+  const totpSecret = decryptText(devRes.rows[0].totp_secret_encrypted);
+  if (!verifyTotpCode(totpCode, totpSecret)) {
+    await refuse(401, 'INVALID_MFA_CODE', 'Valid TOTP MFA verification code is required to execute database restore.');
+  }
+
+  if (!encryptedBytes) {
+    await refuse(409, 'BACKUP_PAYLOAD_UNAVAILABLE', missingReason || 'Backup encrypted payload is missing.');
+  }
+
+  const actualHash = crypto.createHash('sha256').update(encryptedBytes).digest('hex');
+  if (actualHash !== record.sha256_checksum) {
+    await refuse(409, 'BACKUP_CHECKSUM_MISMATCH', 'Backup SHA-256 checksum mismatch; restore refused.');
+  }
+
+  const parsed = decodeBackupPayload(record, encryptedBytes, compression);
+  if (!parsed || parsed.format !== 'GBS_UIMDES_ENCRYPTED_BACKUP_V2' || !parsed.tables) {
+    await refuse(422, 'UNSUPPORTED_BACKUP_FORMAT', 'Only verified V2 full-row backups can be restored.');
+  }
+
+  const currentMigRes = await query('SELECT version FROM public.schema_migrations ORDER BY version ASC');
+  const currentVersions = currentMigRes.rows.map((r) => r.version);
+  const backupVersions = Array.isArray(record.schema_versions) && record.schema_versions.length > 0
+    ? record.schema_versions
+    : (Array.isArray(parsed.metadata?.schemaVersions) ? parsed.metadata.schemaVersions : []);
+
+  if (JSON.stringify(currentVersions) !== JSON.stringify(backupVersions)) {
+    await refuse(
+      409,
+      'SCHEMA_VERSION_MISMATCH',
+      `Backup schema versions [${backupVersions.join(',')}] do not match current database [${currentVersions.join(',')}].`
+    );
+  }
+
+  // Mandatory safety net: create a PRE_RESTORE backup before touching any table
+  const preRestoreBackup = await createEncryptedDatabaseBackup({
+    backupType: 'DATABASE',
+    triggerMode: 'PRE_RESTORE',
+    developerId: developer.id
+  });
+
+  const pool = getPool();
+  const client = await pool.connect();
+  let tablesRestored = 0;
+  let rowsRestored = 0;
+
+  try {
+    await client.query('BEGIN');
+    await client.query('SET CONSTRAINTS ALL DEFERRED');
+
+    const currentTablesRes = await client.query(
+      `SELECT table_name
+       FROM information_schema.tables
+       WHERE table_schema = 'public' AND table_type = 'BASE TABLE'`
+    );
+    const currentTablesSet = new Set(currentTablesRes.rows.map((r) => r.table_name));
+
+    const targetTables = Object.keys(parsed.tables).filter(
+      (tbl) => currentTablesSet.has(tbl) && !RESTORE_PROTECTED_TABLES.has(tbl)
+    );
+
+    // Protected audit/backup tables hold FKs to developer_accounts, so truncate all other target tables
+    // in one atomic statement and reconcile developer_accounts non-destructively via upsert.
+    const truncatableTables = targetTables.filter((tbl) => tbl !== 'developer_accounts');
+    if (truncatableTables.length > 0) {
+      const quoted = truncatableTables.map((t) => `"public"."${t}"`).join(', ');
+      await client.query(`TRUNCATE TABLE ${quoted}`);
+    }
+
+    if (targetTables.includes('developer_accounts')) {
+      const devEntry = parsed.tables.developer_accounts;
+      const devRows = Array.isArray(devEntry?.rows) ? devEntry.rows : [];
+      if (devRows.length > 0) {
+        const devCols = (Array.isArray(devEntry.columns) && devEntry.columns.length > 0)
+          ? devEntry.columns
+          : Object.keys(devRows[0]);
+        const updateCols = devCols
+          .filter((c) => c !== 'id')
+          .map((c) => `"${c}" = EXCLUDED."${c}"`)
+          .join(', ');
+        await client.query(
+          `INSERT INTO "public"."developer_accounts"
+           SELECT * FROM jsonb_populate_recordset(NULL::"public"."developer_accounts", $1::jsonb)
+           ON CONFLICT (id) DO UPDATE SET ${updateCols}`,
+          [JSON.stringify(devRows)]
+        );
+      }
+      tablesRestored += 1;
+      rowsRestored += devRows.length;
+    }
+
+    for (const tbl of truncatableTables) {
+      const entry = parsed.tables[tbl];
+      const rows = Array.isArray(entry?.rows) ? entry.rows : [];
+      if (rows.length > 0) {
+        await client.query(
+          `INSERT INTO "public"."${tbl}"
+           SELECT * FROM jsonb_populate_recordset(NULL::"public"."${tbl}", $1::jsonb)`,
+          [JSON.stringify(rows)]
+        );
+      }
+      tablesRestored += 1;
+      rowsRestored += rows.length;
+    }
+
+    // Reset integer serial / identity sequences on restored tables
+    const seqColsRes = await client.query(
+      `SELECT table_name, column_name
+       FROM information_schema.columns
+       WHERE table_schema = 'public'
+         AND (column_default LIKE 'nextval(%' OR is_identity = 'YES')`
+    );
+    for (const sc of seqColsRes.rows) {
+      if (!targetTables.includes(sc.table_name)) continue;
+      const seqNameRes = await client.query(
+        'SELECT pg_get_serial_sequence($1, $2) AS seq',
+        [`public."${sc.table_name}"`, sc.column_name]
+      );
+      const seqName = seqNameRes.rows[0]?.seq;
+      if (seqName) {
+        await client.query(
+          `SELECT setval($1, COALESCE((SELECT MAX("${sc.column_name}") FROM "public"."${sc.table_name}"), 1), (SELECT MAX("${sc.column_name}") IS NOT NULL FROM "public"."${sc.table_name}"))`,
+          [seqName]
+        );
+      }
+    }
+
+    await client.query('COMMIT');
+  } catch (err) {
+    try {
+      await client.query('ROLLBACK');
+    } catch (_) {
+      // Ignore rollback errors
+    }
+    await recordRestoreAttempt({
+      backupId,
+      preRestoreBackupId: preRestoreBackup.id,
+      developerId: developer.id,
+      reason: cleanReason,
+      status: 'FAILED',
+      error: err.message
+    });
+    await devRepo.recordDeveloperLog({
+      developerId: developer.id,
+      channel: 'SECURITY',
+      action: 'BACKUP_RESTORE_FAILED',
+      ipAddress,
+      severity: 'CRITICAL',
+      metadata: { backupId, preRestoreBackupId: preRestoreBackup.id, error: err.message }
+    });
+    throw httpError(500, 'BACKUP_RESTORE_FAILED', `Database restore failed and was rolled back cleanly: ${err.message}`);
+  } finally {
+    client.release();
+  }
+
+  const restoreOp = await recordRestoreAttempt({
+    backupId,
+    preRestoreBackupId: preRestoreBackup.id,
+    developerId: developer.id,
+    reason: cleanReason,
+    status: 'COMPLETED',
+    tablesRestored,
+    rowsRestored
+  });
+
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'AUDIT',
+    action: 'BACKUP_RESTORED_TO_DATABASE',
+    ipAddress,
+    severity: 'CRITICAL',
+    metadata: {
+      backupId,
+      preRestoreBackupId: preRestoreBackup.id,
+      tablesRestored,
+      rowsRestored,
+      reason: cleanReason
+    }
+  });
+
+  return {
+    backupId,
+    preRestoreBackupId: preRestoreBackup.id,
+    status: 'COMPLETED',
+    tablesRestored,
+    rowsRestored,
+    restoreOperation: restoreOp
+  };
+}
+
+async function getDeveloperEnvironmentInfo(developer, ipAddress = null) {
+  const environment = await getEnvironmentStatus();
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'ACTIVITY',
+    action: 'ENVIRONMENT_STATUS_VIEWED',
+    ipAddress,
+    metadata: {
+      appEnvironment: environment.appEnvironment,
+      databaseEnvironment: environment.databaseEnvironment,
+      matched: environment.matched
+    }
+  });
+  return environment;
+}
+
+async function getDeveloperDataAudit(developer, ipAddress = null) {
+  const report = await buildDataAuditReport();
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'AUDIT',
+    action: 'DATA_AUDIT_REPORT_VIEWED',
+    ipAddress,
+    metadata: {
+      productionTenants: report.tenants.productionCount,
+      demoTenants: report.tenants.demoCount
+    }
+  });
+  return report;
+}
+
 async function listDeveloperAuditLogs({ channel = null, limit = 100 } = {}) {
   const params = [];
   let where = '';
@@ -924,5 +1248,9 @@ module.exports = {
   listBackupsWithValidations,
   triggerEncryptedBackup,
   verifyRestoreBackup,
+  downloadEncryptedBackup,
+  restoreBackupToDatabase,
+  getDeveloperEnvironmentInfo,
+  getDeveloperDataAudit,
   listDeveloperAuditLogs
 };

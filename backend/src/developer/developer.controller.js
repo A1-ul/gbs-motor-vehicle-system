@@ -300,6 +300,54 @@ async function verifyRestoreBackup(req, res, next) {
   }
 }
 
+async function downloadBackup(req, res, next) {
+  try {
+    const { filename, encryptedBytes, sha256Checksum } = await devService.downloadEncryptedBackup(
+      req.developer,
+      req.params.backupId,
+      req.ip
+    );
+    res.setHeader('Content-Type', 'application/octet-stream');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('X-Backup-SHA256', sha256Checksum);
+    res.status(200).send(encryptedBytes);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function restoreBackup(req, res, next) {
+  try {
+    const result = await devService.restoreBackupToDatabase(
+      req.developer,
+      req.params.backupId,
+      req.body,
+      req.ip
+    );
+    res.status(200).json({ success: true, ...result });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getEnvironment(req, res, next) {
+  try {
+    const environment = await devService.getDeveloperEnvironmentInfo(req.developer, req.ip);
+    res.status(200).json({ success: true, environment });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getDataAudit(req, res, next) {
+  try {
+    const audit = await devService.getDeveloperDataAudit(req.developer, req.ip);
+    res.status(200).json({ success: true, audit });
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function logs(req, res, next) {
   try {
     const entries = await devService.listDeveloperAuditLogs({
@@ -344,5 +392,9 @@ module.exports = {
   listBackups,
   createBackup,
   verifyRestoreBackup,
+  downloadBackup,
+  restoreBackup,
+  getEnvironment,
+  getDataAudit,
   logs
 };

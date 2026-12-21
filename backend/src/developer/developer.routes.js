@@ -70,7 +70,13 @@ const remoteActionSchema = z.object({
 
 const backupSchema = z.object({
   backupType: z.enum(['DATABASE', 'MEDIA', 'DOCUMENTS', 'CONFIG', 'FULL']).optional(),
-  triggerMode: z.enum(['AUTOMATIC', 'MANUAL']).optional()
+  triggerMode: z.enum(['AUTOMATIC', 'MANUAL', 'PRE_RESTORE', 'PRE_MIGRATION']).optional()
+});
+
+const restoreBackupSchema = z.object({
+  totpCode: z.string().max(16).optional().default(''),
+  confirmationPhrase: z.string().max(100).optional().default(''),
+  reason: z.string().max(500).optional().default('')
 });
 
 // Hidden Developer Auth (never exposed in tenant navigation)
@@ -114,10 +120,16 @@ router.patch('/crash-reports/:crashId/resolve', controller.resolveCrash);
 router.post('/remote/maintenance-mode', validateRequest(maintenanceSchema), controller.maintenanceMode);
 router.post('/remote/action', validateRequest(remoteActionSchema), controller.remoteAction);
 
-// Encrypted Backup & Test-Restore Verification
+// Encrypted Backup, Download & Protected Restore
 router.get('/backups', controller.listBackups);
 router.post('/backups', validateRequest(backupSchema), controller.createBackup);
 router.post('/backups/:backupId/verify-restore', controller.verifyRestoreBackup);
+router.get('/backups/:backupId/download', controller.downloadBackup);
+router.post('/backups/:backupId/restore', validateRequest(restoreBackupSchema), controller.restoreBackup);
+
+// Environment Identity & Read-Only Production Data Audit
+router.get('/environment', controller.getEnvironment);
+router.get('/data-audit', controller.getDataAudit);
 
 // Five-Channel Developer Audit Trail
 router.get('/logs', controller.logs);

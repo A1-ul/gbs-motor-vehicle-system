@@ -82,8 +82,8 @@ async function evaluateAllSubscriptionCountdowns(nowDate = new Date()) {
         await query("UPDATE subscriptions SET status = 'TRIAL_EXPIRED', updated_at = NOW() WHERE id = $1", [sub.id]);
         await query("UPDATE tenants SET status = 'TRIAL_EXPIRED', updated_at = NOW() WHERE id = $1", [sub.tenant_id]);
         await query(
-          `INSERT INTO subscription_history (subscription_id, tenant_id, previous_status, new_status, changed_by_actor_type, reason)
-           VALUES ($1, $2, $3, 'TRIAL_EXPIRED', 'SYSTEM_SCHEDULER', 'Day 0 automated trial expiration — tenant data preserved intact')`,
+          `INSERT INTO subscription_history (subscription_id, tenant_id, previous_status, new_status, changed_by_actor_type, reason, record_source)
+           VALUES ($1, $2, $3, 'TRIAL_EXPIRED', 'SYSTEM_SCHEDULER', 'Day 0 automated trial expiration — tenant data preserved intact', 'AUTOMATED_JOB')`,
           [sub.id, sub.tenant_id, sub.status]
         );
         await notifyTenantAdmins(sub.tenant_id, {

@@ -1,0 +1,42 @@
+{
+  "capturedAt": "2026-12-21T17:03:00Z",
+  "policy": "READ_ONLY — counts only, zero personal data, zero records modified or deleted",
+  "neonProject": "gbs-uimdes (delicate-dew-34775446)",
+  "backupBranch": {
+    "name": "backup-pre-stage2-20261220",
+    "branchId": "br-dark-bird-arohvf9c",
+    "parentBranch": "production (br-summer-night-ar731ob8)",
+    "createdAt": "2026-12-21T16:58:39Z",
+    "autoDelete": "Never"
+  },
+  "database": {
+    "name": "neondb",
+    "version": "PostgreSQL 18.7 (fc890652) on aarch64-unknown-linux-gnu",
+    "totalUserTables": 91,
+    "totalLiveRows": 318,
+    "schemaMigrationsApplied": 9
+  },
+  "tenants": {
+    "productionCount": 0,
+    "demoCount": 1,
+    "expiredDemoCount": 1,
+    "breakdown": [
+      { "is_demo_sandbox": true, "status": "TRIAL_EXPIRED", "count": 1 }
+    ]
+  },
+  "users": {
+    "productionCount": 0,
+    "demoCount": 6,
+    "breakdown": [
+      { "is_demo_sandbox": true, "role_code": "ENGINEER", "account_status": "ACTIVE", "count": 1 },
+      { "is_demo_sandbox": true, "role_code": "MANUFACTURER_TECH", "account_status": "ACTIVE", "count": 1 },
+      { "is_demo_sandbox": true, "role_code": "MECHANIC", "account_status": "ACTIVE", "count": 1 },
+      { "is_demo_sandbox": true, "role_code": "OPERATOR", "account_status": "ACTIVE", "count": 1 },
+      { "is_demo_sandbox": true, "role_code": "TENANT_ADMIN", "account_status": "ACTIVE", "count": 1 },
+      { "is_demo_sandbox": true, "role_code": "VEHICLE_OWNER", "account_status": "ACTIVE", "count": 1 }
+    ]
+  },
+  "developerAccountsCount": 1,
+  "backupRecordsCount": 0,
+  "nonZeroTablesCount": 49
+}

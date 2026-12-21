@@ -3,16 +3,28 @@
 const { startServer } = require('./backend/src/startup');
 const { migrateUp, seedReferenceCatalogs } = require('./scripts/run-migrations');
 const { ensurePermanentDeveloperAccount } = require('./scripts/init-developer');
+const { stampDatabaseEnvironment } = require('./backend/src/config/environment');
 
 async function bootstrapDatabaseOnBoot() {
-  if (process.env.RUN_MIGRATIONS_ON_BOOT === 'false') {
-    return;
+  const shouldMigrate = process.env.RUN_MIGRATIONS_ON_BOOT !== 'false';
+  if (shouldMigrate) {
+    await migrateUp({ silent: false });
   }
-  await migrateUp({ silent: false });
-  await seedReferenceCatalogs({ silent: true });
 
-  if (process.env.DEVELOPER_INITIAL_PASSWORD && process.env.DEVELOPER_INITIAL_PASSWORD.length >= 10) {
-    await ensurePermanentDeveloperAccount({ silent: true });
+  try {
+    await stampDatabaseEnvironment();
+  } catch (err) {
+    if (err.code !== '42P01') {
+      throw err;
+    }
+  }
+
+  if (shouldMigrate) {
+    await seedReferenceCatalogs({ silent: true });
+
+    if (process.env.DEVELOPER_INITIAL_PASSWORD && process.env.DEVELOPER_INITIAL_PASSWORD.length >= 10) {
+      await ensurePermanentDeveloperAccount({ silent: true });
+    }
   }
 }
 

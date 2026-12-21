@@ -58,7 +58,7 @@ describe('Phase 1 — GBS UIMDES Enterprise Foundation & Verified Server Startup
     expect(report.details.database.status).toBe('CONNECTED');
     expect(report.details.database.database).toBe('gbs_uimdes_test');
     expect(report.details.redis.status).toBe('CONNECTED');
-    expect(['BULLMQ_REDIS', 'POSTGRESQL_DURABLE_QUEUE_FALLBACK']).toContain(report.details.redis.queueBackend);
+    expect(['BULLMQ_REDIS', 'POSTGRESQL_DURABLE_QUEUE_FALLBACK', 'POSTGRESQL_DURABLE_QUEUE']).toContain(report.details.redis.queueBackend);
     expect(report.details.storage.allWritable).toBe(true);
     expect(report.details.buildMemory.present).toBe(12);
     expect(report.details.securityPolicies.rolesCount).toBe(7);
@@ -95,7 +95,7 @@ describe('Phase 1 — GBS UIMDES Enterprise Foundation & Verified Server Startup
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.startupVerification.overallReady).toBe(true);
-    expect(res.body.startupVerification.items.length).toBe(10);
+    expect(res.body.startupVerification.items.length).toBe(11);
 
     const serialized = JSON.stringify(res.body);
     expect(serialized).not.toContain('Admin123');

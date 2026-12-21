@@ -34,7 +34,8 @@ async function verifyRedisConnection() {
     return {
       status: 'UNCONFIGURED',
       bullmqReady: false,
-      note: 'REDIS_URL not provided; Redis/BullMQ queue engine unconfigured.'
+      queueBackend: 'POSTGRESQL_DURABLE_QUEUE',
+      note: 'REDIS_URL not provided; PostgreSQL durable job queue active.'
     };
   }
 

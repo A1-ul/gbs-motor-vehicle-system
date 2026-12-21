@@ -6,6 +6,7 @@ const { getPool, query } = require('../config/database');
 const { hashPassword } = require('../security/password.service');
 const { signAccessToken, generateRefreshToken } = require('../security/token.service');
 const { ROLES } = require('../config/constants');
+const { markTenantRowsProvenance } = require('../monitoring/data-audit.service');
 
 function httpError(statusCode, code, message) {
   const err = new Error(message);
@@ -237,6 +238,8 @@ async function createIsolatedDemoSession() {
         [tenant.id, catRes.rows[0].id, cg.id]
       );
     }
+
+    await markTenantRowsProvenance(client, tenant.id, 'DEMO_SANDBOX', 'DEMO');
 
     await client.query('COMMIT');
 

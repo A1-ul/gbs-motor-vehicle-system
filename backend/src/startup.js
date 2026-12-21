@@ -9,7 +9,14 @@ const { closeRedis } = require('./config/redis');
 const { setStartupVerificationReport } = require('./monitoring/health.controller');
 const { logger } = require('./monitoring/logger');
 const { runStartupVerification, formatStartupBanner } = require('../../scripts/startup-verifier');
+const { resolveAppEnvironment } = require('./config/environment');
 const { startCountdownScheduler, stopCountdownScheduler } = require('./queues/countdown.scheduler');
+const {
+  startBackupScheduler,
+  stopBackupScheduler,
+  startDurableQueuePoller,
+  stopDurableQueuePoller
+} = require('./queues/backup.scheduler');
 const { closeMigrationQueue } = require('./queues/migration.worker');
 
 async function startServer(options = {}) {
@@ -42,6 +49,8 @@ async function startServer(options = {}) {
 
   if (!options.disableSchedulers) {
     startCountdownScheduler(options.countdownIntervalMs || 60000);
+    startBackupScheduler(options.backupIntervalMs || 60 * 60 * 1000);
+    startDurableQueuePoller(options.durableQueueIntervalMs || 5000);
   }
 
   const address = httpServer.address();
@@ -55,12 +64,15 @@ async function startServer(options = {}) {
   logger.info('GBS UIMDES Server started and verified cleanly.', {
     host,
     port: actualPort,
+    environment: resolveAppEnvironment(),
     overallStatus: verificationReport.overallStatus
   });
 
   async function shutdown() {
     logger.info('Shutting down GBS UIMDES Server cleanly...');
     stopCountdownScheduler();
+    stopBackupScheduler();
+    stopDurableQueuePoller();
     await closeMigrationQueue();
     await closeSocketServer();
     if (httpServer.listening) {

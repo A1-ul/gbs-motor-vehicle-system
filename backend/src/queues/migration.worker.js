@@ -75,8 +75,8 @@ async function importSingleRow(client, job, actorUserId, mapped) {
     const mIns = await client.query(
       `INSERT INTO registered_machines
         (tenant_id, model_id, generation_id, vin_or_serial, registration_plate, production_year,
-         operating_hours, odometer_km, diagnostic_status, metadata)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'NOT_SCANNED',$9)
+         operating_hours, odometer_km, diagnostic_status, record_source, metadata)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'NOT_SCANNED','DATA_MIGRATION',$9)
        RETURNING id`,
       [
         job.tenant_id,
@@ -114,8 +114,8 @@ async function importSingleRow(client, job, actorUserId, mapped) {
     const uIns = await client.query(
       `INSERT INTO users
         (tenant_id, role_code, full_name, email, phone, password_hash, certification_ref,
-         email_verified, approval_status, account_status, approved_by, approved_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,TRUE,'APPROVED','ACTIVE',$8,NOW())
+         email_verified, approval_status, account_status, approved_by, approved_at, record_source)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,TRUE,'APPROVED','ACTIVE',$8,NOW(),'DATA_MIGRATION')
        RETURNING id`,
       [
         job.tenant_id,
@@ -158,8 +158,8 @@ async function importSingleRow(client, job, actorUserId, mapped) {
       throw new Error(`Machine VIN/Serial ${vin} not found in tenant`);
     }
     const shIns = await client.query(
-      `INSERT INTO service_history (tenant_id, machine_id, technician_user_id, service_summary, total_cost_usd, verified_resolved)
-       VALUES ($1,$2,$3,$4,$5,$6)
+      `INSERT INTO service_history (tenant_id, machine_id, technician_user_id, service_summary, total_cost_usd, verified_resolved, record_source)
+       VALUES ($1,$2,$3,$4,$5,$6,'DATA_MIGRATION')
        RETURNING id`,
       [
         job.tenant_id,

@@ -1,11 +1,13 @@
 'use strict';
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { config, validateEnvironment, getSafeConfigSummary } = require('../backend/src/config/env');
 const { MODULE_REGISTRY } = require('../backend/src/config/constants');
 const { verifyDatabaseConnection, closePool } = require('../backend/src/config/database');
 const { verifyRedisConnection, closeRedis } = require('../backend/src/config/redis');
+const { getEnvironmentStatus, resolveAppEnvironment } = require('../backend/src/config/environment');
 const { verifyStorageSubsystems } = require('../storage/storage-manager');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -82,9 +84,10 @@ async function runStartupVerification(options = {}) {
   const storage = verifyStorageSubsystems();
   const frontendBundle = verifyFrontendBundle();
 
-  const [database, redis] = await Promise.all([
+  const [database, redis, envStatus] = await Promise.all([
     verifyDatabaseConnection(),
-    verifyRedisConnection()
+    verifyRedisConnection(),
+    getEnvironmentStatus()
   ]);
 
   const activeModules = MODULE_REGISTRY.filter((m) => m.status === 'ACTIVE');
@@ -118,7 +121,9 @@ async function runStartupVerification(options = {}) {
       status: redis.status === 'CONNECTED' ? 'OK' : (redis.status === 'UNCONFIGURED' ? 'WARN' : 'FAIL'),
       details: redis.status === 'CONNECTED'
         ? `version=${redis.version} | latency=${redis.latencyMs}ms | bullmqReady=${redis.bullmqReady} | queueEngine=${redis.queueBackend}`
-        : `${redis.status}: ${redis.note || redis.error}`
+        : (redis.status === 'UNCONFIGURED'
+          ? 'status=UNCONFIGURED | queueEngine=POSTGRESQL_DURABLE_QUEUE (active) | note=REDIS_URL not provided'
+          : `${redis.status}: ${redis.note || redis.error}`)
     },
     {
       item: '06. Enterprise Storage Subsystems',
@@ -146,6 +151,11 @@ async function runStartupVerification(options = {}) {
       item: '10. Frontend Production Bundle',
       status: frontendBundle.built ? 'OK' : 'INFO',
       details: frontendBundle.status
+    },
+    {
+      item: '11. Environment & Database Identity',
+      status: envStatus.criticalMismatch ? 'FAIL' : 'OK',
+      details: `appEnv=${envStatus.appEnvironment} | dbEnv=${envStatus.databaseEnvironment} | db=${envStatus.databaseName} | host#=${envStatus.hostFingerprint} | matched=${envStatus.matched}`
     }
   ];
 
@@ -155,6 +165,9 @@ async function runStartupVerification(options = {}) {
   const warnings = [...envCheck.warnings];
   if (redis.note) {
     warnings.push(redis.note);
+  }
+  if (envStatus.note && !envStatus.criticalMismatch) {
+    warnings.push(envStatus.note);
   }
 
   return {
@@ -174,9 +187,24 @@ async function runStartupVerification(options = {}) {
       database,
       redis,
       storage,
-      frontendBundle
+      frontendBundle,
+      environment: envStatus
     }
   };
+}
+
+function getLanIpv4Addresses() {
+  const nets = os.networkInterfaces();
+  const addresses = [];
+  for (const ifaces of Object.values(nets)) {
+    if (!Array.isArray(ifaces)) continue;
+    for (const iface of ifaces) {
+      if (iface && iface.family === 'IPv4' && !iface.internal && iface.address) {
+        addresses.push(iface.address);
+      }
+    }
+  }
+  return [...new Set(addresses)];
 }
 
 function formatStartupBanner(report, listenInfo = null) {
@@ -197,8 +225,22 @@ function formatStartupBanner(report, listenInfo = null) {
   }
 
   if (listenInfo) {
-    lines.push(`  [OK  ] 11. HTTP & WebSocket Server Listener`);
-    lines.push(`         -> listening=http://${listenInfo.host}:${listenInfo.port} | health=http://localhost:${listenInfo.port}${config.apiPrefix}/health`);
+    const appEnv = (report.details && report.details.environment && report.details.environment.appEnvironment)
+      || resolveAppEnvironment();
+    lines.push('  [OK  ] 12. HTTP & WebSocket Server Listener');
+    lines.push(`         -> bound=http://${listenInfo.host}:${listenInfo.port} | environment=${appEnv}`);
+    lines.push(`         -> local      = http://localhost:${listenInfo.port}        (open in this computer's browser)`);
+    if (listenInfo.host === '0.0.0.0' || listenInfo.host === '::') {
+      const lanIps = getLanIpv4Addresses();
+      for (const ip of lanIps) {
+        lines.push(`         -> lan        = http://${ip}:${listenInfo.port}        (phones/laptops on same Wi-Fi)`);
+      }
+    }
+    if (process.env.RENDER_EXTERNAL_URL) {
+      lines.push(`         -> public     = ${process.env.RENDER_EXTERNAL_URL}`);
+    }
+    lines.push(`         -> health     = http://localhost:${listenInfo.port}${config.apiPrefix}/health`);
+    lines.push(`         -> dev-portal = http://localhost:${listenInfo.port}/gbs-dev-portal`);
   }
 
   if (report.warnings.length > 0) {

@@ -32,14 +32,15 @@ async function createUser({
   passwordHash,
   certificationRef,
   approvalStatus = 'PENDING_REVIEW',
-  accountStatus = 'INACTIVE'
+  accountStatus = 'INACTIVE',
+  recordSource = 'PUBLIC_REGISTRATION'
 }) {
   const res = await query(
     `INSERT INTO users
-      (tenant_id, role_code, full_name, email, phone, password_hash, certification_ref, approval_status, account_status)
-     VALUES ($1, $2, $3, LOWER($4), $5, $6, $7, $8, $9)
-     RETURNING id, tenant_id, role_code, full_name, email, phone, certification_ref, approval_status, account_status, created_at`,
-    [tenantId, roleCode, fullName, email, phone || null, passwordHash, certificationRef || null, approvalStatus, accountStatus]
+      (tenant_id, role_code, full_name, email, phone, password_hash, certification_ref, approval_status, account_status, record_source)
+     VALUES ($1, $2, $3, LOWER($4), $5, $6, $7, $8, $9, $10)
+     RETURNING id, tenant_id, role_code, full_name, email, phone, certification_ref, approval_status, account_status, record_source, app_environment, created_at`,
+    [tenantId, roleCode, fullName, email, phone || null, passwordHash, certificationRef || null, approvalStatus, accountStatus, recordSource]
   );
   return res.rows[0];
 }
