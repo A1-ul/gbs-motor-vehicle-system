@@ -1,7 +1,7 @@
 {
   "totalRequirements": 93,
-  "satisfiedCount": 90,
-  "pendingCount": 3,
+  "satisfiedCount": 91,
+  "pendingCount": 2,
   "requirements": {
     "REQ-001": {
       "phase": 1,
@@ -401,7 +401,7 @@
     "REQ-080": {
       "phase": 23,
       "title": "Mandatory dashboard-by-dashboard cross-check of all action verbs across all 8 dashboards",
-      "status": "PENDING"
+      "status": "COMPLETE"
     },
     "REQ-081": {
       "phase": 18,

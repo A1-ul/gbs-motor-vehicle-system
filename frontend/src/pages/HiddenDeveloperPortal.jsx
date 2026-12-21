@@ -157,8 +157,8 @@ export default function HiddenDeveloperPortal() {
               <h2>Developer Control Center Authentication</h2>
             </div>
             {err && <div className="p-2.5 rounded bg-red-500/15 border border-red-500/40 text-xs text-red-200">{err}</div>}
-            <div><label className="gbs-label">Developer Email</label><input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="gabosei48@gmail.com" className="gbs-input" /></div>
-            <div><label className="gbs-label">Password</label><input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="gbs-input" /></div>
+            <div><label className="gbs-label" htmlFor="dev-email">Developer Email</label><input id="dev-email" name="email" autoComplete="username" required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="developer@organization.com" className="gbs-input" /></div>
+            <div><label className="gbs-label" htmlFor="dev-pass">Password</label><input id="dev-pass" name="password" autoComplete="current-password" required type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="gbs-input" /></div>
             <div className="grid grid-cols-2 gap-3">
               <div><label className="gbs-label">6-Digit TOTP MFA</label><input required value={totpCode} onChange={(e) => setTotpCode(e.target.value)} className="gbs-input font-mono" /></div>
               <div><label className="gbs-label">Device Fingerprint</label><input required value={deviceFingerprint} onChange={(e) => setDeviceFingerprint(e.target.value)} className="gbs-input font-mono" /></div>
