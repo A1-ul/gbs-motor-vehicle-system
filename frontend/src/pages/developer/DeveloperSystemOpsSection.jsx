@@ -146,16 +146,140 @@ export default function DeveloperSystemOpsSection({
       </div>
 
       <div className="grid lg:grid-cols-2 gap-6">
-        <div className="gbs-panel p-4 space-y-2">
-          <div className="flex items-center gap-2 text-sky-400 font-bold text-sm">
-            <Activity className="w-4 h-4" /> Live Host, Database &amp; Queue Telemetry
+        <div className="gbs-panel p-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sky-400 font-bold text-sm">
+              <Activity className="w-4 h-4" /> Centralized Infrastructure &amp; Pool Monitoring
+            </div>
+            {telemetry?.live && (
+              <span className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold ${
+                telemetry.live.overallStatus === 'CRITICAL'
+                  ? 'bg-red-500/20 text-red-300'
+                  : (telemetry.live.overallStatus === 'WARNING' ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/20 text-emerald-300')
+              }`}>
+                {telemetry.live.overallStatus || 'HEALTHY'} · Uptime {Math.floor((telemetry.live.uptimeSeconds || 0) / 60)}m
+              </span>
+            )}
           </div>
-          {telemetry?.live ? (
-            <pre className="p-3 rounded bg-slate-950 border border-slate-800 text-[11px] overflow-x-auto text-slate-300 max-h-64">
-              {JSON.stringify(telemetry.live, null, 2)}
-            </pre>
-          ) : (
+
+          {!telemetry?.live ? (
             <EmptyState title="No records available" description="Live telemetry not loaded yet." />
+          ) : (
+            <div className="space-y-3">
+              {/* Active Resource Alerts */}
+              {(telemetry.live.alerts || []).length > 0 ? (
+                <div className="space-y-1.5">
+                  {telemetry.live.alerts.map((a, idx) => (
+                    <div key={idx} className={`p-2 rounded border font-mono text-[11px] ${
+                      a.level === 'CRITICAL'
+                        ? 'bg-red-950/50 border-red-500/40 text-red-200'
+                        : 'bg-amber-950/50 border-amber-500/40 text-amber-200'
+                    }`}>
+                      [{a.level}] {a.component}: {a.message}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-2 rounded bg-emerald-950/30 border border-emerald-500/30 text-[11px] text-emerald-200 font-mono">
+                  Active Resource Alerts: 0 — All CPU, RAM, DB Pool (80%/95%), Storage &amp; API metrics within safe operating limits.
+                </div>
+              )}
+
+              {/* Backend CPU / RAM / API Latency / Jobs KPIs */}
+              <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
+                <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800">
+                  <div className="text-slate-400">Backend CPU &amp; RAM</div>
+                  <div className="text-white font-bold mt-0.5">
+                    CPU {telemetry.live.process?.cpuPercent ?? 0}% · RSS {telemetry.live.process?.rssMB ?? 0} MB
+                  </div>
+                  <div className="text-[10px] text-slate-500">
+                    Heap {telemetry.live.process?.heapUsedMB ?? 0}/{telemetry.live.process?.heapTotalMB ?? 0} MB · Host RAM {telemetry.live.host?.memoryUsagePercent ?? 0}%
+                  </div>
+                </div>
+                <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800">
+                  <div className="text-slate-400">API Latency &amp; Errors</div>
+                  <div className="text-sky-300 font-bold mt-0.5">
+                    p50 {telemetry.live.http?.latencyMs?.p50 ?? 0}ms · p95 {telemetry.live.http?.latencyMs?.p95 ?? 0}ms
+                  </div>
+                  <div className="text-[10px] text-slate-500">
+                    Req: {telemetry.live.http?.totalRequests ?? 0} · 5xx: {telemetry.live.http?.failedRequests5xx ?? 0} ({telemetry.live.http?.serverErrorRatePercent ?? 0}%)
+                  </div>
+                </div>
+                <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800">
+                  <div className="text-slate-400">Background Jobs</div>
+                  <div className="text-white font-bold mt-0.5">
+                    Failed: <span className={(telemetry.live.storageAndQueue?.backgroundJobs?.failed || 0) > 0 ? 'text-red-300' : 'text-emerald-300'}>{telemetry.live.storageAndQueue?.backgroundJobs?.failed ?? 0}</span> · Queued: {telemetry.live.storageAndQueue?.backgroundJobs?.queued ?? 0}
+                  </div>
+                  <div className="text-[10px] text-slate-500">Completed: {telemetry.live.storageAndQueue?.backgroundJobs?.completed ?? 0}</div>
+                </div>
+                <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800">
+                  <div className="text-slate-400">Backup &amp; Media Storage</div>
+                  <div className="text-emerald-300 font-bold mt-0.5">
+                    {telemetry.live.storageAndQueue?.backupHealth?.persistentArchiveCount ?? 0} DB Archives · {telemetry.live.storageAndQueue?.mediaStorage?.fileCount ?? 0} Media
+                  </div>
+                  <div className="text-[10px] text-slate-500">
+                    {telemetry.live.storageAndQueue?.mediaStorage?.backend || 'POSTGRESQL_PERSISTENT_BLOB'}
+                  </div>
+                </div>
+              </div>
+
+              {/* PostgreSQL Connection Pools (Primary & Demo) */}
+              <div className="p-3 rounded-lg bg-slate-950/75 border border-slate-800 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <span className="font-bold text-sky-300">PostgreSQL Connection Pools</span>
+                  <span className="font-mono text-[10px] text-slate-400">
+                    Server Max: {telemetry.live.services?.database?.serverMaxConnections ?? '—'} · Safe App Cap: {telemetry.live.services?.database?.safeAppMaxConnections ?? '—'} · {telemetry.live.services?.database?.pgBouncer?.providerHint || 'DIRECT'}
+                  </span>
+                </div>
+                {Object.values(telemetry.live.pools?.pools || {}).map((p) => (
+                  <div key={p.name} className="space-y-1 font-mono text-[11px]">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-white uppercase font-bold">{p.name} Pool ({p.activeConnections}/{p.maxConnections} active · {p.idleConnections} idle · {p.waitingRequests} waiting)</span>
+                      <span className={p.alertLevel === 'CRITICAL' ? 'text-red-300 font-bold' : (p.alertLevel === 'WARNING' ? 'text-amber-300 font-bold' : 'text-emerald-300')}>
+                        {p.utilizationPercent}% [{p.alertLevel}]
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                      <div
+                        className={`h-full transition-all ${p.utilizationPercent >= 95 ? 'bg-red-500' : (p.utilizationPercent >= 80 ? 'bg-amber-400' : 'bg-emerald-400')}`}
+                        style={{ width: `${Math.min(100, Math.max(2, p.utilizationPercent || 0))}%` }}
+                      />
+                    </div>
+                    <div className="text-[10px] text-slate-500">
+                      Queries: {p.totalQueries} · Failed: {p.failedQueries} · Timeouts: {p.connectionTimeouts} · Slow: {p.slowQueriesCount} · Suspected Leaks: {p.suspectedLeaksCount}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* PostgreSQL & Media Storage Utilization */}
+              {telemetry.live.storageAndQueue?.databaseStorage && (
+                <div className="p-3 rounded-lg bg-slate-950/75 border border-slate-800 space-y-1.5 font-mono text-[11px]">
+                  <div className="flex justify-between gap-2">
+                    <span className="font-bold text-sky-300">PostgreSQL &amp; Media Storage Capacity</span>
+                    <span className="text-emerald-300">
+                      {telemetry.live.storageAndQueue.databaseStorage.usedMB} MB / {telemetry.live.storageAndQueue.databaseStorage.quotaMB} MB ({telemetry.live.storageAndQueue.databaseStorage.utilizationPercent}%)
+                    </span>
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                    <div
+                      className={`h-full ${telemetry.live.storageAndQueue.databaseStorage.utilizationPercent >= 90 ? 'bg-red-500' : (telemetry.live.storageAndQueue.databaseStorage.utilizationPercent >= 75 ? 'bg-amber-400' : 'bg-sky-400')}`}
+                      style={{ width: `${Math.min(100, Math.max(2, telemetry.live.storageAndQueue.databaseStorage.utilizationPercent || 0))}%` }}
+                    />
+                  </div>
+                  <div className="text-[10px] text-slate-500">
+                    Remaining: {telemetry.live.storageAndQueue.databaseStorage.remainingMB} MB · Largest tables: {(telemetry.live.storageAndQueue.databaseStorage.topTables || []).slice(0, 3).map((t) => `${t.tableName} (${t.totalMB}MB)`).join(', ') || '—'}
+                  </div>
+                </div>
+              )}
+
+              <details className="text-[11px]">
+                <summary className="cursor-pointer text-slate-400 hover:text-slate-200 font-mono">Inspect Raw Live Telemetry JSON</summary>
+                <pre className="mt-2 p-2.5 rounded bg-slate-950 border border-slate-800 text-[10px] overflow-x-auto text-slate-300 max-h-48">
+                  {JSON.stringify(telemetry.live, null, 2)}
+                </pre>
+              </details>
+            </div>
           )}
         </div>
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "2.0.0",
-  "generatedAt": "2026-12-21T23:27:32.027Z",
+  "generatedAt": "2026-12-21T23:34:07.905Z",
   "hostingPolicy": {
     "officialCompanyEmail": "gabosei48@gmail.com",
     "exclusiveCloudProvider": "RENDER_ONLY",
@@ -16,9 +16,9 @@
     "policyDocument": "docs/GBS_HOSTING_POLICY.md"
   },
   "eightFieldSummary": {
-    "completedChanges": "feat(phase30): Database Pool Engine Phase 1 — instrumented primary/demo pools, leak guard, transient read retry & 80/95% alerts (CP-030)",
+    "completedChanges": "feat(phase31): Database Pool Engine Phase 2 — Migration 014 composite indexes, HTTP latency metrics, storage quota guard & maintenance cache (CP-031)",
     "githubPushStatus": "COMMITTED_ON_MAIN",
-    "commitId": "6be238d (6be238d142552a48c66e33478db8b7bb97997d54)",
+    "commitId": "8d8485a (8d8485a734cbfadc9b4bb768589042750a2ca800)",
     "renderDeploymentStatus": "AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN",
     "frontendDeploymentStatus": "COMPILED_READY (2 dist assets)",
     "backendDeploymentStatus": "VERIFIED_LOCAL_OR_CI (migrations=14, pairedRollbacks=14)",
@@ -34,10 +34,10 @@
     "plan": "Render Free Web Service + Neon Free PostgreSQL"
   },
   "release": {
-    "commit": "6be238d142552a48c66e33478db8b7bb97997d54",
-    "shortSha": "6be238d",
+    "commit": "8d8485a734cbfadc9b4bb768589042750a2ca800",
+    "shortSha": "8d8485a",
     "branch": "main",
-    "commitSubject": "feat(phase30): Database Pool Engine Phase 1 — instrumented primary/demo pools, leak guard, transient read retry & 80/95% alerts (CP-030)",
+    "commitSubject": "feat(phase31): Database Pool Engine Phase 2 — Migration 014 composite indexes, HTTP latency metrics, storage quota guard & maintenance cache (CP-031)",
     "recentFilesChanged": [
       ".build/build-checkpoints.json",
       ".build/build-history.json",
@@ -45,13 +45,16 @@
       ".build/build-state.json",
       ".build/last-deployment-report.json",
       ".build/validation-report.json",
-      "backend/src/config/database.js",
-      "backend/src/config/demo-database.js",
-      "backend/src/config/env.js",
-      "backend/src/config/pool-monitor.js",
-      "backend/src/tests/phase30-pool-engine.test.js",
-      "docs/DEPLOYMENT_REPORT.md",
-      "render.yaml"
+      "backend/src/app.js",
+      "backend/src/developer/developer.service.js",
+      "backend/src/monitoring/http-metrics.middleware.js",
+      "backend/src/monitoring/storage-metrics.service.js",
+      "backend/src/tests/database-migrations.test.js",
+      "backend/src/tests/phase29-final-production-certification.test.js",
+      "backend/src/tests/phase31-performance-metrics-storage.test.js",
+      "database/migrations/014_performance_indexes.sql",
+      "database/rollbacks/014_down.sql",
+      "docs/DEPLOYMENT_REPORT.md"
     ],
     "nodeVersion": "v24.15.0",
     "ciRunId": null,
@@ -61,7 +64,7 @@
     "compiled": true,
     "status": "COMPILED_READY",
     "assetCount": 2,
-    "totalAssetBytes": 1228856
+    "totalAssetBytes": 1236578
   },
   "migrations": {
     "upCount": 14,
@@ -86,7 +89,7 @@
     ]
   },
   "qualityAndTraceability": {
-    "completedPhases": 31,
+    "completedPhases": 32,
     "totalPhases": 33,
     "requirementsTotal": 93,
     "requirementsComplete": 93,

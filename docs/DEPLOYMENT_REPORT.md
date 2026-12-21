@@ -1,14 +1,14 @@
 # GBS UIMDES — Automated Deployment Verification Report
 
-> Generated automatically at `2026-12-21T23:27:32.027Z` by `scripts/deploy-report.js` (REQ-070 & Second Command Section 5.5).
+> Generated automatically at `2026-12-21T23:34:07.905Z` by `scripts/deploy-report.js` (REQ-070 & Second Command Section 5.5).
 
 ## 1. Mandatory 8-Field Automatic Deployment Report
 
 | # | Required Field | Verified Value |
 |---|---|---|
-| 1 | **Completed Changes** | feat(phase30): Database Pool Engine Phase 1 — instrumented primary/demo pools, leak guard, transient read retry & 80/95% alerts (CP-030) |
+| 1 | **Completed Changes** | feat(phase31): Database Pool Engine Phase 2 — Migration 014 composite indexes, HTTP latency metrics, storage quota guard & maintenance cache (CP-031) |
 | 2 | **GitHub Push Status** | `COMMITTED_ON_MAIN` |
-| 3 | **Commit ID** | `6be238d (6be238d142552a48c66e33478db8b7bb97997d54)` on `main` |
+| 3 | **Commit ID** | `8d8485a (8d8485a734cbfadc9b4bb768589042750a2ca800)` on `main` |
 | 4 | **Render Deployment Status** | `AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN` (`gbs-motor-vehicle-system` / `srv-dchiillg1s2s73ert8ug`) |
 | 5 | **Frontend Deployment Status** | `COMPILED_READY (2 dist assets)` |
 | 6 | **Backend Deployment Status** | `VERIFIED_LOCAL_OR_CI (migrations=14, pairedRollbacks=14)` |
@@ -28,7 +28,7 @@
 
 - **Forward Migrations:** `14` (latest: `014_performance_indexes.sql`)
 - **Paired Rollback Scripts (`database/rollbacks/*_down.sql`):** `14` (all paired: `true`)
-- **Build Phases Completed:** `31 / 33`
+- **Build Phases Completed:** `32 / 33`
 - **Core Requirements Complete:** `93 / 93` (Pending: `0`)
 
 ## 4. Live Production Probe Details
