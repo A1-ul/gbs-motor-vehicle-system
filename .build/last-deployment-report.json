@@ -1,6 +1,6 @@
 {
   "schemaVersion": "2.0.0",
-  "generatedAt": "2026-12-21T22:56:44.602Z",
+  "generatedAt": "2026-12-21T23:04:16.955Z",
   "hostingPolicy": {
     "officialCompanyEmail": "gabosei48@gmail.com",
     "exclusiveCloudProvider": "RENDER_ONLY",
@@ -16,9 +16,9 @@
     "policyDocument": "docs/GBS_HOSTING_POLICY.md"
   },
   "eightFieldSummary": {
-    "completedChanges": "feat(phase27): Second Command Phase 3 — Developer Landlord Perfection: System Users tab, KPI filters, custom Approve/Reject & Approve Device (CP-027)",
+    "completedChanges": "feat(phase28): Second Command Phase 4 — 8-field automatic deployment report & Permanent GBS Render-Only Hosting Policy (CP-028)",
     "githubPushStatus": "COMMITTED_ON_MAIN",
-    "commitId": "541c2bc (541c2bcf170736e7d700ca43d636b82c28ba95f3)",
+    "commitId": "5ec941d (5ec941d264d9c589a9b47da8369707574c87d0cb)",
     "renderDeploymentStatus": "AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN",
     "frontendDeploymentStatus": "COMPILED_READY (2 dist assets)",
     "backendDeploymentStatus": "VERIFIED_LOCAL_OR_CI (migrations=13, pairedRollbacks=13)",
@@ -34,23 +34,25 @@
     "plan": "Render Free Web Service + Neon Free PostgreSQL"
   },
   "release": {
-    "commit": "541c2bcf170736e7d700ca43d636b82c28ba95f3",
-    "shortSha": "541c2bc",
+    "commit": "5ec941d264d9c589a9b47da8369707574c87d0cb",
+    "shortSha": "5ec941d",
     "branch": "main",
-    "commitSubject": "feat(phase27): Second Command Phase 3 — Developer Landlord Perfection: System Users tab, KPI filters, custom Approve/Reject & Approve Device (CP-027)",
+    "commitSubject": "feat(phase28): Second Command Phase 4 — 8-field automatic deployment report & Permanent GBS Render-Only Hosting Policy (CP-028)",
     "recentFilesChanged": [
       ".build/build-checkpoints.json",
       ".build/build-history.json",
       ".build/build-progress.json",
       ".build/build-state.json",
+      ".build/gbs-systems-registry.json",
       ".build/last-deployment-report.json",
       ".build/validation-report.json",
-      "backend/src/tests/phase27-developer-landlord.test.js",
+      ".github/workflows/ci-cd.yml",
+      "backend/src/tests/phase28-hosting-policy-ci.test.js",
       "docs/DEPLOYMENT_REPORT.md",
-      "frontend/src/pages/HiddenDeveloperPortal.jsx",
-      "frontend/src/pages/developer/DeveloperDataAuditSection.jsx",
-      "frontend/src/pages/developer/DeveloperTenantsSection.jsx",
-      "frontend/src/pages/developer/DeveloperUsersSection.jsx"
+      "docs/GBS_HOSTING_POLICY.md",
+      "docs/GBS_SYSTEMS_REGISTRY.md",
+      "frontend/src/pages/developer/DeveloperSystemOpsSection.jsx",
+      "scripts/deploy-report.js"
     ],
     "nodeVersion": "v24.15.0",
     "ciRunId": null,
@@ -84,7 +86,7 @@
     ]
   },
   "qualityAndTraceability": {
-    "completedPhases": 28,
+    "completedPhases": 29,
     "totalPhases": 29,
     "requirementsTotal": 93,
     "requirementsComplete": 93,
