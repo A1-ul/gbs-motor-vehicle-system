@@ -107,8 +107,50 @@ export default function PublicPortalPage() {
           </div>
         </section>
 
+        {/* Two-Track Separation: Live Production vs Isolated Demo Learning Mode (REQ-072 & REQ-073) */}
+        <section className="grid md:grid-cols-2 gap-5">
+          <div className="gbs-panel p-6 border-sky-500/40 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40 uppercase">
+                Live Production System
+              </span>
+              <span className="text-[11px] text-slate-400 font-mono">Developer Approved</span>
+            </div>
+            <h2 className="text-xl font-extrabold text-white">For Registered Companies &amp; Approved Staff</h2>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Organizations register their company profile, await <strong>GBS Developer approval</strong> to activate their Organization Administrator, and then the Organization Administrator verifies and approves their own engineers, mechanics, OEM technicians, operators, and vehicle owners on the real production database.
+            </p>
+            <div className="flex flex-wrap gap-2.5 pt-1">
+              <Link to="/register-institution" className="gbs-btn-primary text-xs">
+                <Building2 className="w-4 h-4" /> Register Live Organization
+              </Link>
+              <a href="#role-portals" className="gbs-btn-secondary text-xs">
+                Staff Role Sign-In <ArrowRight className="w-3.5 h-3.5" />
+              </a>
+            </div>
+          </div>
+
+          <div className="gbs-panel p-6 border-emerald-500/40 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 uppercase">
+                Isolated Demo Learning Mode
+              </span>
+              <span className="text-[11px] text-emerald-300 font-mono">Separate Demo DB · Auto-Purged</span>
+            </div>
+            <h2 className="text-xl font-extrabold text-white">Learn the Full System Identically to Live Production</h2>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Launch an instant, pre-loaded learning workspace running the exact same dashboards, 3D Digital Twins, diagnostics, guided repairs, and Admin staff-approval workflow across all 6 roles inside a <strong>separate Demo Database</strong>. Auto-expires cleanly and never touches live company data.
+            </p>
+            <div className="flex flex-wrap gap-2.5 pt-1">
+              <button onClick={handleLaunchDemo} disabled={loading} className="gbs-btn-primary text-xs bg-emerald-600 hover:bg-emerald-500">
+                <Play className="w-4 h-4" /> {loading ? 'Provisioning Isolated Demo...' : 'Launch Full Interactive Demo'}
+              </button>
+            </div>
+          </div>
+        </section>
+
         {/* Compulsory Role-Specific Login Selection (DEVELOPER strictly excluded) */}
-        <section className="space-y-4">
+        <section id="role-portals" className="space-y-4">
           <div>
             <h2 className="text-2xl font-extrabold text-white">Compulsory Role-Specific Access Portals</h2>
             <p className="text-sm text-slate-400">

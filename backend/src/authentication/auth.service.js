@@ -164,6 +164,7 @@ async function loginUser({ tenantCode, roleCode, email, password, deviceFingerpr
     userId: user.id,
     tenantId: tenant.id,
     roleCode: user.role_code,
+    isDemoSandbox: Boolean(tenant.is_demo_sandbox),
     competenceTier: Number(user.competence_tier)
   });
 

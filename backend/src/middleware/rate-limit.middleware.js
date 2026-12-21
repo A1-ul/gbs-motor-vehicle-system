@@ -31,7 +31,22 @@ const authRateLimiter = rateLimit({
   }
 });
 
+const demoSessionRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: config.isTest ? 500 : 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: 'DEMO_RATE_LIMIT_EXCEEDED',
+      message: 'Too many demo workspace sessions created from this IP. Please wait before launching another demo.'
+    }
+  }
+});
+
 module.exports = {
   apiRateLimiter,
-  authRateLimiter
+  authRateLimiter,
+  demoSessionRateLimiter
 };

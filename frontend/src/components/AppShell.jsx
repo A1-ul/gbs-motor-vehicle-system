@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Bell, LogOut, Menu, X, Mic, ShieldAlert, Cpu } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Bell, LogOut, Menu, X, Mic, ShieldAlert, Cpu, Building2, FlaskConical, ShieldCheck } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth, ROLE_META, ROLE_ROUTE_MAP } from '../context/AuthContext';
 import { apiRequest } from '../services/api';
 import { connectNamespace } from '../services/socket';
@@ -148,6 +148,45 @@ export default function AppShell({
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
+        {/* Prominent DEMO vs LIVE Environment Separation Banner (REQ-072) */}
+        {demoSandbox ? (
+          <div className="bg-emerald-950/90 border-b border-emerald-500/40 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 text-emerald-200">
+              <FlaskConical className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>
+                <strong className="text-emerald-300 uppercase tracking-wide">DEMO LEARNING ENVIRONMENT</strong>
+                {' — '}Identical to Live Production · Isolated Demo Database · Auto-expires &amp; never affects Live Production data.
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Link
+                to="/register-institution"
+                onClick={async () => { await logout(); }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-sky-500/20 border border-sky-400/40 text-sky-200 hover:bg-sky-500/30 font-semibold"
+              >
+                <Building2 className="w-3.5 h-3.5" /> Register Live Company
+              </Link>
+              <button
+                onClick={handleLogout}
+                className="px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 font-semibold"
+              >
+                Exit Demo
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="bg-sky-950/70 border-b border-sky-500/25 px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-sky-200">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+              <span>
+                <strong className="text-sky-300 uppercase tracking-wide">LIVE PRODUCTION WORKSPACE</strong>
+                {' — '}Developer-Approved Organization · Real PostgreSQL Production Database
+              </span>
+            </div>
+            <span className="text-slate-400 font-mono">{user?.tenantCode || 'VERIFIED_TENANT'}</span>
+          </div>
+        )}
+
         {/* Top Bar */}
         <header className="sticky top-0 z-20 bg-gbs-950/90 backdrop-blur border-b border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">

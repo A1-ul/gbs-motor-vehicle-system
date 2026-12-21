@@ -2,6 +2,12 @@
 
 const { Pool } = require('pg');
 const { config } = require('./env');
+const {
+  isInDemoDatabaseContext,
+  isSeparateDemoDatabaseConfigured,
+  getDemoPool,
+  closeDemoPool
+} = require('./demo-database');
 
 let poolInstance = null;
 
@@ -27,11 +33,19 @@ function buildPoolConfig() {
   };
 }
 
-function getPool() {
+function getPrimaryPool() {
   if (!poolInstance) {
     poolInstance = new Pool(buildPoolConfig());
   }
   return poolInstance;
+}
+
+function getPool() {
+  if (isInDemoDatabaseContext() && isSeparateDemoDatabaseConfigured()) {
+    const demoPool = getDemoPool();
+    if (demoPool) return demoPool;
+  }
+  return getPrimaryPool();
 }
 
 async function query(text, params = []) {
@@ -88,9 +102,11 @@ async function closePool() {
     await poolInstance.end();
     poolInstance = null;
   }
+  await closeDemoPool();
 }
 
 module.exports = {
+  getPrimaryPool,
   getPool,
   query,
   verifyDatabaseConnection,

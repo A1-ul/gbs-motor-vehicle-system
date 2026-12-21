@@ -11,6 +11,10 @@ const {
   stampDatabaseEnvironment,
   getEnvironmentStatus
 } = require('../config/environment');
+const {
+  isSeparateDemoDatabaseConfigured,
+  runWithDemoDatabase
+} = require('../config/demo-database');
 const { buildDataAuditReport } = require('../monitoring/data-audit.service');
 const { createEncryptedDatabaseBackup } = require('../queues/backup.worker');
 const { verifyAndTestRestoreBackup } = require('../../../scripts/verify-backup');
@@ -122,19 +126,28 @@ describe('Phase 13 — Production Safety Baseline, Environment Identity, Provena
     expect(tRes.rows[0].app_environment).toBe('TEST');
     const provTenantId = tRes.rows[0].id;
 
-    // Demo session rows are tagged DEMO_SANDBOX / DEMO across tenant + users + machines
+    // Demo session rows are tagged DEMO_SANDBOX / DEMO inside isolated Demo DB (and NEVER pollute primary DB!)
     const demoCreate = await request(srv.app).post('/api/v1/demo/sessions').send({});
     expect(demoCreate.status).toBe(201);
     const demoTenantId = demoCreate.body.demoSession.tenantId;
 
-    const demoTenantRow = await query('SELECT record_source, app_environment FROM public.tenants WHERE id = $1', [demoTenantId]);
+    if (isSeparateDemoDatabaseConfigured()) {
+      const primaryCheck = await query('SELECT id FROM public.tenants WHERE id = $1', [demoTenantId]);
+      expect(primaryCheck.rows.length).toBe(0);
+    }
+
+    const demoTenantRow = await runWithDemoDatabase(() =>
+      query('SELECT record_source, app_environment FROM public.tenants WHERE id = $1', [demoTenantId])
+    );
     expect(demoTenantRow.rows[0]).toEqual({ record_source: 'DEMO_SANDBOX', app_environment: 'DEMO' });
 
-    const demoUsers = await query('SELECT DISTINCT record_source, app_environment FROM public.users WHERE tenant_id = $1', [demoTenantId]);
+    const demoUsers = await runWithDemoDatabase(() =>
+      query('SELECT DISTINCT record_source, app_environment FROM public.users WHERE tenant_id = $1', [demoTenantId])
+    );
     expect(demoUsers.rows).toEqual([{ record_source: 'DEMO_SANDBOX', app_environment: 'DEMO' }]);
 
-    // Read-only data audit API & service report
-    const audit = await buildDataAuditReport();
+    // Read-only data audit API & service report (on Demo DB or primary DB)
+    const audit = await runWithDemoDatabase(() => buildDataAuditReport());
     expect(audit.policy).toContain('READ_ONLY');
     expect(audit.tenants.demoCount).toBeGreaterThanOrEqual(1);
     expect(audit.reviewCandidates.countsByTable.tenants).toBeGreaterThanOrEqual(1);

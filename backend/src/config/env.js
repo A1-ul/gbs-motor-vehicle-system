@@ -35,6 +35,13 @@ const config = {
       : (process.env.DATABASE_URL || ''),
     ssl: String(process.env.PG_SSL || 'false').toLowerCase() === 'true' ||
       /render\.com|neon\.tech|supabase\.co|supabase\.com|sslmode=require/i.test(isTest ? '' : (process.env.DATABASE_URL || '')),
+    demoUrl: isTest
+      ? (process.env.TEST_DEMO_DATABASE_URL || '')
+      : (process.env.DEMO_DATABASE_URL || ''),
+    demoSsl: String(process.env.PG_SSL || 'false').toLowerCase() === 'true' ||
+      /render\.com|neon\.tech|supabase\.co|supabase\.com|sslmode=require/i.test(
+        isTest ? (process.env.TEST_DEMO_DATABASE_URL || '') : (process.env.DEMO_DATABASE_URL || '')
+      ),
     poolMax: Number.parseInt(process.env.PG_POOL_MAX || '20', 10)
   },
 
@@ -149,6 +156,7 @@ function getSafeConfigSummary() {
     corsOriginsCount: config.corsOrigins.length,
     databaseConfigured: Boolean(config.database.url),
     databaseSsl: config.database.ssl,
+    demoDatabaseConfigured: Boolean(config.database.demoUrl && config.database.demoUrl !== config.database.url),
     redisConfigured: Boolean(config.redis.url),
     jwtSecretsConfigured: Boolean(
       config.security.jwtAccessSecret.length >= 32 &&

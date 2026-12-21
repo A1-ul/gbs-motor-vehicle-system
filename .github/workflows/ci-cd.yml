@@ -45,6 +45,8 @@ jobs:
       PG_SSL: "false"
       DATABASE_URL: postgresql://gbs_ci:gbs_ci_password@127.0.0.1:5432/gbs_uimdes_test
       TEST_DATABASE_URL: postgresql://gbs_ci:gbs_ci_password@127.0.0.1:5432/gbs_uimdes_test
+      DEMO_DATABASE_URL: postgresql://gbs_ci:gbs_ci_password@127.0.0.1:5432/gbs_uimdes_demo_test
+      TEST_DEMO_DATABASE_URL: postgresql://gbs_ci:gbs_ci_password@127.0.0.1:5432/gbs_uimdes_demo_test
       REDIS_URL: redis://127.0.0.1:6379
       JWT_ACCESS_SECRET: ci_test_access_secret_minimum_64_characters_length_0123456789abcdef
       JWT_REFRESH_SECRET: ci_test_refresh_secret_minimum_64_characters_length_0123456789abcdef
@@ -75,16 +77,19 @@ jobs:
 
       - name: Apply PostgreSQL migrations and reference catalogs
         run: |
+          node -e "const {query,closePool}=require('./backend/src/config/database'); (async()=>{await query('CREATE DATABASE gbs_uimdes_demo_test').catch(()=>{}); await closePool();})()"
           npm run migrate:up
           node scripts/run-migrations.js seed-ref
+          node -e "const {bootstrapDatabaseOnBoot}=require('./server'); const {closePool}=require('./backend/src/config/database'); bootstrapDatabaseOnBoot().then(()=>closePool())"
 
       - name: Verify startup readiness report
         env:
           NODE_ENV: production
+          APP_ENV: TEST
           RUN_MIGRATIONS_ON_BOOT: "true"
         run: npm run startup:verify
 
-      - name: Run full Jest automated test suites (12 suites / 46+ tests)
+      - name: Run full Jest automated test suites (14 suites / 55+ tests)
         run: npm test
 
   trigger-render-deploy:

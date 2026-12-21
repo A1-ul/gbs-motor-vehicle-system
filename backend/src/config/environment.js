@@ -57,7 +57,7 @@ function evaluateEnvironmentMatch(appEnvironment, databaseEnvironment) {
       note: `ENVIRONMENT_MISMATCH: Database is stamped PRODUCTION, refusing access from ${appEnvironment}.`
     };
   }
-  if ((databaseEnvironment === 'DEVELOPMENT' || databaseEnvironment === 'TEST') && appEnvironment === 'PRODUCTION') {
+  if ((databaseEnvironment === 'DEVELOPMENT' || databaseEnvironment === 'TEST' || databaseEnvironment === 'DEMO') && appEnvironment === 'PRODUCTION') {
     return {
       matched: false,
       criticalMismatch: true,
@@ -73,8 +73,8 @@ function evaluateEnvironmentMatch(appEnvironment, databaseEnvironment) {
   };
 }
 
-async function stampDatabaseEnvironment(queryFn = query) {
-  const appEnv = resolveAppEnvironment();
+async function stampDatabaseEnvironment(queryFn = query, options = {}) {
+  const appEnv = options.forceEnvironment || resolveAppEnvironment();
   const identity = await getDatabaseIdentity(queryFn);
 
   const existingRes = await queryFn('SELECT * FROM public.system_environment WHERE id = 1');

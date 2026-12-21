@@ -71,6 +71,15 @@ async function reviewUserApproval(tenantId, targetUserId, { decision, reason }, 
     throw httpError(404, 'USER_NOT_FOUND', 'Target user was not found in your organization.');
   }
 
+  // REQ-073: Developer approves Tenant Admins exclusively; Tenant Admins approve organization staff only
+  if (existing.role_code === 'TENANT_ADMIN' || existing.role_code === 'DEVELOPER') {
+    throw httpError(
+      403,
+      'ROLE_APPROVAL_AUTHORITY_VIOLATION',
+      'Only the GBS Developer Control Center may approve Organization Administrators; Tenant Admins approve organization staff only.'
+    );
+  }
+
   const nextAccountStatus = decision === 'APPROVED' ? 'ACTIVE' : 'DISABLED';
   const updated = await repo.updateUserApproval(tenantId, targetUserId, {
     approvalStatus: decision,

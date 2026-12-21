@@ -2,11 +2,31 @@
 
 const crypto = require('crypto');
 const { v4: uuidv4 } = require('uuid');
-const { getPool, query } = require('../config/database');
+const { getPool, getPrimaryPool, query } = require('../config/database');
 const { hashPassword } = require('../security/password.service');
 const { signAccessToken, generateRefreshToken } = require('../security/token.service');
 const { ROLES } = require('../config/constants');
+const { isSeparateDemoDatabaseConfigured } = require('../config/demo-database');
+const { stampDatabaseEnvironment } = require('../config/environment');
+const { migrateUp, seedReferenceCatalogs } = require('../../../scripts/run-migrations');
 const { markTenantRowsProvenance } = require('../monitoring/data-audit.service');
+const { seedFullDemoLearningDataset } = require('./demo-dataset');
+
+let demoDbBootstrapped = false;
+
+async function ensureDemoDatabaseReady() {
+  if (!isSeparateDemoDatabaseConfigured() || demoDbBootstrapped) {
+    return;
+  }
+  await migrateUp({ silent: true });
+  try {
+    await stampDatabaseEnvironment(undefined, { forceEnvironment: 'DEMO' });
+  } catch (err) {
+    if (err.code !== '42P01') throw err;
+  }
+  await seedReferenceCatalogs({ silent: true });
+  demoDbBootstrapped = true;
+}
 
 function httpError(statusCode, code, message) {
   const err = new Error(message);
@@ -31,6 +51,7 @@ const DEMO_ROLES = [
  * ZERO DEVELOPER access is ever granted and ZERO production tenant counts are affected.
  */
 async function createIsolatedDemoSession() {
+  await ensureDemoDatabaseReady();
   const pool = getPool();
   const client = await pool.connect();
 
@@ -132,6 +153,7 @@ async function createIsolatedDemoSession() {
         userId: user.id,
         tenantId: tenant.id,
         roleCode,
+        isDemoSandbox: true,
         competenceTier: roleCode === 'TENANT_ADMIN' || roleCode === 'MANUFACTURER_TECH' ? 4
           : (roleCode === 'ENGINEER' ? 3 : (roleCode === 'MECHANIC' ? 2 : (roleCode === 'OPERATOR' ? 1 : 0)))
       });
@@ -151,6 +173,12 @@ async function createIsolatedDemoSession() {
     const catGen = await client.query(`SELECT id, model_id FROM machine_generations WHERE generation_code = 'GEN-CAT336-NEXTGEN' LIMIT 1`);
 
     const demoMachines = [];
+    let priusMachine = null;
+    let priusPumpId = null;
+    let priusFaultId = null;
+    let priusCaseId = null;
+    let catMachine = null;
+
     if (priusGen.rows.length > 0) {
       const pg = priusGen.rows[0];
       const mRes = await client.query(
@@ -168,10 +196,12 @@ async function createIsolatedDemoSession() {
         ]
       );
       const pm = mRes.rows[0];
+      priusMachine = pm;
       demoMachines.push(pm);
 
       const pumpComp = await client.query(`SELECT id FROM components WHERE generation_id = $1 AND component_code = 'CMP-WATER-PUMP' LIMIT 1`, [pg.id]);
       const pumpId = pumpComp.rows[0] ? pumpComp.rows[0].id : null;
+      priusPumpId = pumpId;
 
       await client.query(
         `INSERT INTO digital_twins (tenant_id, machine_id, generation_id, component_states, active_fault_component_ids)
@@ -202,8 +232,9 @@ async function createIsolatedDemoSession() {
          RETURNING id`,
         [tenant.id, pm.id, sRes.rows[0].id, pumpId]
       );
+      priusFaultId = fRes.rows[0].id;
 
-      await client.query(
+      const caseRes = await client.query(
         `INSERT INTO fault_response_cases
           (tenant_id, machine_id, fault_id, assigned_technician_id, severity, attendance_stage,
            can_continue_safely, immediate_safety_instruction, consequence_if_ignored, prohibited_actions, recommended_solution_type, case_status)
@@ -211,9 +242,11 @@ async function createIsolatedDemoSession() {
                  'Pull over safely and shut down hybrid system. Never open hot coolant cap.',
                  'Engine overheating and cylinder head warp risk.',
                  '["Do not open pressurized coolant reservoir above 40C"]'::jsonb,
-                 'REPLACE_COMPONENT','OPEN')`,
+                 'REPLACE_COMPONENT','OPEN')
+         RETURNING id`,
         [tenant.id, pm.id, fRes.rows[0].id, userByRole.MECHANIC.id]
       );
+      priusCaseId = caseRes.rows[0].id;
     }
 
     if (catGen.rows.length > 0) {
@@ -231,13 +264,27 @@ async function createIsolatedDemoSession() {
           JSON.stringify({ isDemoAsset: true })
         ]
       );
-      demoMachines.push(catRes.rows[0]);
+      catMachine = catRes.rows[0];
+      demoMachines.push(catMachine);
       await client.query(
         `INSERT INTO digital_twins (tenant_id, machine_id, generation_id, component_states, active_fault_component_ids)
          VALUES ($1,$2,$3,'{}'::jsonb,'[]'::jsonb)`,
-        [tenant.id, catRes.rows[0].id, cg.id]
+        [tenant.id, catMachine.id, cg.id]
       );
     }
+
+    await seedFullDemoLearningDataset(client, {
+      tenant,
+      deptId,
+      tokenHex,
+      demoPasswordHash,
+      userByRole,
+      priusMachine,
+      priusPumpId,
+      priusFaultId,
+      priusCaseId,
+      catMachine
+    });
 
     await markTenantRowsProvenance(client, tenant.id, 'DEMO_SANDBOX', 'DEMO');
 
@@ -247,8 +294,10 @@ async function createIsolatedDemoSession() {
       demoSession: {
         tenantId: tenant.id,
         tenantUid,
+        tenantCode,
         isDemoSandbox: true,
         isolatedFromProduction: true,
+        storageMode: isSeparateDemoDatabaseConfigured() ? 'SEPARATE_DEMO_DATABASE' : 'ISOLATED_TENANT_FALLBACK',
         expiresAt
       },
       roleAccounts,
@@ -288,8 +337,18 @@ async function getDemoSessionInfo(tenantId) {
  * Cleanly destroys an ephemeral isolated demo sandbox tenant (STRICTLY refuses non-demo tenants).
  */
 async function destroyDemoSession(tenantId) {
+  await ensureDemoDatabaseReady();
   const check = await query('SELECT id, is_demo_sandbox FROM tenants WHERE id = $1', [tenantId]);
   if (check.rows.length === 0) {
+    if (isSeparateDemoDatabaseConfigured()) {
+      const primaryCheck = await getPrimaryPool().query(
+        'SELECT id, is_demo_sandbox FROM public.tenants WHERE id = $1',
+        [tenantId]
+      );
+      if (primaryCheck.rows.length > 0 && !primaryCheck.rows[0].is_demo_sandbox) {
+        throw httpError(403, 'NOT_A_DEMO_SANDBOX', 'Cannot destroy a non-demo production tenant via demo teardown.');
+      }
+    }
     throw httpError(404, 'DEMO_SESSION_NOT_FOUND', 'Demo sandbox session not found.');
   }
   if (!check.rows[0].is_demo_sandbox) {

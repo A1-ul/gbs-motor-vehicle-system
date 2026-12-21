@@ -17,6 +17,7 @@ const {
   startDurableQueuePoller,
   stopDurableQueuePoller
 } = require('./queues/backup.scheduler');
+const { startDemoPurgeScheduler, stopDemoPurgeScheduler } = require('./demo/demo-purge.scheduler');
 const { closeMigrationQueue } = require('./queues/migration.worker');
 
 async function startServer(options = {}) {
@@ -51,6 +52,7 @@ async function startServer(options = {}) {
     startCountdownScheduler(options.countdownIntervalMs || 60000);
     startBackupScheduler(options.backupIntervalMs || 60 * 60 * 1000);
     startDurableQueuePoller(options.durableQueueIntervalMs || 5000);
+    startDemoPurgeScheduler(options.demoPurgeIntervalMs || 15 * 60 * 1000);
   }
 
   const address = httpServer.address();
@@ -73,6 +75,7 @@ async function startServer(options = {}) {
     stopCountdownScheduler();
     stopBackupScheduler();
     stopDurableQueuePoller();
+    stopDemoPurgeScheduler();
     await closeMigrationQueue();
     await closeSocketServer();
     if (httpServer.listening) {

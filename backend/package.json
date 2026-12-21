@@ -4,5 +4,15 @@
   "description": "GBS UIMDES Backend (Strict CommonJS)",
   "type": "commonjs",
   "private": true,
-  "main": "src/startup.js"
+  "main": "src/startup.js",
+  "scripts": {
+    "dev": "node ../server.js",
+    "start": "node ../server.js",
+    "startup:verify": "node ../scripts/startup-verifier.js",
+    "migrate:up": "node ../scripts/run-migrations.js up",
+    "migrate:down": "node ../scripts/run-migrations.js down",
+    "migrate:status": "node ../scripts/run-migrations.js status",
+    "audit:data": "node ../scripts/production-data-audit.js",
+    "test": "npm --prefix .. test"
+  }
 }

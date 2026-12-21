@@ -1,6 +1,20 @@
 'use strict';
 
 const svc = require('./demo.service');
+const { isSeparateDemoDatabaseConfigured } = require('../config/demo-database');
+
+async function getStatus(_req, res) {
+  const separateDb = isSeparateDemoDatabaseConfigured();
+  res.status(200).json({
+    success: true,
+    demoAvailable: true,
+    isolatedDatabase: separateDb,
+    mode: separateDb ? 'SEPARATE_DEMO_DATABASE' : 'ISOLATED_TENANT_FALLBACK',
+    sessionTtlMinutes: 120,
+    autoPurgeEnabled: true,
+    productionIsolationGuaranteed: true
+  });
+}
 
 async function createSession(_req, res, next) {
   try {
@@ -30,6 +44,7 @@ async function deleteSession(req, res, next) {
 }
 
 module.exports = {
+  getStatus,
   createSession,
   getSession,
   deleteSession

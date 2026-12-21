@@ -11,6 +11,7 @@ function signAccessToken(payload) {
       tenantId: payload.tenantId,
       roleCode: payload.roleCode,
       competenceTier: payload.competenceTier,
+      isDemoSandbox: Boolean(payload.isDemoSandbox),
       scope: 'TENANT_USER'
     },
     config.security.jwtAccessSecret,

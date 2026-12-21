@@ -12,6 +12,9 @@ export async function apiRequest(path, { method = 'GET', body = null, token = nu
   if (authToken) {
     headers.Authorization = `Bearer ${authToken}`;
   }
+  if (!isDeveloper && sessionStorage.getItem('gbs_demo_sandbox')) {
+    headers['X-GBS-Mode'] = 'demo';
+  }
   if (!isFormData && body !== null) {
     headers['Content-Type'] = 'application/json';
   }

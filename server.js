@@ -4,6 +4,7 @@ const { startServer } = require('./backend/src/startup');
 const { migrateUp, seedReferenceCatalogs } = require('./scripts/run-migrations');
 const { ensurePermanentDeveloperAccount } = require('./scripts/init-developer');
 const { stampDatabaseEnvironment } = require('./backend/src/config/environment');
+const { isSeparateDemoDatabaseConfigured, runWithDemoDatabase } = require('./backend/src/config/demo-database');
 
 async function bootstrapDatabaseOnBoot() {
   const shouldMigrate = process.env.RUN_MIGRATIONS_ON_BOOT !== 'false';
@@ -25,6 +26,25 @@ async function bootstrapDatabaseOnBoot() {
     if (process.env.DEVELOPER_INITIAL_PASSWORD && process.env.DEVELOPER_INITIAL_PASSWORD.length >= 10) {
       await ensurePermanentDeveloperAccount({ silent: true });
     }
+  }
+
+  // Bootstrap separate Demo PostgreSQL database (gbs_demo / gbs_uimdes_demo) when configured
+  if (isSeparateDemoDatabaseConfigured()) {
+    await runWithDemoDatabase(async () => {
+      if (shouldMigrate) {
+        await migrateUp({ silent: true });
+      }
+      try {
+        await stampDatabaseEnvironment(undefined, { forceEnvironment: 'DEMO' });
+      } catch (err) {
+        if (err.code !== '42P01') {
+          throw err;
+        }
+      }
+      if (shouldMigrate) {
+        await seedReferenceCatalogs({ silent: true });
+      }
+    });
   }
 }
 

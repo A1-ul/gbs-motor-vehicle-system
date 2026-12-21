@@ -7,6 +7,7 @@ const helmet = require('helmet');
 const { config } = require('./config/env');
 const { createCorsMiddleware } = require('./config/cors');
 const { apiRateLimiter } = require('./middleware/rate-limit.middleware');
+const { demoContextMiddleware } = require('./middleware/demo-context.middleware');
 const { notFoundHandler, errorHandler } = require('./middleware/error-handler.middleware');
 const { query } = require('./config/database');
 const v1Router = require('./api/v1.router');
@@ -60,7 +61,7 @@ function createApp() {
   );
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-  app.use(config.apiPrefix, apiRateLimiter, maintenanceGuard, v1Router);
+  app.use(config.apiPrefix, apiRateLimiter, maintenanceGuard, demoContextMiddleware, v1Router);
 
   const frontendDistPath = path.resolve(__dirname, '../../frontend/dist');
   if (fs.existsSync(path.join(frontendDistPath, 'index.html'))) {

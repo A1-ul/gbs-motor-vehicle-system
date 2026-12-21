@@ -3,6 +3,7 @@
 const { collectLiveSystemTelemetry } = require('./telemetry.service');
 const { MODULE_REGISTRY } = require('../config/constants');
 const { getEnvironmentStatus } = require('../config/environment');
+const { verifyDemoDatabaseConnection } = require('../config/demo-database');
 
 let lastStartupVerificationReport = null;
 
@@ -16,9 +17,10 @@ function getStartupVerificationReport() {
 
 async function getHealth(req, res, next) {
   try {
-    const [telemetry, envStatus] = await Promise.all([
+    const [telemetry, envStatus, demoDb] = await Promise.all([
       collectLiveSystemTelemetry(),
-      getEnvironmentStatus()
+      getEnvironmentStatus(),
+      verifyDemoDatabaseConnection()
     ]);
     const dbOk = telemetry.services.database.status === 'CONNECTED';
     const storageOk = telemetry.services.storage.allWritable;
@@ -39,6 +41,8 @@ async function getHealth(req, res, next) {
       services: {
         database: telemetry.services.database.status,
         databaseLatencyMs: telemetry.services.database.latencyMs,
+        demoDatabase: demoDb.status,
+        demoMode: demoDb.mode,
         redis: telemetry.services.redis.status,
         bullmqReady: telemetry.services.redis.bullmqReady,
         queueEngine: telemetry.services.redis.bullmqReady ? 'BULLMQ_REDIS' : 'POSTGRESQL_DURABLE_QUEUE',

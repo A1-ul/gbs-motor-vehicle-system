@@ -6,6 +6,7 @@ const path = require('path');
 const { config, validateEnvironment, getSafeConfigSummary } = require('../backend/src/config/env');
 const { MODULE_REGISTRY } = require('../backend/src/config/constants');
 const { verifyDatabaseConnection, closePool } = require('../backend/src/config/database');
+const { verifyDemoDatabaseConnection } = require('../backend/src/config/demo-database');
 const { verifyRedisConnection, closeRedis } = require('../backend/src/config/redis');
 const { getEnvironmentStatus, resolveAppEnvironment } = require('../backend/src/config/environment');
 const { verifyStorageSubsystems } = require('../storage/storage-manager');
@@ -84,8 +85,9 @@ async function runStartupVerification(options = {}) {
   const storage = verifyStorageSubsystems();
   const frontendBundle = verifyFrontendBundle();
 
-  const [database, redis, envStatus] = await Promise.all([
+  const [database, demoDatabase, redis, envStatus] = await Promise.all([
     verifyDatabaseConnection(),
+    verifyDemoDatabaseConnection(),
     verifyRedisConnection(),
     getEnvironmentStatus()
   ]);
@@ -155,7 +157,7 @@ async function runStartupVerification(options = {}) {
     {
       item: '11. Environment & Database Identity',
       status: envStatus.criticalMismatch ? 'FAIL' : 'OK',
-      details: `appEnv=${envStatus.appEnvironment} | dbEnv=${envStatus.databaseEnvironment} | db=${envStatus.databaseName} | host#=${envStatus.hostFingerprint} | matched=${envStatus.matched}`
+      details: `appEnv=${envStatus.appEnvironment} | dbEnv=${envStatus.databaseEnvironment} | db=${envStatus.databaseName} | host#=${envStatus.hostFingerprint} | matched=${envStatus.matched} | demoDb=${demoDatabase.status === 'CONNECTED' ? `ISOLATED(${demoDatabase.database})` : demoDatabase.mode}`
     }
   ];
 
@@ -185,6 +187,7 @@ async function runStartupVerification(options = {}) {
       securityPolicies,
       buildMemory,
       database,
+      demoDatabase,
       redis,
       storage,
       frontendBundle,
