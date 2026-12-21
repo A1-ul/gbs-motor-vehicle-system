@@ -10,10 +10,12 @@ function getTransporter() {
     return null;
   }
   if (!transporter) {
+    const isGmail = /gmail\.com/i.test(config.integrations.smtp.host || '');
     transporter = nodemailer.createTransport({
       host: config.integrations.smtp.host,
       port: config.integrations.smtp.port,
       secure: config.integrations.smtp.port === 465,
+      requireTLS: isGmail && config.integrations.smtp.port === 587,
       auth: {
         user: config.integrations.smtp.user,
         pass: config.integrations.smtp.pass
@@ -27,8 +29,9 @@ async function sendEmail({ to, subject, text, html }) {
   if (!config.integrations.smtp.configured) {
     return {
       channel: 'EMAIL',
+      provider: config.integrations.smtp.provider,
       status: 'UNCONFIGURED',
-      providerResponse: 'SMTP credentials not configured in environment; email dispatch skipped truthfully.'
+      providerResponse: 'Gmail/SMTP credentials not configured in environment; email dispatch skipped truthfully.'
     };
   }
   try {
@@ -41,12 +44,14 @@ async function sendEmail({ to, subject, text, html }) {
     });
     return {
       channel: 'EMAIL',
+      provider: config.integrations.smtp.provider,
       status: 'DELIVERED',
-      providerResponse: `messageId=${info.messageId}`
+      providerResponse: `provider=${config.integrations.smtp.provider} messageId=${info.messageId}`
     };
   } catch (err) {
     return {
       channel: 'EMAIL',
+      provider: config.integrations.smtp.provider,
       status: 'FAILED',
       providerResponse: err.message
     };

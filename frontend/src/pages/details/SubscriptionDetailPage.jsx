@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CreditCard, Clock } from 'lucide-react';
+import { CreditCard, Clock, CheckCircle2, ExternalLink } from 'lucide-react';
 import DetailPageLayout from '../../layouts/DetailPageLayout';
 import EmptyState from '../../components/EmptyState';
 import { apiRequest } from '../../services/api';
@@ -7,19 +7,28 @@ import { apiRequest } from '../../services/api';
 export default function SubscriptionDetailPage() {
   const [subInfo, setSubInfo] = useState(null);
   const [invoices, setInvoices] = useState([]);
+  const [plans, setPlans] = useState([]);
+  const [planCode, setPlanCode] = useState('PRO_ENGINEERING');
+  const [billingCycle, setBillingCycle] = useState('MONTHLY');
+  const [verifyRef, setVerifyRef] = useState('');
+  const [checkoutRes, setCheckoutRes] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
     setErr('');
     try {
-      const [s, inv] = await Promise.all([
+      const [s, inv, pl] = await Promise.all([
         apiRequest('/tenants/me/subscription'),
-        apiRequest('/tenants/me/invoices').catch(() => ({ invoices: [] }))
+        apiRequest('/tenants/me/invoices').catch(() => ({ invoices: [] })),
+        apiRequest('/tenants/plans').catch(() => ({ plans: [] }))
       ]);
       setSubInfo(s);
       setInvoices(inv.invoices || []);
+      setPlans(pl.plans || []);
+      if (s?.tenant?.planCode) setPlanCode(s.tenant.planCode);
     } catch (e) {
       setErr(e.message);
     } finally {
@@ -31,10 +40,53 @@ export default function SubscriptionDetailPage() {
     load();
   }, [load]);
 
+  const handleCheckout = async (e) => {
+    e.preventDefault();
+    setErr('');
+    setMsg('');
+    try {
+      const res = await apiRequest('/tenants/me/checkout', {
+        method: 'POST',
+        body: {
+          planCode,
+          billingCycle,
+          callbackUrl: `${window.location.origin}/dashboard/subscription`
+        }
+      });
+      setCheckoutRes(res);
+      setMsg(
+        res.authorizationUrl
+          ? `Paystack checkout initialized (Reference: ${res.reference}). Click Open Paystack Checkout below to complete payment.`
+          : res.message || `Invoice ${res.invoice?.invoice_number} created (${res.gatewayStatus}).`
+      );
+      await load();
+    } catch (ex) {
+      setErr(ex.message);
+    }
+  };
+
+  const handleVerifyPaystack = async (e) => {
+    e.preventDefault();
+    if (!verifyRef.trim()) return;
+    setErr('');
+    setMsg('');
+    try {
+      const res = await apiRequest('/tenants/me/payments/verify', {
+        method: 'POST',
+        body: { reference: verifyRef.trim() }
+      });
+      setMsg(`PAYMENT_SUCCESSFUL! Official Receipt: ${res.receiptNumber} • Subscription Status: ${res.subscriptionStatus}`);
+      setVerifyRef('');
+      await load();
+    } catch (ex) {
+      setErr(ex.message);
+    }
+  };
+
   return (
     <DetailPageLayout
-      title="Organization Subscription & Billing Details"
-      subtitle="Server-authoritative trial/paid countdown, plan quotas & invoice history"
+      title="Organization Subscription & Paystack Billing"
+      subtitle="Server-authoritative trial/paid countdown, Paystack checkout, verified receipts & invoice history"
       breadcrumbs={[
         { label: 'Admin Dashboard', to: '/dashboard/admin' },
         { label: 'Subscription & Billing' }
@@ -45,6 +97,8 @@ export default function SubscriptionDetailPage() {
       isEmpty={!loading && !subInfo?.tenant}
       onRefresh={load}
     >
+      {msg && <div className="p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-200 flex items-center gap-2"><CheckCircle2 className="w-4 h-4 shrink-0" /><span>{msg}</span></div>}
+
       {subInfo?.tenant && (
         <div className="space-y-6 text-xs">
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -69,8 +123,49 @@ export default function SubscriptionDetailPage() {
             </div>
           </div>
 
+          {/* Paystack Checkout & Verification */}
+          <div className="grid lg:grid-cols-2 gap-6">
+            <form onSubmit={handleCheckout} className="gbs-panel p-4 space-y-3">
+              <h3 className="font-bold text-white text-sm flex items-center gap-2"><CreditCard className="w-4 h-4 text-sky-400" /> Paystack Subscription Checkout</h3>
+              <div className="grid sm:grid-cols-2 gap-2">
+                <div>
+                  <label className="gbs-label">Plan Tier</label>
+                  <select value={planCode} onChange={(e) => setPlanCode(e.target.value)} className="gbs-input">
+                    {plans.length === 0 ? <option value="PRO_ENGINEERING">PRO_ENGINEERING</option> : plans.map((p) => (
+                      <option key={p.id} value={p.plan_code}>{p.plan_name} (${p.monthly_price_usd}/mo)</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="gbs-label">Billing Cycle</label>
+                  <select value={billingCycle} onChange={(e) => setBillingCycle(e.target.value)} className="gbs-input">
+                    <option value="MONTHLY">Monthly</option>
+                    <option value="ANNUAL">Annual</option>
+                  </select>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button type="submit" className="gbs-btn-primary text-xs">Initialize Paystack Checkout</button>
+                {checkoutRes?.authorizationUrl && (
+                  <a href={checkoutRes.authorizationUrl} target="_blank" rel="noreferrer" className="gbs-btn-secondary text-xs border-emerald-500/40 text-emerald-300">
+                    Open Paystack Payment Page <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
+              </div>
+            </form>
+
+            <form onSubmit={handleVerifyPaystack} className="gbs-panel p-4 space-y-3">
+              <h3 className="font-bold text-white text-sm">Verify Completed Paystack Reference</h3>
+              <p className="text-slate-400">Returned from Paystack? Enter your transaction reference to confirm payment, issue your receipt, and activate your paid cycle immediately.</p>
+              <div className="flex gap-2">
+                <input value={verifyRef} onChange={(e) => setVerifyRef(e.target.value)} placeholder="e.g., GBS-PS-..." className="gbs-input font-mono" />
+                <button type="submit" className="gbs-btn-primary text-xs shrink-0">Verify Payment</button>
+              </div>
+            </form>
+          </div>
+
           <div className="gbs-panel p-4 space-y-3">
-            <h3 className="font-bold text-white text-sm flex items-center gap-2"><CreditCard className="w-4 h-4 text-sky-400" /> Invoices ({invoices.length})</h3>
+            <h3 className="font-bold text-white text-sm flex items-center gap-2"><CreditCard className="w-4 h-4 text-sky-400" /> Invoices &amp; Official Receipts ({invoices.length})</h3>
             {invoices.length === 0 ? (
               <EmptyState title="No records available" description="No billing invoices have been generated for this organization yet." />
             ) : (
@@ -78,8 +173,13 @@ export default function SubscriptionDetailPage() {
                 {invoices.map((inv) => (
                   <div key={inv.id} className="p-3 rounded-lg bg-slate-950/75 border border-slate-800 flex flex-wrap justify-between gap-2">
                     <div>
-                      <div className="font-mono font-bold text-white">{inv.invoice_number}</div>
-                      <div className="text-slate-400">{inv.billing_cycle} • Status: {inv.status}</div>
+                      <div className="font-mono font-bold text-white">
+                        {inv.invoice_number}
+                        {inv.receipt_number && <span className="ml-2 text-emerald-300">• Receipt: {inv.receipt_number}</span>}
+                      </div>
+                      <div className="text-slate-400">
+                        Provider: {inv.payment_provider || 'paystack'} • Status: <strong className={inv.status === 'PAID' ? 'text-emerald-300' : 'text-amber-300'}>{inv.status === 'PAID' ? 'PAID (PAYMENT_SUCCESSFUL)' : inv.status}</strong>
+                      </div>
                     </div>
                     <div className="font-mono font-bold text-emerald-300">${Number(inv.amount_usd || 0).toFixed(2)}</div>
                   </div>

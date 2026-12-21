@@ -45,7 +45,23 @@ const registerInstitutionSchema = z.object({
 
 const checkoutSchema = z.object({
   planCode: z.string().min(2).max(40),
-  billingCycle: z.enum(['MONTHLY', 'ANNUAL']).optional()
+  billingCycle: z.enum(['MONTHLY', 'ANNUAL']).optional(),
+  callbackUrl: z.string().url().optional()
+});
+
+const requestOtpSchema = z.object({
+  tenantCode: z.string().min(3).max(40),
+  channel: z.enum(['EMAIL', 'PHONE'])
+});
+
+const confirmOtpSchema = z.object({
+  tenantCode: z.string().min(3).max(40),
+  channel: z.enum(['EMAIL', 'PHONE']),
+  code: z.string().min(4).max(12)
+});
+
+const verifyPaystackSchema = z.object({
+  reference: z.string().min(3).max(120)
 });
 
 const locationPingSchema = z.object({
@@ -80,13 +96,33 @@ router.get('/plans', async (_req, res, next) => {
   }
 });
 
+router.post('/verify-contact/request', validateRequest(requestOtpSchema), async (req, res, next) => {
+  try {
+    const out = await tenantService.requestOnboardingVerification(req.body);
+    res.status(200).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/verify-contact/confirm', validateRequest(confirmOtpSchema), async (req, res, next) => {
+  try {
+    const out = await tenantService.confirmOnboardingVerification(req.body);
+    res.status(200).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.post('/webhooks/payment', async (req, res, next) => {
   try {
-    const sig = req.get('x-gbs-signature') || req.get('stripe-signature') || req.get('x-paystack-signature');
+    const paystackSig = req.get('x-paystack-signature');
+    const sig = paystackSig || req.get('x-gbs-signature') || req.get('stripe-signature');
     const out = await tenantService.processPaymentWebhook({
       rawBody: req.rawBody || JSON.stringify(req.body),
       signature: sig,
-      payload: req.body
+      payload: req.body,
+      isPaystackHeader: Boolean(paystackSig)
     });
     res.status(200).json({ success: true, ...out });
   } catch (err) {
@@ -153,6 +189,23 @@ router.post(
     try {
       const result = await tenantService.createSubscriptionCheckout(req.tenantId, req.body, req.user);
       res.status(201).json({ success: true, ...result });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.post(
+  '/me/payments/verify',
+  authenticate,
+  enforceTenantIsolation,
+  requireRole(ROLES.TENANT_ADMIN),
+  requirePermission('billing:manage_tenant'),
+  validateRequest(verifyPaystackSchema),
+  async (req, res, next) => {
+    try {
+      const result = await tenantService.verifyPaystackTransaction(req.tenantId, req.body.reference);
+      res.status(200).json({ success: true, ...result });
     } catch (err) {
       next(err);
     }

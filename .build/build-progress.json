@@ -2,9 +2,9 @@
   "system": "GBS_MOTOR_VEHICLE_SYSTEM (GBS UIMDES)",
   "company": "GBS COMPANY OF MANAGEMENT SYSTEMS",
   "totalPhases": 24,
-  "currentPhase": 19,
-  "currentProcedure": "Procedure 19 — Blueprint Expansion II: AI Visual & Audio Diagnostics + Persistent Media Storage",
-  "currentModule": "AI_VISUAL_AUDIO_DIAGNOSTICS_AND_PERSISTENT_MEDIA",
+  "currentPhase": 20,
+  "currentProcedure": "Procedure 20 — Real External Integrations (Paystack, Gmail SMTP, Arkesel SMS, Verification & Live Map)",
+  "currentModule": "REAL_EXTERNAL_INTEGRATIONS_PAYSTACK_SMTP_ARKESEL",
   "completedProcedures": [
     "Procedure 1 — Project Foundation, Build Memory, Enterprise Architecture Scaffolding & Verified Server Startup Log",
     "Procedure 2 — Enterprise PostgreSQL Schema, Versioned Migrations (001-008), Rollbacks & Reference Catalogs",
@@ -24,7 +24,8 @@
     "Procedure 16 — Developer Control Center Perfection (Active Environment Badge, All Commands Verified & Permanent gabosei48@gmail.com Bootstrap)",
     "Procedure 17 — Universal Page Navigation with Dedicated Detail Pages & Top-Left Back Button (14 Dedicated Routes, DetailPageLayout, BackButton, useListState & Scroll/Guide Ergonomics)",
     "Procedure 18 — Blueprint Expansion I: Guided Physical Tests, Testing Instruments, J1708/J2534/ISO 22900 Protocols, Expanded Fault Families, Technical Knowledge Centre, Wiring Diagnostics, Fleet History Centre & OEM Coverage Matrix",
-    "Procedure 19 — Blueprint Expansion II: AI Visual & Audio Diagnostics (Gemini API + Truthful Preliminary Triage), Persistent PostgreSQL Media Storage, Ordered Unrestricted Bypass Planner & Auto-Restarting npm run dev"
+    "Procedure 19 — Blueprint Expansion II: AI Visual & Audio Diagnostics (Gemini API + Truthful Preliminary Triage), Persistent PostgreSQL Media Storage, Ordered Unrestricted Bypass Planner & Auto-Restarting npm run dev",
+    "Procedure 20 — Real External Integrations: Paystack Checkout & HMAC-SHA512 Webhooks/Receipts, Gmail SMTP Email, Dual Arkesel + Twilio SMS, Real Onboarding Email/Phone OTP Verification & OpenStreetMap/Leaflet Live Map"
   ],
   "completedPhases": [
     1,
@@ -45,7 +46,8 @@
     16,
     17,
     18,
-    19
+    19,
+    20
   ],
   "completedModules": [
     "M36_Server_Startup_Verification_Telemetry",
@@ -94,11 +96,10 @@
   ],
   "inProgressWork": [],
   "pendingWork": [
-    "Phase 20: Real External Integrations (Paystack, Gmail SMTP, Arkesel SMS, Verification)",
     "Phase 21: Role Guides, Presentational Walkthroughs & AI Voice",
     "Phase 22: Offline PWA Operation & Multi-Device/LAN Access",
     "Phase 23: Full Dashboard-by-Dashboard Cross-Check",
     "Phase 24: CI/CD Hardening, Deployment Report & Central GBS Registry"
   ],
-  "lastUpdated": "2026-12-21T19:19:00.000Z"
+  "lastUpdated": "2026-12-21T19:38:00.000Z"
 }

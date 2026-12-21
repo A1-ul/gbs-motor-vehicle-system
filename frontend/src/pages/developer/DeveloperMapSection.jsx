@@ -95,7 +95,9 @@ export default function DeveloperMapSection({ locationsData = null, tenants = []
             <MapPin className="w-4 h-4" />
             <span>Developer-Only Live Tenant GPS Map ({pins.length} Active Pins)</span>
           </div>
-          <span className="text-[11px] font-mono text-slate-400">OpenStreetMap / Leaflet (Strictly Hidden from Tenants)</span>
+          <span className="text-[11px] font-mono text-slate-400">
+            Provider: {locationsData?.mapProvider === 'google_maps' ? 'Google Maps + Leaflet' : 'OpenStreetMap / Leaflet'} (Strictly Hidden from Tenants)
+          </span>
         </div>
         <div ref={mapContainerRef} className="w-full h-80 rounded-lg border border-slate-800 z-10" />
         {pins.length === 0 && (

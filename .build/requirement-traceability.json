@@ -1,7 +1,7 @@
 {
   "totalRequirements": 93,
-  "satisfiedCount": 84,
-  "pendingCount": 9,
+  "satisfiedCount": 87,
+  "pendingCount": 6,
   "requirements": {
     "REQ-001": {
       "phase": 1,
@@ -376,12 +376,12 @@
     "REQ-075": {
       "phase": 20,
       "title": "Real email and phone verification during institution onboarding",
-      "status": "PENDING"
+      "status": "COMPLETE"
     },
     "REQ-076": {
       "phase": 20,
       "title": "Real payment gateway integration (Paystack checkout, signed webhook, receipt, payment successful)",
-      "status": "PENDING"
+      "status": "COMPLETE"
     },
     "REQ-077": {
       "phase": 21,
@@ -396,7 +396,7 @@
     "REQ-079": {
       "phase": 20,
       "title": "Live tenant map with OpenStreetMap/Leaflet (and optional Google Maps key support)",
-      "status": "PENDING"
+      "status": "COMPLETE"
     },
     "REQ-080": {
       "phase": 23,

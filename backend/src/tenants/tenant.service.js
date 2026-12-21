@@ -7,6 +7,7 @@ const tenantRepo = require('./tenant.repository');
 const { computeCountdown } = require('./countdown.engine');
 const { submitTenantRegistration } = require('./provisioning.service');
 const billingService = require('./billing.service');
+const verificationService = require('./verification.service');
 
 async function getTenantSubscriptionOverview(tenantId) {
   const record = await tenantRepo.getTenantWithSubscription(tenantId);
@@ -148,5 +149,8 @@ module.exports = {
   getPlans: billingService.getPlans,
   listTenantInvoices: billingService.listTenantInvoices,
   createSubscriptionCheckout: billingService.createSubscriptionCheckout,
-  processPaymentWebhook: billingService.processPaymentWebhook
+  processPaymentWebhook: billingService.processPaymentWebhook,
+  verifyPaystackTransaction: billingService.verifyPaystackTransaction,
+  requestOnboardingVerification: verificationService.requestOnboardingVerification,
+  confirmOnboardingVerification: verificationService.confirmOnboardingVerification
 };

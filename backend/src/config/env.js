@@ -68,24 +68,39 @@ const config = {
   integrations: {
     smtp: {
       configured: Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS),
+      provider: /gmail\.com/i.test(process.env.SMTP_HOST || '') ? 'gmail_smtp' : 'smtp',
       host: process.env.SMTP_HOST || '',
       port: Number.parseInt(process.env.SMTP_PORT || '587', 10),
       user: process.env.SMTP_USER || '',
       pass: process.env.SMTP_PASS || '',
-      from: process.env.SMTP_FROM || 'no-reply@gbs-uimdes.local'
+      from: process.env.SMTP_FROM || process.env.SMTP_USER || 'no-reply@gbs-uimdes.local'
     },
     sms: {
-      configured: Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM_NUMBER),
+      provider: process.env.SMS_PROVIDER || (process.env.ARKESEL_API_KEY ? 'arkesel' : (process.env.TWILIO_ACCOUNT_SID ? 'twilio' : 'arkesel')),
+      configured: Boolean(
+        process.env.ARKESEL_API_KEY ||
+        (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM_NUMBER)
+      ),
+      arkeselConfigured: Boolean(process.env.ARKESEL_API_KEY),
+      arkeselApiKey: process.env.ARKESEL_API_KEY || '',
+      arkeselSenderId: process.env.ARKESEL_SENDER_ID || 'GBS-UIMDES',
+      twilioConfigured: Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM_NUMBER),
       accountSid: process.env.TWILIO_ACCOUNT_SID || '',
       authToken: process.env.TWILIO_AUTH_TOKEN || '',
       fromNumber: process.env.TWILIO_FROM_NUMBER || ''
     },
     payments: {
-      provider: process.env.PAYMENT_PROVIDER || 'stripe',
-      configured: Boolean(process.env.STRIPE_SECRET_KEY || process.env.PAYSTACK_SECRET_KEY),
+      provider: process.env.PAYMENT_PROVIDER || (process.env.PAYSTACK_SECRET_KEY ? 'paystack' : (process.env.STRIPE_SECRET_KEY ? 'stripe' : 'paystack')),
+      configured: Boolean(process.env.PAYSTACK_SECRET_KEY || process.env.STRIPE_SECRET_KEY),
+      paystackConfigured: Boolean(process.env.PAYSTACK_SECRET_KEY),
+      paystackSecretKey: process.env.PAYSTACK_SECRET_KEY || '',
+      paystackPublicKey: process.env.PAYSTACK_PUBLIC_KEY || '',
+      paystackCurrency: (process.env.PAYSTACK_CURRENCY || 'GHS').toUpperCase(),
+      paystackUsdToGhsRate: Number.parseFloat(process.env.PAYSTACK_USD_TO_GHS_RATE || '15.0'),
+      paystackCallbackUrl: process.env.PAYSTACK_CALLBACK_URL || '',
+      stripeConfigured: Boolean(process.env.STRIPE_SECRET_KEY),
       stripeSecretKey: process.env.STRIPE_SECRET_KEY || '',
-      stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
-      paystackSecretKey: process.env.PAYSTACK_SECRET_KEY || ''
+      stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || ''
     },
     maps: {
       provider: process.env.GOOGLE_MAPS_API_KEY ? 'google_maps' : 'openstreetmap_leaflet',
@@ -139,7 +154,7 @@ function validateEnvironment() {
     warnings.push('SMTP credentials not configured — email adapter will truthfully report UNCONFIGURED.');
   }
   if (!config.integrations.sms.configured) {
-    warnings.push('Twilio SMS credentials not configured — SMS adapter will truthfully report UNCONFIGURED.');
+    warnings.push('SMS provider credentials (Arkesel or Twilio) not configured — SMS adapter will truthfully report UNCONFIGURED.');
   }
   if (!config.integrations.payments.configured) {
     warnings.push('Payment gateway keys not configured — billing checkout will truthfully report UNCONFIGURED.');
@@ -176,9 +191,9 @@ function getSafeConfigSummary() {
     encryptionKeyConfigured: config.security.encryptionKey.length >= 32,
     hardwareDefaultMode: config.integrations.hardware.defaultMode,
     externalIntegrations: {
-      smtp: config.integrations.smtp.configured ? 'CONFIGURED' : 'UNCONFIGURED',
-      sms: config.integrations.sms.configured ? 'CONFIGURED' : 'UNCONFIGURED',
-      payments: config.integrations.payments.configured ? 'CONFIGURED' : 'UNCONFIGURED',
+      smtp: config.integrations.smtp.configured ? `CONFIGURED(${config.integrations.smtp.provider})` : 'UNCONFIGURED',
+      sms: config.integrations.sms.configured ? `CONFIGURED(${config.integrations.sms.provider})` : 'UNCONFIGURED',
+      payments: config.integrations.payments.configured ? `CONFIGURED(${config.integrations.payments.provider})` : 'UNCONFIGURED',
       maps: config.integrations.maps.provider,
       aiVisualAudio: config.integrations.ai.configured ? `GEMINI_CONFIGURED(${config.integrations.ai.model})` : 'PRELIMINARY_AWAITING_GEMINI_KEY',
       mediaStorage: config.integrations.mediaStorage.backend,

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Building2, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Building2, CheckCircle2, Mail, Phone, ShieldCheck } from 'lucide-react';
 import { apiRequest } from '../services/api';
 
 export default function InstitutionRegisterPage() {
@@ -8,12 +8,12 @@ export default function InstitutionRegisterPage() {
   const [form, setForm] = useState({
     institutionName: '',
     institutionType: 'AUTOMOTIVE_DIAGNOSTIC_CENTER',
-    country: 'United States',
-    region: 'Texas',
-    city: 'Austin',
+    country: 'Ghana',
+    region: 'Greater Accra',
+    city: 'Accra',
     physicalAddress: '',
-    gpsLatitude: '30.2672',
-    gpsLongitude: '-97.7431',
+    gpsLatitude: '5.6037',
+    gpsLongitude: '-0.1870',
     officialEmail: '',
     officialPhone: '',
     registrationNumber: '',
@@ -37,6 +37,14 @@ export default function InstitutionRegisterPage() {
   const [result, setResult] = useState(null);
   const [err, setErr] = useState('');
 
+  // Onboarding real Email & Phone OTP verification state (REQ-075)
+  const [emailOtpCode, setEmailOtpCode] = useState('');
+  const [phoneOtpCode, setPhoneOtpCode] = useState('');
+  const [verifMsg, setVerifMsg] = useState('');
+  const [verifErr, setVerifErr] = useState('');
+  const [emailVerified, setEmailVerified] = useState(false);
+  const [phoneVerified, setPhoneVerified] = useState(false);
+
   useEffect(() => {
     apiRequest('/tenants/plans').then((r) => setPlans(r.plans || [])).catch(() => {});
   }, []);
@@ -59,6 +67,42 @@ export default function InstitutionRegisterPage() {
     }
   };
 
+  const activeTenantCode = result?.tenantCode || result?.tenant?.tenantCode || '';
+
+  const handleRequestOtp = async (channel) => {
+    if (!activeTenantCode) return;
+    setVerifErr('');
+    setVerifMsg('');
+    try {
+      const res = await apiRequest('/tenants/verify-contact/request', {
+        method: 'POST',
+        body: { tenantCode: activeTenantCode, channel }
+      });
+      setVerifMsg(
+        `${channel} verification code requested for ${res.maskedContact} — Delivery: ${res.deliveryStatus} (${res.providerResponse})`
+      );
+    } catch (e) {
+      setVerifErr(e.message);
+    }
+  };
+
+  const handleConfirmOtp = async (channel, code) => {
+    if (!activeTenantCode || !code.trim()) return;
+    setVerifErr('');
+    setVerifMsg('');
+    try {
+      const res = await apiRequest('/tenants/verify-contact/confirm', {
+        method: 'POST',
+        body: { tenantCode: activeTenantCode, channel, code: code.trim() }
+      });
+      setEmailVerified(Boolean(res.emailVerified));
+      setPhoneVerified(Boolean(res.phoneVerified));
+      setVerifMsg(res.message);
+    } catch (e) {
+      setVerifErr(e.message);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gbs-950 text-slate-100 p-4 sm:p-8">
       <div className="max-w-4xl mx-auto space-y-6">
@@ -77,10 +121,69 @@ export default function InstitutionRegisterPage() {
 
           {err && <div className="p-3 rounded-lg bg-red-500/15 border border-red-500/40 text-xs text-red-200">{err}</div>}
           {result && (
-            <div className="p-4 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-200 space-y-1">
-              <div className="font-bold flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" /> Onboarding Submitted!</div>
-              <div>Tenant UID: <span className="font-mono">{result.tenant?.tenantUid}</span> • Tenant Code: <span className="font-mono font-bold">{result.tenant?.tenantCode}</span></div>
-              <div>Status: {result.tenant?.status} (Awaiting Platform Developer Verification &amp; Approval)</div>
+            <div className="space-y-4">
+              <div className="p-4 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-200 space-y-1">
+                <div className="font-bold flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" /> Onboarding Submitted!</div>
+                <div>
+                  Tenant UID: <span className="font-mono">{result.tenantUid || result.tenant?.tenantUid}</span> •
+                  Tenant Code: <span className="font-mono font-bold text-white">{activeTenantCode}</span>
+                </div>
+                <div>Status: <strong>{result.status || result.tenant?.status}</strong> (Awaiting Platform Developer Verification &amp; Approval)</div>
+              </div>
+
+              {/* Real Email & Phone OTP Verification Card (REQ-075) */}
+              <div className="p-4 rounded-xl bg-slate-900/90 border border-sky-500/30 space-y-3 text-xs">
+                <div className="flex items-center gap-2 text-sky-300 font-bold text-sm">
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>Step 2: Verify Official Organization Email &amp; Phone (Gmail SMTP &amp; Arkesel SMS)</span>
+                </div>
+                {verifMsg && <div className="p-2.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-200">{verifMsg}</div>}
+                {verifErr && <div className="p-2.5 rounded bg-red-500/15 border border-red-500/30 text-red-200">{verifErr}</div>}
+
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="p-3 rounded-lg bg-slate-950/70 border border-slate-800 space-y-2">
+                    <div className="flex items-center justify-between font-bold text-white">
+                      <span className="inline-flex items-center gap-1.5"><Mail className="w-3.5 h-3.5 text-sky-400" /> Official Email</span>
+                      <span className={emailVerified ? 'text-emerald-300' : 'text-amber-300'}>{emailVerified ? 'VERIFIED' : 'PENDING'}</span>
+                    </div>
+                    <button type="button" onClick={() => handleRequestOtp('EMAIL')} className="gbs-btn-secondary py-1.5 w-full text-xs">
+                      Send Email Verification Code
+                    </button>
+                    <div className="flex gap-2">
+                      <input
+                        value={emailOtpCode}
+                        onChange={(e) => setEmailOtpCode(e.target.value)}
+                        placeholder="6-digit Email OTP"
+                        className="gbs-input py-1.5 font-mono"
+                      />
+                      <button type="button" onClick={() => handleConfirmOtp('EMAIL', emailOtpCode)} className="gbs-btn-primary py-1.5 px-3 text-xs shrink-0">
+                        Verify
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-lg bg-slate-950/70 border border-slate-800 space-y-2">
+                    <div className="flex items-center justify-between font-bold text-white">
+                      <span className="inline-flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 text-sky-400" /> Official Phone</span>
+                      <span className={phoneVerified ? 'text-emerald-300' : 'text-amber-300'}>{phoneVerified ? 'VERIFIED' : 'PENDING'}</span>
+                    </div>
+                    <button type="button" onClick={() => handleRequestOtp('PHONE')} className="gbs-btn-secondary py-1.5 w-full text-xs">
+                      Send SMS Verification Code
+                    </button>
+                    <div className="flex gap-2">
+                      <input
+                        value={phoneOtpCode}
+                        onChange={(e) => setPhoneOtpCode(e.target.value)}
+                        placeholder="6-digit SMS OTP"
+                        className="gbs-input py-1.5 font-mono"
+                      />
+                      <button type="button" onClick={() => handleConfirmOtp('PHONE', phoneOtpCode)} className="gbs-btn-primary py-1.5 px-3 text-xs shrink-0">
+                        Verify
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           )}
 
