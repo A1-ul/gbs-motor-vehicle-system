@@ -148,6 +148,7 @@ module.exports = {
   recordBranchLocationPing,
   getPlans: billingService.getPlans,
   listTenantInvoices: billingService.listTenantInvoices,
+  getTenantInvoiceDetail: billingService.getTenantInvoiceDetail,
   createSubscriptionCheckout: billingService.createSubscriptionCheckout,
   processPaymentWebhook: billingService.processPaymentWebhook,
   verifyPaystackTransaction: billingService.verifyPaystackTransaction,

@@ -1,14 +1,17 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { Building2, Clock, MapPin, Shield } from 'lucide-react';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import { Building2, Clock, MapPin, Shield, Users, ArrowRight, CreditCard } from 'lucide-react';
 import DetailPageLayout from '../../layouts/DetailPageLayout';
 import EmptyState from '../../components/EmptyState';
 import { apiRequest } from '../../services/api';
 
 export default function DeveloperTenantDetailPage() {
   const { tenantId } = useParams();
+  const location = useLocation();
+  const currentUrl = `${location.pathname}${location.search}`;
   const [detail, setDetail] = useState(null);
   const [history, setHistory] = useState([]);
+  const [orgUsers, setOrgUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
@@ -17,12 +20,14 @@ export default function DeveloperTenantDetailPage() {
     setLoading(true);
     setErr('');
     try {
-      const [d, h] = await Promise.all([
+      const [d, h, u] = await Promise.all([
         apiRequest(`/dev-control/tenants/${tenantId}`, { isDeveloper: true }),
-        apiRequest(`/dev-control/locations/${tenantId}/history?limit=20`, { isDeveloper: true }).catch(() => ({ history: [] }))
+        apiRequest(`/dev-control/locations/${tenantId}/history?limit=20`, { isDeveloper: true }).catch(() => ({ history: [] })),
+        apiRequest(`/dev-control/users?tenantId=${tenantId}&limit=100`, { isDeveloper: true }).catch(() => ({ users: [] }))
       ]);
       setDetail(d);
       setHistory(h.history || []);
+      setOrgUsers(u.users || []);
     } catch (e) {
       setErr(e.message);
     } finally {
@@ -62,6 +67,13 @@ export default function DeveloperTenantDetailPage() {
       error={err}
       isEmpty={!loading && !t}
       onRefresh={load}
+      headerActions={
+        t && (
+          <Link to={`/gbs-dev-portal/subscriptions/${t.id}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1.5 px-3 text-xs">
+            <CreditCard className="w-3.5 h-3.5" /> Subscription &amp; Invoices <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        )
+      }
     >
       {msg && <div className="p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-200">{msg}</div>}
 
@@ -101,6 +113,27 @@ export default function DeveloperTenantDetailPage() {
                 <button onClick={() => runCmd('RESTORE', { reason: 'Restored from Organization Detail page' })} className="gbs-btn-primary py-1.5 px-3 text-xs">Restore</button>
               </div>
             </div>
+          </div>
+
+          <div className="gbs-panel p-4 space-y-3">
+            <h3 className="font-bold text-white text-sm flex items-center gap-2"><Users className="w-4 h-4 text-sky-400" /> Organization Users ({orgUsers.length})</h3>
+            {orgUsers.length === 0 ? (
+              <EmptyState title="No records available" description="No users are registered under this organization yet." />
+            ) : (
+              <div className="space-y-1.5 max-h-56 overflow-y-auto">
+                {orgUsers.map((u) => (
+                  <div key={u.id} className="p-2.5 rounded bg-slate-950/75 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="font-bold text-white">{u.full_name} <span className="font-mono text-sky-300">({u.role_code})</span></div>
+                      <div className="text-slate-400 font-mono text-[11px]">{u.email} • {u.account_status} • source={u.record_source || 'APPLICATION'}</div>
+                    </div>
+                    <Link to={`/gbs-dev-portal/users/${u.id}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2.5 text-[11px] shrink-0">
+                      User Details <ArrowRight className="w-3 h-3" />
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="gbs-panel p-4 space-y-3">

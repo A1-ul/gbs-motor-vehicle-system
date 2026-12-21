@@ -178,6 +178,22 @@ router.get(
   }
 );
 
+router.get(
+  '/me/invoices/:invoiceId',
+  authenticate,
+  enforceTenantIsolation,
+  requireRole(ROLES.TENANT_ADMIN),
+  requirePermission('billing:manage_tenant'),
+  async (req, res, next) => {
+    try {
+      const invoice = await tenantService.getTenantInvoiceDetail(req.tenantId, req.params.invoiceId);
+      res.status(200).json({ success: true, invoice });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 router.post(
   '/me/checkout',
   authenticate,

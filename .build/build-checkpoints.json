@@ -427,6 +427,18 @@
       "testsFailed": 0,
       "testSuitesPassed": 25,
       "summary": "Second Command Phase 1 (Procedure 25) completed: enriched GET /api/v1/dev-control/data-audit with Protected Production Organizations vs Reviewable Demo/Test Candidates; added MFA + confirmation-phrase + automatic PRE_RESTORE encrypted backup protected POST /api/v1/dev-control/data-audit/authorized-cleanup refusing genuine production records (403 GENUINE_PRODUCTION_RECORD_PROTECTED); displayed record_source/app_environment/created_at provenance across MachineDetailPage, AuditHistoryPage, SubscriptionDetailPage & DeveloperDataAuditSection; rebuilt frontend (1671 modules) and verified 82/82 Jest tests across 25 suites."
+    },
+    {
+      "id": "CP-026",
+      "phase": 26,
+      "procedure": 26,
+      "timestamp": "2026-12-21T22:39:00.000Z",
+      "status": "VERIFIED_COMPLETE",
+      "testsPassed": 85,
+      "testsFailed": 0,
+      "testSuitesPassed": 26,
+      "dedicatedDetailPagesTotal": 21,
+      "summary": "Second Command Phase 2 (Procedure 26) completed: added 5 new dedicated URL detail pages (DeveloperUserDetailPage, DeveloperSubscriptionDetailPage, DeveloperActivityDetailPage, DeveloperCrashDetailPage, InvoiceDetailPage — bringing total to 21 detail pages using DetailPageLayout & top-left BackButton) + 5 backend detail endpoints; wired all table/list view links and persisted search/status/channel/role filters via useListState for exact Back-button state restoration; fixed crash_reports message/error_code alignment; rebuilt frontend (1676 modules) and passed phase26, navigation & stage2-crosscheck suites (9/9)."
     }
   ]
 }

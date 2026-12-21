@@ -32,6 +32,27 @@ async function listTenantInvoices(tenantId) {
   return res.rows;
 }
 
+async function getTenantInvoiceDetail(tenantId, invoiceId) {
+  const res = await query(
+    `SELECT i.*,
+            s.status AS subscription_status,
+            p.plan_code,
+            p.plan_name,
+            COALESCE(json_agg(bt.*) FILTER (WHERE bt.id IS NOT NULL), '[]'::json) AS transactions
+     FROM invoices i
+     LEFT JOIN subscriptions s ON s.id = i.subscription_id
+     LEFT JOIN subscription_plans p ON p.id = s.plan_id
+     LEFT JOIN billing_transactions bt ON bt.invoice_id = i.id
+     WHERE i.id = $1 AND i.tenant_id = $2
+     GROUP BY i.id, s.status, p.plan_code, p.plan_name`,
+    [invoiceId, tenantId]
+  );
+  if (res.rows.length === 0) {
+    throw httpError(404, 'INVOICE_NOT_FOUND', 'Invoice record not found for this organization.');
+  }
+  return res.rows[0];
+}
+
 async function createSubscriptionCheckout(tenantId, { planCode, billingCycle = 'MONTHLY', callbackUrl = null }, actor) {
   const plan = await findPlanByCode(planCode);
   if (!plan) {
@@ -366,6 +387,7 @@ async function verifyPaystackTransaction(tenantId, reference) {
 module.exports = {
   getPlans,
   listTenantInvoices,
+  getTenantInvoiceDetail,
   createSubscriptionCheckout,
   verifyWebhookSignature,
   processPaymentWebhook,

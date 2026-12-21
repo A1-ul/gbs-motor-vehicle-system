@@ -28,6 +28,11 @@ import DeveloperTenantDetailPage from './pages/details/DeveloperTenantDetailPage
 import DeveloperBackupDetailPage from './pages/details/DeveloperBackupDetailPage';
 import DeveloperLogsDetailPage from './pages/details/DeveloperLogsDetailPage';
 import DeveloperDataAuditDetailPage from './pages/details/DeveloperDataAuditDetailPage';
+import DeveloperUserDetailPage from './pages/details/DeveloperUserDetailPage';
+import DeveloperSubscriptionDetailPage from './pages/details/DeveloperSubscriptionDetailPage';
+import DeveloperActivityDetailPage from './pages/details/DeveloperActivityDetailPage';
+import DeveloperCrashDetailPage from './pages/details/DeveloperCrashDetailPage';
+import InvoiceDetailPage from './pages/details/InvoiceDetailPage';
 
 const ALL_TENANT_ROLES = [
   'TENANT_ADMIN',
@@ -91,6 +96,38 @@ export default function App() {
             element={(
               <ProtectedDeveloperRoute>
                 <DeveloperLogsDetailPage />
+              </ProtectedDeveloperRoute>
+            )}
+          />
+          <Route
+            path="/gbs-dev-portal/logs/:logId"
+            element={(
+              <ProtectedDeveloperRoute>
+                <DeveloperActivityDetailPage />
+              </ProtectedDeveloperRoute>
+            )}
+          />
+          <Route
+            path="/gbs-dev-portal/users/:userId"
+            element={(
+              <ProtectedDeveloperRoute>
+                <DeveloperUserDetailPage />
+              </ProtectedDeveloperRoute>
+            )}
+          />
+          <Route
+            path="/gbs-dev-portal/subscriptions/:tenantId"
+            element={(
+              <ProtectedDeveloperRoute>
+                <DeveloperSubscriptionDetailPage />
+              </ProtectedDeveloperRoute>
+            )}
+          />
+          <Route
+            path="/gbs-dev-portal/crashes/:crashId"
+            element={(
+              <ProtectedDeveloperRoute>
+                <DeveloperCrashDetailPage />
               </ProtectedDeveloperRoute>
             )}
           />
@@ -199,6 +236,14 @@ export default function App() {
             element={(
               <ProtectedRoleRoute allowedRoles={['TENANT_ADMIN']}>
                 <SubscriptionDetailPage />
+              </ProtectedRoleRoute>
+            )}
+          />
+          <Route
+            path="/dashboard/invoices/:invoiceId"
+            element={(
+              <ProtectedRoleRoute allowedRoles={['TENANT_ADMIN']}>
+                <InvoiceDetailPage />
               </ProtectedRoleRoute>
             )}
           />

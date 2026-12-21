@@ -246,6 +246,15 @@ async function crashReports(req, res, next) {
   }
 }
 
+async function getCrashReportDetail(req, res, next) {
+  try {
+    const crashReport = await devService.getCrashReportDetail(req.params.crashId);
+    res.status(200).json({ success: true, crashReport });
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function resolveCrash(req, res, next) {
   try {
     const crash = await devService.resolveCrashReport(req.developer, req.params.crashId, req.ip);
@@ -409,6 +418,48 @@ async function logs(req, res, next) {
   }
 }
 
+async function getLogDetail(req, res, next) {
+  try {
+    const log = await devService.getDeveloperAuditLogDetail(req.params.logId);
+    res.status(200).json({ success: true, log });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function listSystemUsers(req, res, next) {
+  try {
+    const users = await devService.listSystemUsers({
+      search: req.query.search,
+      role: req.query.role,
+      status: req.query.status,
+      tenantId: req.query.tenantId,
+      limit: req.query.limit
+    });
+    res.status(200).json({ success: true, count: users.length, users });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getSystemUserDetail(req, res, next) {
+  try {
+    const detail = await devService.getSystemUserDetail(req.params.userId);
+    res.status(200).json({ success: true, ...detail });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getSubscriptionDetail(req, res, next) {
+  try {
+    const detail = await devService.getDeveloperSubscriptionDetail(req.params.tenantId);
+    res.status(200).json({ success: true, ...detail });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   login,
   verifyDevice,
@@ -435,6 +486,7 @@ module.exports = {
   telemetry,
   diagnostics,
   crashReports,
+  getCrashReportDetail,
   resolveCrash,
   getMaintenanceMode,
   maintenanceMode,
@@ -449,5 +501,9 @@ module.exports = {
   getDataAudit,
   authorizedDataCleanup,
   getDeployments,
-  logs
+  logs,
+  getLogDetail,
+  listSystemUsers,
+  getSystemUserDetail,
+  getSubscriptionDetail
 };

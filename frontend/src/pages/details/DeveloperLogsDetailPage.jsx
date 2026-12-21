@@ -1,11 +1,16 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import DetailPageLayout from '../../layouts/DetailPageLayout';
 import EmptyState from '../../components/EmptyState';
+import { useListState } from '../../hooks/useListState';
 import { apiRequest } from '../../services/api';
 
 export default function DeveloperLogsDetailPage() {
+  const { getParam, setParam, currentUrl } = useListState({ channel: '' });
+  const channel = getParam('channel') || '';
+  const setChannel = (val) => setParam('channel', val);
   const [logs, setLogs] = useState([]);
-  const [channel, setChannel] = useState('');
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
 
@@ -58,9 +63,14 @@ export default function DeveloperLogsDetailPage() {
         <div className="space-y-2 text-xs font-mono">
           {logs.map((l) => (
             <div key={l.id} className="gbs-panel p-3 space-y-1">
-              <div className="flex flex-wrap justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span><strong className="text-sky-300">[{l.log_channel}]</strong> <strong className="text-white">{l.action}</strong> ({l.severity})</span>
-                <span className="text-slate-400">{new Date(l.created_at).toLocaleString()}</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-slate-400">{new Date(l.created_at).toLocaleString()}</span>
+                  <Link to={`/gbs-dev-portal/logs/${l.id}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2 text-[10px]">
+                    Inspect <ArrowRight className="w-3 h-3" />
+                  </Link>
+                </div>
               </div>
               {l.metadata && Object.keys(l.metadata).length > 0 && (
                 <div className="text-[11px] text-slate-400 break-all">{JSON.stringify(l.metadata)}</div>

@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { CheckCircle2, XCircle, Lock, Unlock, PauseCircle, PlayCircle, CalendarPlus, Archive, RotateCcw, KeyRound, Search, ArrowRight } from 'lucide-react';
 import { apiRequest } from '../../services/api';
 import EmptyState from '../../components/EmptyState';
+import { useListState } from '../../hooks/useListState';
 
 export default function DeveloperTenantsSection({ summary, tenants = [], onRefresh, onFeedback, onError }) {
-  const location = useLocation();
-  const currentUrl = `${location.pathname}${location.search}`;
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  const { getParam, setParam, currentUrl } = useListState({ q: '', status: '' });
+  const search = getParam('q') || '';
+  const statusFilter = getParam('status') || '';
+  const setSearch = (val) => setParam('q', val);
+  const setStatusFilter = (val) => setParam('status', val);
   const [busyId, setBusyId] = useState('');
   const [resetTargetId, setResetTargetId] = useState('');
   const [resetPassword, setResetPassword] = useState('');

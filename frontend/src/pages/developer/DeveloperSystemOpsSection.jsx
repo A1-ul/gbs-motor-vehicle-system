@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Activity, Wrench, AlertTriangle, Terminal, Server, CheckCircle2 } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { Activity, Wrench, AlertTriangle, Terminal, Server, CheckCircle2, ArrowRight } from 'lucide-react';
 import { apiRequest } from '../../services/api';
 import EmptyState from '../../components/EmptyState';
 
@@ -20,6 +21,8 @@ export default function DeveloperSystemOpsSection({
   onFeedback,
   onError
 }) {
+  const location = useLocation();
+  const currentUrl = `${location.pathname}${location.search}`;
   const [maintMsg, setMaintMsg] = useState(maintenanceMode?.message || 'Scheduled GBS system maintenance in progress.');
   const [diagReport, setDiagReport] = useState(null);
   const [lastActionResult, setLastActionResult] = useState(null);
@@ -247,14 +250,19 @@ export default function DeveloperSystemOpsSection({
             {crashReports.map((c) => (
               <div key={c.id} className="p-3 rounded-lg bg-slate-950/75 border border-slate-800 flex items-center justify-between gap-2">
                 <div>
-                  <div className="font-bold text-white">{c.error_message || c.service_name}</div>
-                  <div className="text-slate-400">Severity: {c.severity} • Status: {c.status}</div>
+                  <div className="font-bold text-white">{c.message || c.error_message || c.service_name}</div>
+                  <div className="text-slate-400">Service: {c.service_name} • Severity: {c.severity} • Status: {c.resolved ? 'RESOLVED' : 'OPEN'}</div>
                 </div>
-                {c.status !== 'RESOLVED' && (
-                  <button onClick={() => handleResolveCrash(c.id)} className="gbs-btn-primary py-1 px-2.5 text-xs">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Resolve
-                  </button>
-                )}
+                <div className="flex items-center gap-2 shrink-0">
+                  <Link to={`/gbs-dev-portal/crashes/${c.id}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2.5 text-xs">
+                    Inspect <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                  {c.status !== 'RESOLVED' && !c.resolved && (
+                    <button onClick={() => handleResolveCrash(c.id)} className="gbs-btn-primary py-1 px-2.5 text-xs">
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Resolve
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>

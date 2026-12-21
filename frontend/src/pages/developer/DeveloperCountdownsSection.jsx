@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
-import { Clock, Play, BarChart3 } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { Clock, Play, BarChart3, ArrowRight } from 'lucide-react';
 import { apiRequest } from '../../services/api';
 import EmptyState from '../../components/EmptyState';
 
 export default function DeveloperCountdownsSection({ countdowns = [], analytics = null, onRefresh, onFeedback, onError }) {
+  const location = useLocation();
+  const currentUrl = `${location.pathname}${location.search}`;
   const [sweeping, setSweeping] = useState(false);
 
   const handleSweep = async () => {
@@ -47,7 +50,8 @@ export default function DeveloperCountdownsSection({ countdowns = [], analytics 
                   <th className="py-2 pr-3">Plan</th>
                   <th className="py-2 pr-3">Status</th>
                   <th className="py-2 pr-3">Remaining</th>
-                  <th className="py-2">Last Activity</th>
+                  <th className="py-2 pr-3">Last Activity</th>
+                  <th className="py-2 text-right">Details</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70">
@@ -57,7 +61,16 @@ export default function DeveloperCountdownsSection({ countdowns = [], analytics 
                     <td className="py-2 pr-3 text-sky-300">{c.planName}</td>
                     <td className="py-2 pr-3 font-mono text-emerald-300">{c.subscriptionStatus}</td>
                     <td className="py-2 pr-3 font-mono text-amber-300">{c.countdown?.formatted || '—'}</td>
-                    <td className="py-2 text-slate-400">{c.lastActivity ? new Date(c.lastActivity).toLocaleString() : '—'}</td>
+                    <td className="py-2 pr-3 text-slate-400">{c.lastActivity ? new Date(c.lastActivity).toLocaleString() : '—'}</td>
+                    <td className="py-2 text-right">
+                      <Link
+                        to={`/gbs-dev-portal/subscriptions/${c.tenantId}`}
+                        state={{ from: currentUrl }}
+                        className="gbs-btn-secondary py-1 px-2 text-[11px] inline-flex items-center gap-1"
+                      >
+                        View Subscription <ArrowRight className="w-3 h-3" />
+                      </Link>
+                    </td>
                   </tr>
                 ))}
               </tbody>

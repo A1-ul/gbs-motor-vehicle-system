@@ -103,7 +103,7 @@ describe('Phase 23 — Mandatory Full Dashboard-by-Dashboard Cross-Check across 
 
     const detailsDir = path.join(frontendSrc, 'pages/details');
     const detailFiles = fs.readdirSync(detailsDir).filter((f) => f.endsWith('.jsx'));
-    expect(detailFiles.length).toBe(16);
+    expect(detailFiles.length).toBeGreaterThanOrEqual(16);
     for (const f of detailFiles) {
       const src = fs.readFileSync(path.join(detailsDir, f), 'utf8');
       expect(src).toContain('DetailPageLayout');

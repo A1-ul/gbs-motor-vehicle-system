@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CreditCard, Clock, CheckCircle2, ExternalLink } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { CreditCard, Clock, CheckCircle2, ExternalLink, ArrowRight } from 'lucide-react';
 import DetailPageLayout from '../../layouts/DetailPageLayout';
 import EmptyState from '../../components/EmptyState';
 import { apiRequest } from '../../services/api';
 
 export default function SubscriptionDetailPage() {
+  const location = useLocation();
+  const currentUrl = `${location.pathname}${location.search}`;
   const [subInfo, setSubInfo] = useState(null);
   const [invoices, setInvoices] = useState([]);
   const [plans, setPlans] = useState([]);
@@ -184,7 +187,12 @@ export default function SubscriptionDetailPage() {
                         Source: {inv.record_source || 'APPLICATION'} • Env: {inv.app_environment || 'PRODUCTION'} • Created: {inv.created_at ? new Date(inv.created_at).toLocaleString() : '—'}
                       </div>
                     </div>
-                    <div className="font-mono font-bold text-emerald-300">${Number(inv.amount_usd || 0).toFixed(2)}</div>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <div className="font-mono font-bold text-emerald-300">${Number(inv.amount_usd || 0).toFixed(2)}</div>
+                      <Link to={`/dashboard/invoices/${inv.id}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2.5 text-[11px]">
+                        View Receipt <ArrowRight className="w-3 h-3" />
+                      </Link>
+                    </div>
                   </div>
                 ))}
               </div>

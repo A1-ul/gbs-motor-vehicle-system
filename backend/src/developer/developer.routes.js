@@ -106,10 +106,15 @@ router.post('/tenants/:tenantId/approve', validateRequest(approveTenantSchema), 
 router.post('/tenants/:tenantId/reject', validateRequest(rejectTenantSchema), controller.rejectTenant);
 router.post('/tenants/:tenantId/commands/:command', validateRequest(lifecycleCommandSchema), controller.commandTenant);
 
-// Analytics & Countdown Monitor
+// Analytics, Subscriptions & Countdown Monitor
 router.get('/analytics', controller.analytics);
 router.get('/countdowns', controller.countdowns);
 router.post('/countdowns/sweep', controller.sweepCountdowns);
+router.get('/subscriptions/:tenantId', controller.getSubscriptionDetail);
+
+// Platform-Wide System Users Directory & Profile Details
+router.get('/users', controller.listSystemUsers);
+router.get('/users/:userId', controller.getSystemUserDetail);
 
 // Developer-Only Live Tenant GPS Map & Geofencing
 router.get('/locations', controller.liveLocations);
@@ -123,6 +128,7 @@ router.post('/locations/:tenantId/emergency-dispatch', validateRequest(emergency
 router.get('/telemetry', controller.telemetry);
 router.get('/diagnostics', controller.diagnostics);
 router.get('/crash-reports', controller.crashReports);
+router.get('/crash-reports/:crashId', controller.getCrashReportDetail);
 router.patch('/crash-reports/:crashId/resolve', controller.resolveCrash);
 router.get('/remote/maintenance-mode', controller.getMaintenanceMode);
 router.post('/remote/maintenance-mode', validateRequest(maintenanceSchema), controller.maintenanceMode);
@@ -144,5 +150,6 @@ router.post('/data-audit/authorized-cleanup', validateRequest(authorizedCleanupS
 
 // Five-Channel Developer Audit Trail
 router.get('/logs', controller.logs);
+router.get('/logs/:logId', controller.getLogDetail);
 
 module.exports = router;

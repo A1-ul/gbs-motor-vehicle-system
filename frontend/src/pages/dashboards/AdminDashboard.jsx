@@ -28,12 +28,13 @@ const NAV = [
 ];
 
 export default function AdminDashboard() {
-  const { getParam, setParam, currentUrl } = useListState({ tab: 'overview' });
+  const { getParam, setParam, currentUrl } = useListState({ tab: 'overview', role: '' });
   const tab = getParam('tab') || 'overview';
   const setTab = (nextTab) => setParam('tab', nextTab);
+  const selectedRoleDrop = getParam('role') || '';
+  const setSelectedRoleDrop = (nextRole) => setParam('role', nextRole);
   const [roleCounts, setRoleCounts] = useState(null);
-  const [selectedRoleDrop, setSelectedRoleDrop] = useState('');
-  const [dropListOpen, setDropListOpen] = useState(false);
+  const [dropListOpen, setDropListOpen] = useState(Boolean(selectedRoleDrop));
   const [users, setUsers] = useState([]);
   const [machines, setMachines] = useState([]);
   const [catalog, setCatalog] = useState([]);
@@ -67,14 +68,14 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => {
-    loadRoleCountsAndUsers();
+    loadRoleCountsAndUsers(selectedRoleDrop);
     loadMachines();
     apiRequest('/tenants/me/subscription').then(setSubInfo).catch(() => {});
     apiRequest('/audit').then((r) => setAuditLogs(r.auditLogs || [])).catch(() => {});
 
     const sock = connectNamespace('/telemetry', false);
     const onStaffRegistered = () => {
-      loadRoleCountsAndUsers();
+      loadRoleCountsAndUsers(selectedRoleDrop);
       apiRequest('/audit').then((r) => setAuditLogs(r.auditLogs || [])).catch(() => {});
     };
     sock.on('tenant:user-registered', onStaffRegistered);
@@ -82,7 +83,7 @@ export default function AdminDashboard() {
       sock.off('tenant:user-registered', onStaffRegistered);
       sock.disconnect();
     };
-  }, []);
+  }, [selectedRoleDrop]);
 
   const handleSelectRoleFilter = async (roleCode) => {
     setSelectedRoleDrop(roleCode);

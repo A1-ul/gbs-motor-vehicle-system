@@ -1,8 +1,8 @@
 {
   "system": "GBS_MOTOR_VEHICLE_SYSTEM",
-  "status": "PROCEDURE_25_COMPLETE_AND_VERIFIED",
-  "currentPhase": 25,
-  "currentProcedure": 25,
+  "status": "PROCEDURE_26_COMPLETE_AND_VERIFIED",
+  "currentPhase": 26,
+  "currentProcedure": 26,
   "moduleSystemBackend": "CommonJS",
   "databaseEngine": "PostgreSQL 18 (102 domain tables + schema_migrations, 13 migrations)",
   "apiChanges": [
@@ -38,7 +38,8 @@
     "Unified Main Login Page (/login via MainLoginPage.jsx, zero DEVELOPER exposure) + GET /api/v1/guides/walkthrough/:roleCode + RoleWalkthroughPlayer (interactive video-style chapter slides + synchronized Web Speech AI voice narration across all 6 roles)",
     "Offline PWA Operation (manifest.webmanifest, sw.js service worker, offlineQueue.js local reading queue, OfflineSyncBar + install prompt, POST /api/v1/engineering/offline-sync batch sync) & Multi-Device / LAN CORS + viewport-fit=cover",
     "CI/CD Hardening (.github/workflows/ci-cd.yml + GITHUB_STEP_SUMMARY + artifact upload), Automated Deployment Report (scripts/deploy-report.js -> docs/DEPLOYMENT_REPORT.md + .build/last-deployment-report.json), Safe Migration & Rollback Runbook (docs/ROLLBACK.md), Central GBS Systems Registry (.build/gbs-systems-registry.json + docs/GBS_SYSTEMS_REGISTRY.md) & Developer Control Center /deployments integration",
-    "POST /api/v1/dev-control/data-audit/authorized-cleanup (TOTP MFA + exact phrase + automatic PRE_RESTORE encrypted V2 backup + strict 403 protection for genuine production tenants) + enriched GET /api/v1/dev-control/data-audit (productionTenantsSummary & candidateTenants) + provenance display across MachineDetailPage, AuditHistoryPage, SubscriptionDetailPage & DeveloperDataAuditSection"
+    "POST /api/v1/dev-control/data-audit/authorized-cleanup (TOTP MFA + exact phrase + automatic PRE_RESTORE encrypted V2 backup + strict 403 protection for genuine production tenants) + enriched GET /api/v1/dev-control/data-audit (productionTenantsSummary & candidateTenants) + provenance display across MachineDetailPage, AuditHistoryPage, SubscriptionDetailPage & DeveloperDataAuditSection",
+    "5 new dedicated URL detail pages (21 total): DeveloperUserDetailPage (/gbs-dev-portal/users/:userId), DeveloperSubscriptionDetailPage (/gbs-dev-portal/subscriptions/:tenantId), DeveloperActivityDetailPage (/gbs-dev-portal/logs/:logId), DeveloperCrashDetailPage (/gbs-dev-portal/crashes/:crashId) & InvoiceDetailPage (/dashboard/invoices/:invoiceId) + 5 backend detail endpoints + URL-backed filter preservation via useListState across DeveloperTenantsSection, DeveloperDataAuditSection, DeveloperLogsDetailPage & AdminDashboard"
   ],
   "errorsDiscovered": [
     "Chrome DevTools Live UI Audit caught 403 CORS block on Vite <script crossorigin> / <link crossorigin> asset requests when serving on non-default local ports (e.g. 127.0.0.1:5055) or cloud origins",
@@ -53,9 +54,9 @@
     "database.js normalizes sslmode/channel_binding params with explicit TLS (rejectUnauthorized: false) and 10s connect timeout; env.js auto-enables SSL for neon.tech/supabase hosts"
   ],
   "unresolvedErrors": [],
-  "lastCompletedTask": "Second Command Phase 1 (Procedure 25) — Live Production Data Identification, Provenance Everywhere & Safe Owner-Authorized Cleanup: enriched read-only data-audit with separate Protected Production Organizations vs Reviewable Demo/Test Candidates, added MFA + pre-backup protected POST /api/v1/dev-control/data-audit/authorized-cleanup refusing any genuine production record with 403, added provenance display (record_source, app_environment, created_at) across MachineDetailPage, AuditHistoryPage, SubscriptionDetailPage & DeveloperDataAuditSection, verified 82/82 Jest tests across 25 suites",
-  "exactNextTask": "Await owner authorization to proceed to Second Command Phase 2 (Procedure 26) — Complete Universal Page Navigation (5 New Detail Pages) & Exact Back-Button Filter/Scroll Preservation.",
-  "lastUpdated": "2026-12-21T22:26:00.000Z",
+  "lastCompletedTask": "Second Command Phase 2 (Procedure 26) — Complete Universal Page Navigation (21 Dedicated Detail Pages) & Exact URL-Backed Back-Button Filter/Scroll Preservation: added 5 new dedicated detail pages & backend APIs (/gbs-dev-portal/users/:userId, /gbs-dev-portal/subscriptions/:tenantId, /gbs-dev-portal/logs/:logId, /gbs-dev-portal/crashes/:crashId, /dashboard/invoices/:invoiceId), wired all list links, moved search/status/channel/role filters into useListState URL params, rebuilt frontend (1676 modules), verified 26/26 suites (85/85 tests)",
+  "exactNextTask": "Await owner authorization to proceed to Second Command Phase 3 (Procedure 27) — Developer Dashboard Landlord Command Perfection.",
+  "lastUpdated": "2026-12-21T22:39:00.000Z",
   "liveUrl": "https://gbs-motor-vehicle-system.onrender.com",
   "githubRepository": "https://github.com/A1-ul/gbs-motor-vehicle-system",
   "renderService": "gbs-motor-vehicle-system (srv-dchiillg1s2s73ert8ug, Free, Oregon, Blueprint exs-dchifm1ksfps7398kfu0)",

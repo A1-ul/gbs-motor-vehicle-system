@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Database, ShieldAlert, Laptop, ArrowRight, ShieldCheck, Trash2 } from 'lucide-react';
 import EmptyState from '../../components/EmptyState';
 import { apiRequest } from '../../services/api';
+import { useListState } from '../../hooks/useListState';
 
 export default function DeveloperDataAuditSection({
   dataAudit,
@@ -13,8 +14,9 @@ export default function DeveloperDataAuditSection({
   onError
 }) {
   const location = useLocation();
-  const currentUrl = `${location.pathname}${location.search}`;
-  const [channelFilter, setChannelFilter] = useState('');
+  const { getParam, setParam, currentUrl } = useListState({ channel: '' });
+  const channelFilter = getParam('channel') || '';
+  const setChannelFilter = (val) => setParam('channel', val);
   const [selectedIds, setSelectedIds] = useState([]);
   const [totpCode, setTotpCode] = useState('');
   const [confirmationPhrase, setConfirmationPhrase] = useState('');
@@ -247,10 +249,15 @@ export default function DeveloperDataAuditSection({
           ) : (
             <div className="max-h-64 overflow-y-auto space-y-1.5">
               {filteredLogs.slice(0, 40).map((l) => (
-                <div key={l.id} className="p-2 rounded bg-slate-950/75 border border-slate-800 font-mono text-[11px] flex justify-between gap-2">
+                <Link
+                  key={l.id}
+                  to={`/gbs-dev-portal/logs/${l.id}`}
+                  state={{ from: currentUrl }}
+                  className="p-2 rounded bg-slate-950/75 hover:bg-slate-900 border border-slate-800 hover:border-sky-500/40 font-mono text-[11px] flex justify-between gap-2 transition"
+                >
                   <span><strong className="text-sky-300">[{l.log_channel}]</strong> {l.action}</span>
                   <span className="text-slate-500">{new Date(l.created_at).toLocaleTimeString()}</span>
-                </div>
+                </Link>
               ))}
             </div>
           )}

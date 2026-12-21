@@ -1368,6 +1368,148 @@ async function listDeveloperAuditLogs({ channel = null, limit = 100 } = {}) {
   return res.rows;
 }
 
+async function getDeveloperAuditLogDetail(logId) {
+  const res = await query(
+    `SELECT l.*, d.email AS developer_email, d.full_name AS developer_name,
+            t.name AS target_tenant_name, t.tenant_uid AS target_tenant_uid
+     FROM public.developer_audit_logs l
+     LEFT JOIN public.developer_accounts d ON d.id = l.developer_id
+     LEFT JOIN public.tenants t ON t.id = l.target_tenant_id
+     WHERE l.id = $1`,
+    [logId]
+  );
+  if (res.rows.length === 0) {
+    throw httpError(404, 'DEVELOPER_LOG_NOT_FOUND', 'Developer activity log entry not found.');
+  }
+  return res.rows[0];
+}
+
+async function getCrashReportDetail(crashId) {
+  const res = await query(
+    `SELECT c.*, d.email AS resolved_by_email
+     FROM public.crash_reports c
+     LEFT JOIN public.developer_accounts d ON d.id = c.resolved_by_developer_id
+     WHERE c.id = $1`,
+    [crashId]
+  );
+  if (res.rows.length === 0) {
+    throw httpError(404, 'CRASH_REPORT_NOT_FOUND', 'Crash report not found.');
+  }
+  return res.rows[0];
+}
+
+async function listSystemUsers({ search = '', role = '', status = '', tenantId = '', limit = 200 } = {}) {
+  const params = [];
+  const clauses = ['COALESCE(t.is_demo_sandbox, FALSE) = FALSE'];
+
+  if (role) {
+    params.push(String(role).toUpperCase());
+    clauses.push(`u.role_code = $${params.length}`);
+  }
+  if (status) {
+    params.push(String(status).toUpperCase());
+    clauses.push(`u.account_status = $${params.length}`);
+  }
+  if (tenantId) {
+    params.push(tenantId);
+    clauses.push(`u.tenant_id = $${params.length}`);
+  }
+  if (search && String(search).trim()) {
+    params.push(`%${String(search).trim()}%`);
+    clauses.push(`(u.full_name ILIKE $${params.length} OR u.email ILIKE $${params.length} OR t.name ILIKE $${params.length} OR t.tenant_uid ILIKE $${params.length})`);
+  }
+
+  params.push(Math.min(Number(limit) || 200, 500));
+  const res = await query(
+    `SELECT u.id, u.tenant_id, u.full_name, u.email, u.phone, u.role_code,
+            u.approval_status, u.account_status, u.certification_ref,
+            u.last_login_at, u.record_source, u.app_environment, u.created_at,
+            t.name AS tenant_name, t.tenant_uid, t.tenant_code, t.status AS tenant_status
+     FROM public.users u
+     LEFT JOIN public.tenants t ON t.id = u.tenant_id
+     WHERE ${clauses.join(' AND ')}
+     ORDER BY u.created_at DESC
+     LIMIT $${params.length}`,
+    params
+  );
+  return res.rows;
+}
+
+async function getSystemUserDetail(userId) {
+  const res = await query(
+    `SELECT u.id, u.tenant_id, u.department_id, u.full_name, u.email, u.phone, u.role_code,
+            u.approval_status, u.account_status, u.certification_ref,
+            u.last_login_at, u.record_source, u.app_environment, u.created_at, u.updated_at,
+            t.name AS tenant_name, t.tenant_uid, t.tenant_code, t.status AS tenant_status
+     FROM public.users u
+     LEFT JOIN public.tenants t ON t.id = u.tenant_id
+     WHERE u.id = $1`,
+    [userId]
+  );
+  if (res.rows.length === 0) {
+    throw httpError(404, 'SYSTEM_USER_NOT_FOUND', 'System user record not found.');
+  }
+  const user = res.rows[0];
+  const [sessionsRes, auditsRes] = await Promise.all([
+    query('SELECT COUNT(*)::int AS active_sessions FROM public.user_sessions WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > NOW()', [userId]).catch(() => ({ rows: [{ active_sessions: 0 }] })),
+    query('SELECT id, action, entity_type, entity_id, record_source, app_environment, created_at FROM public.audit_logs WHERE actor_id = $1 ORDER BY created_at DESC LIMIT 25', [userId]).catch(() => ({ rows: [] }))
+  ]);
+
+  return {
+    user,
+    activeSessions: sessionsRes.rows[0]?.active_sessions || 0,
+    recentAuditActions: auditsRes.rows
+  };
+}
+
+async function getDeveloperSubscriptionDetail(tenantId) {
+  const tRes = await query(
+    `SELECT t.*, i.official_email, i.official_phone, i.country, i.region, i.city,
+            s.id AS sub_id, s.status AS subscription_status, s.billing_cycle,
+            s.trial_start_at, s.trial_end_at, s.subscription_start_at, s.subscription_end_at,
+            s.grace_period_end_at, s.auto_renew, s.record_source AS sub_record_source,
+            s.app_environment AS sub_app_environment, s.created_at AS sub_created_at,
+            p.plan_code, p.plan_name, p.monthly_price_usd, p.annual_price_usd, p.max_users, p.max_machines
+     FROM public.tenants t
+     LEFT JOIN public.institutions i ON i.tenant_id = t.id
+     LEFT JOIN public.subscriptions s ON s.tenant_id = t.id
+     LEFT JOIN public.subscription_plans p ON p.id = s.plan_id
+     WHERE t.id = $1`,
+    [tenantId]
+  );
+  if (tRes.rows.length === 0) {
+    throw httpError(404, 'TENANT_NOT_FOUND', 'Organization subscription record not found.');
+  }
+  const row = tRes.rows[0];
+  const countdown = computeCountdown({
+    status: row.subscription_status || row.status,
+    trial_end_at: row.trial_end_at,
+    subscription_end_at: row.subscription_end_at,
+    grace_period_end_at: row.grace_period_end_at
+  });
+
+  const [historyRes, invoicesRes] = await Promise.all([
+    query('SELECT * FROM public.subscription_history WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 50', [tenantId]).catch(() => ({ rows: [] })),
+    query(
+      `SELECT i.*,
+              COALESCE(json_agg(bt.*) FILTER (WHERE bt.id IS NOT NULL), '[]'::json) AS transactions
+       FROM public.invoices i
+       LEFT JOIN public.billing_transactions bt ON bt.invoice_id = i.id
+       WHERE i.tenant_id = $1
+       GROUP BY i.id
+       ORDER BY i.created_at DESC`,
+      [tenantId]
+    ).catch(() => ({ rows: [] }))
+  ]);
+
+  return {
+    tenant: row,
+    countdown,
+    history: historyRes.rows,
+    invoices: invoicesRes.rows
+  };
+}
+
 module.exports = {
   loginDeveloper,
   verifyDeviceWithMfa,
@@ -1404,6 +1546,7 @@ module.exports = {
   captureAndListTelemetry,
   runEnterpriseDiagnostics,
   listCrashReports,
+  getCrashReportDetail,
   resolveCrashReport,
   setMaintenanceMode,
   executeRemoteControlAction,
@@ -1417,5 +1560,9 @@ module.exports = {
   executeAuthorizedTestDataCleanup,
   getDeveloperDeploymentsOverview,
   getMaintenanceModeState,
-  listDeveloperAuditLogs
+  listDeveloperAuditLogs,
+  getDeveloperAuditLogDetail,
+  listSystemUsers,
+  getSystemUserDetail,
+  getDeveloperSubscriptionDetail
 };
