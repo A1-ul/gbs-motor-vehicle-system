@@ -1,8 +1,22 @@
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
 const { query } = require('../config/database');
 const { MODULE_REGISTRY } = require('../config/constants');
 const { getEnvironmentStatus } = require('../config/environment');
+
+const ROOT_DIR = path.resolve(__dirname, '../../..');
+
+function readJsonSafe(relPath, fallback = null) {
+  try {
+    const abs = path.join(ROOT_DIR, relPath);
+    if (!fs.existsSync(abs)) return fallback;
+    return JSON.parse(fs.readFileSync(abs, 'utf8'));
+  } catch (_) {
+    return fallback;
+  }
+}
 
 async function getMaintenanceModeState() {
   try {
@@ -39,12 +53,16 @@ async function getDeploymentAndHistoryOverview() {
     ).catch(() => ({ rows: [] }))
   ]);
 
+  const gbsSystemsRegistry = readJsonSafe('.build/gbs-systems-registry.json', { systems: [] });
+  const lastDeploymentReport = readJsonSafe('.build/last-deployment-report.json', null);
+  const rollbackRunbookAvailable = fs.existsSync(path.join(ROOT_DIR, 'docs', 'ROLLBACK.md'));
+
   return {
     environment: envStatus,
     deployment: {
       serviceName: process.env.RENDER_SERVICE_NAME || 'gbs-motor-vehicle-system (local)',
-      publicUrl: process.env.RENDER_EXTERNAL_URL || null,
-      gitCommit: process.env.RENDER_GIT_COMMIT || null,
+      publicUrl: process.env.RENDER_EXTERNAL_URL || 'https://gbs-motor-vehicle-system.onrender.com',
+      gitCommit: process.env.RENDER_GIT_COMMIT || lastDeploymentReport?.release?.shortSha || null,
       gitBranch: process.env.RENDER_GIT_BRANCH || 'main',
       nodeVersion: process.version,
       activeModulesCount: MODULE_REGISTRY.filter((m) => m.status === 'ACTIVE').length,
@@ -53,7 +71,13 @@ async function getDeploymentAndHistoryOverview() {
     migrationsAppliedCount: migRes.rows.length,
     migrations: migRes.rows,
     restoreOperations: restoreRes.rows,
-    recentRemoteControls: controlsRes.rows
+    recentRemoteControls: controlsRes.rows,
+    rollbackRunbook: {
+      available: rollbackRunbookAvailable,
+      path: 'docs/ROLLBACK.md'
+    },
+    lastDeploymentReport,
+    gbsSystemsRegistry
   };
 }
 

@@ -1,0 +1,133 @@
+{
+  "schemaVersion": "1.0.0",
+  "registryName": "Central GBS Systems Registry",
+  "requirementId": "REQ-071",
+  "updatedAt": "2026-12-21T21:55:00Z",
+  "governancePolicy": "Only entries with managementScope=ACTIVE_TARGET may be modified, deployed, or migrated by this repository's CI/CD and build automation. All READ_ONLY_TRACKED_EXTERNAL services are tracked solely for centralized GBS fleet visibility and MUST NOT be touched.",
+  "systems": [
+    {
+      "systemId": "gbs-motor-vehicle-system",
+      "systemName": "GBS Motor Vehicle System (UIMDES)",
+      "managementScope": "ACTIVE_TARGET",
+      "repository": "https://github.com/A1-ul/gbs-motor-vehicle-system",
+      "branch": "main",
+      "renderService": "gbs-motor-vehicle-system",
+      "renderServiceId": "srv-dchiillg1s2s73ert8ug",
+      "renderBlueprintId": "exs-dchifm1ksfps7398kfu0",
+      "region": "oregon",
+      "liveUrl": "https://gbs-motor-vehicle-system.onrender.com",
+      "healthEndpoint": "https://gbs-motor-vehicle-system.onrender.com/api/v1/health",
+      "startupEndpoint": "https://gbs-motor-vehicle-system.onrender.com/api/v1/health/startup",
+      "status": "LIVE_VERIFIED",
+      "lastDeploy": {
+        "deployId": "dep-dckptdh42hec73dmpfu0",
+        "commitSha": "51ef8d9",
+        "deployedAt": "2026-12-21T21:49:13Z",
+        "verificationStatus": "VERIFIED_READY"
+      },
+      "databaseStatus": {
+        "provider": "Neon PostgreSQL 18",
+        "project": "gbs-uimdes (delicate-dew-34775446)",
+        "region": "AWS US West 2 (Oregon)",
+        "productionDatabase": "neondb (APP_ENV=PRODUCTION)",
+        "demoDatabase": "gbs_demo (ISOLATED DEMO SANDBOX)",
+        "migrationsApplied": 13,
+        "protectedBackupBranch": "backup-pre-stage2-20261220 (br-dark-bird-arohvf9c, Auto-delete: Never)",
+        "status": "CONNECTED_HEALTHY"
+      },
+      "plan": "Render Free Web Service + Neon Free PostgreSQL"
+    },
+    {
+      "systemId": "gbs-system",
+      "systemName": "GBS Core System",
+      "managementScope": "READ_ONLY_TRACKED_EXTERNAL",
+      "repository": "External GBS repository (managed independently)",
+      "branch": "main",
+      "renderService": "gbs-system",
+      "renderServiceId": "external-unmanaged",
+      "region": "oregon",
+      "liveUrl": "https://gbs-system.onrender.com",
+      "status": "EXTERNAL_TRACKED_DO_NOT_TOUCH",
+      "lastDeploy": {
+        "deployId": "managed-externally",
+        "commitSha": "managed-externally",
+        "deployedAt": null,
+        "verificationStatus": "NOT_MANAGED_BY_THIS_REPO"
+      },
+      "databaseStatus": {
+        "provider": "Managed externally",
+        "status": "EXTERNAL_UNMANAGED"
+      },
+      "plan": "External Render Service"
+    },
+    {
+      "systemId": "gbs-nsms",
+      "systemName": "GBS National/Network School Management System (NSMS)",
+      "managementScope": "READ_ONLY_TRACKED_EXTERNAL",
+      "repository": "External GBS repository (managed independently)",
+      "branch": "main",
+      "renderService": "gbs-nsms",
+      "renderServiceId": "external-unmanaged",
+      "region": "oregon",
+      "liveUrl": "https://gbs-nsms.onrender.com",
+      "status": "EXTERNAL_TRACKED_DO_NOT_TOUCH",
+      "lastDeploy": {
+        "deployId": "managed-externally",
+        "commitSha": "managed-externally",
+        "deployedAt": null,
+        "verificationStatus": "NOT_MANAGED_BY_THIS_REPO"
+      },
+      "databaseStatus": {
+        "provider": "gbs-nsms-db (managed externally)",
+        "status": "EXTERNAL_UNMANAGED"
+      },
+      "plan": "External Render Service"
+    },
+    {
+      "systemId": "gbs-hospital-system",
+      "systemName": "GBS Hospital Management System",
+      "managementScope": "READ_ONLY_TRACKED_EXTERNAL",
+      "repository": "External GBS repository (managed independently)",
+      "branch": "main",
+      "renderService": "gbs-hospital-system",
+      "renderServiceId": "external-unmanaged",
+      "region": "oregon",
+      "liveUrl": "https://gbs-hospital-system.onrender.com",
+      "status": "EXTERNAL_TRACKED_DO_NOT_TOUCH",
+      "lastDeploy": {
+        "deployId": "managed-externally",
+        "commitSha": "managed-externally",
+        "deployedAt": null,
+        "verificationStatus": "NOT_MANAGED_BY_THIS_REPO"
+      },
+      "databaseStatus": {
+        "provider": "Managed externally",
+        "status": "EXTERNAL_UNMANAGED"
+      },
+      "plan": "External Render Service"
+    },
+    {
+      "systemId": "gbs-loan-system",
+      "systemName": "GBS Loan Management System",
+      "managementScope": "READ_ONLY_TRACKED_EXTERNAL",
+      "repository": "External GBS repository (managed independently)",
+      "branch": "main",
+      "renderService": "gbs-loan-system",
+      "renderServiceId": "external-unmanaged",
+      "region": "oregon",
+      "liveUrl": "https://gbs-loan-system.onrender.com",
+      "status": "EXTERNAL_TRACKED_DO_NOT_TOUCH",
+      "lastDeploy": {
+        "deployId": "managed-externally",
+        "commitSha": "managed-externally",
+        "deployedAt": null,
+        "verificationStatus": "NOT_MANAGED_BY_THIS_REPO"
+      },
+      "databaseStatus": {
+        "provider": "gbs-loan-redis + external DB (managed externally)",
+        "status": "EXTERNAL_UNMANAGED"
+      },
+      "plan": "External Render Service"
+    }
+  ]
+}

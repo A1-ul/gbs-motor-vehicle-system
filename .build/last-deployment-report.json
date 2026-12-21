@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-12-21T22:04:05.748Z",
+  "system": {
+    "name": "GBS Motor Vehicle System (UIMDES)",
+    "repository": "https://github.com/A1-ul/gbs-motor-vehicle-system",
+    "renderServiceName": "gbs-motor-vehicle-system",
+    "renderServiceId": "srv-dchiillg1s2s73ert8ug",
+    "liveUrl": "https://gbs-motor-vehicle-system.onrender.com",
+    "plan": "Render Free Web Service + Neon Free PostgreSQL"
+  },
+  "release": {
+    "commit": "51ef8d9556ddb268917d7fd267c8c0ebd082017e",
+    "shortSha": "51ef8d9",
+    "branch": "main",
+    "commitSubject": "feat(phase23): full Stage 2 dashboard cross-check, Chrome audit fixes & test hardening (CP-023)",
+    "nodeVersion": "v24.15.0",
+    "ciRunId": null,
+    "workflow": "Local / Manual"
+  },
+  "migrations": {
+    "upCount": 13,
+    "downCount": 13,
+    "pairedRollbackComplete": true,
+    "latestMigration": "013_onboarding_verification_paystack.sql",
+    "files": [
+      "001_enterprise_tenants_auth.sql",
+      "002_developer_platform_locations.sql",
+      "003_machines_anatomy_blueprints.sql",
+      "004_connectors_protocols_hardware.sql",
+      "005_diagnostics_faults_heavy_duty.sql",
+      "006_ai_repair_guidance_verification.sql",
+      "007_parts_firmware_reports_consultation.sql",
+      "008_migration_service_audit_history.sql",
+      "009_schema_enum_length_fixes.sql",
+      "010_record_provenance_backups.sql",
+      "011_engineering_expansion.sql",
+      "012_media_ai_diagnostics.sql",
+      "013_onboarding_verification_paystack.sql"
+    ]
+  },
+  "qualityAndTraceability": {
+    "completedPhases": 24,
+    "totalPhases": 24,
+    "requirementsTotal": 93,
+    "requirementsComplete": 93,
+    "requirementsPending": 0,
+    "rollbackRunbookPath": "docs/ROLLBACK.md",
+    "systemsRegistryPath": ".build/gbs-systems-registry.json"
+  },
+  "liveProbe": {
+    "checked": false,
+    "url": null
+  },
+  "registeredSystemsCount": 5
+}

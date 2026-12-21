@@ -135,7 +135,7 @@
       "timestamp": "2026-12-16T23:39:00Z"
     }
   ],
-  "lastUpdated": "2026-12-21T21:43:00.000Z",
+  "lastUpdated": "2026-12-21T22:04:00.000Z",
   "liveDeploymentVerification": {
     "base": "https://gbs-motor-vehicle-system.onrender.com",
     "at": "2026-12-17T15:41:56.270Z",
@@ -477,6 +477,21 @@
     "liveChromeRequestsPassed": 150,
     "liveChromeRequestsTotal": 150,
     "liveChromeConsoleErrors": 0,
-    "liveChromeBrokenImages": 0
+    "liveChromeBrokenImages": 0,
+    "commit": "51ef8d9",
+    "githubActionsRunId": 50907185975,
+    "renderDeployId": "dep-dckptdh42hec73dmpfu0"
+  },
+  "procedure24Validation": {
+    "verifiedAt": "2026-12-21T22:04:00.000Z",
+    "jestSuitesPassed": 24,
+    "jestSuitesTotal": 24,
+    "jestTestsPassed": 78,
+    "jestTestsFailed": 0,
+    "requirementsComplete": 93,
+    "requirementsTotal": 93,
+    "pairedMigrationsVerified": 13,
+    "rollbackRunbookVerified": true,
+    "centralGbsRegistrySystemsCount": 5
   }
 }

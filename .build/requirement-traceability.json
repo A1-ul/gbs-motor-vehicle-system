@@ -1,7 +1,7 @@
 {
   "totalRequirements": 93,
-  "satisfiedCount": 91,
-  "pendingCount": 2,
+  "satisfiedCount": 93,
+  "pendingCount": 0,
   "requirements": {
     "REQ-001": {
       "phase": 1,
@@ -351,12 +351,12 @@
     "REQ-070": {
       "phase": 24,
       "title": "Automated deployment report after every deploy, safe migrations, and documented rollback runbook",
-      "status": "PENDING"
+      "status": "COMPLETE"
     },
     "REQ-071": {
       "phase": 24,
       "title": "Central GBS systems registry tracking repo, Render service, live URL, status, DB status, and plan",
-      "status": "PENDING"
+      "status": "COMPLETE"
     },
     "REQ-072": {
       "phase": 14,

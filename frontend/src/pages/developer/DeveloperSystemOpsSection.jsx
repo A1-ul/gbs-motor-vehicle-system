@@ -179,7 +179,61 @@ export default function DeveloperSystemOpsSection({
               ))
             )}
           </div>
+          {deployments?.rollbackRunbook?.available && (
+            <div className="p-2.5 rounded bg-emerald-950/30 border border-emerald-500/30 text-[11px] text-emerald-200 flex items-center justify-between gap-2">
+              <span>Rollback Runbook &amp; Deploy Report Verified</span>
+              <span className="font-mono text-emerald-300">{deployments.rollbackRunbook.path}</span>
+            </div>
+          )}
         </div>
+      </div>
+
+      <div className="gbs-panel p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sky-400 font-bold text-sm">
+            <Server className="w-4 h-4" /> Central GBS Systems Registry ({(deployments?.gbsSystemsRegistry?.systems || []).length})
+          </div>
+          <span className="text-[11px] font-mono text-slate-400">REQ-071 · Read-Only Fleet Visibility</span>
+        </div>
+        {(deployments?.gbsSystemsRegistry?.systems || []).length === 0 ? (
+          <EmptyState title="No records available" description="No registered GBS systems found." />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr className="border-b border-slate-800 text-slate-400 uppercase">
+                  <th className="py-2 pr-3">System</th>
+                  <th className="py-2 pr-3">Render Service</th>
+                  <th className="py-2 pr-3">Scope</th>
+                  <th className="py-2 pr-3">Status</th>
+                  <th className="py-2 pr-3">Database</th>
+                  <th className="py-2">Plan</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/70">
+                {deployments.gbsSystemsRegistry.systems.map((sys) => (
+                  <tr key={sys.systemId}>
+                    <td className="py-2 pr-3 font-semibold text-white">
+                      <div>{sys.systemName}</div>
+                      <a href={sys.liveUrl} target="_blank" rel="noreferrer" className="text-sky-400 hover:underline font-mono text-[10px]">
+                        {sys.liveUrl}
+                      </a>
+                    </td>
+                    <td className="py-2 pr-3 font-mono text-slate-300">{sys.renderService}</td>
+                    <td className="py-2 pr-3">
+                      <span className={`px-1.5 py-0.5 rounded font-mono text-[10px] ${sys.managementScope === 'ACTIVE_TARGET' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}`}>
+                        {sys.managementScope}
+                      </span>
+                    </td>
+                    <td className="py-2 pr-3 font-mono text-slate-200">{sys.status}</td>
+                    <td className="py-2 pr-3 text-slate-300">{sys.databaseStatus?.provider || 'N/A'}</td>
+                    <td className="py-2 text-slate-400">{sys.plan}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       <div className="gbs-panel p-4 space-y-3">

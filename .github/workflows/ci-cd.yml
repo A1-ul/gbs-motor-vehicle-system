@@ -89,22 +89,51 @@ jobs:
           RUN_MIGRATIONS_ON_BOOT: "true"
         run: npm run startup:verify
 
-      - name: Run full Jest automated test suites (14 suites / 55+ tests)
+      - name: Run full Jest automated test suites (24 suites / 75+ tests)
         run: npm test
 
+      - name: Generate automated deployment verification report (REQ-070)
+        run: |
+          npm run deploy:report
+          cat docs/DEPLOYMENT_REPORT.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload automated deployment verification report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gbs-uimdes-deployment-report-${{ github.run_id }}
+          path: |
+            docs/DEPLOYMENT_REPORT.md
+            .build/last-deployment-report.json
+            .build/gbs-systems-registry.json
+          retention-days: 30
+
   trigger-render-deploy:
-    name: Trigger Render Production Deployment
+    name: Trigger Render Production Deployment & Post-Deploy Summary
     needs: verify-and-build
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Invoke Render Deploy Hook (if configured)
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: |
           if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
-            echo "RENDER_DEPLOY_HOOK_URL secret not configured; skipping deploy webhook (Render Blueprint auto-deploy or manual hook can be linked)."
+            echo "RENDER_DEPLOY_HOOK_URL secret not configured; Render Blueprint auto-deploy on main handles production rollout."
             exit 0
           fi
           curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL"
           echo "Render deployment hook triggered cleanly."
+
+      - name: Record post-deploy GitHub Actions summary & live health snapshot
+        run: |
+          echo "### GBS UIMDES Production Deploy Summary" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Commit:** \`${GITHUB_SHA}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Service:** \`gbs-motor-vehicle-system\` (\`srv-dchiillg1s2s73ert8ug\`)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Live URL:** https://gbs-motor-vehicle-system.onrender.com" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Rollback Runbook:** \`docs/ROLLBACK.md\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Systems Registry:** \`.build/gbs-systems-registry.json\`" >> "$GITHUB_STEP_SUMMARY"
+          STATUS=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 30 https://gbs-motor-vehicle-system.onrender.com/api/v1/health || echo "000")
+          echo "- **Live Health Probe HTTP Status:** \`${STATUS}\` (Render Blueprint auto-deploy may still be finalizing if warming up)" >> "$GITHUB_STEP_SUMMARY"
