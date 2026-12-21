@@ -3,6 +3,7 @@
 const { AsyncLocalStorage } = require('async_hooks');
 const { Pool } = require('pg');
 const { config } = require('./env');
+const { instrumentPool, unregisterPool, getPoolMonitor } = require('./pool-monitor');
 
 const dbContextStorage = new AsyncLocalStorage();
 let demoPoolInstance = null;
@@ -34,12 +35,32 @@ function getDemoPool() {
   }
   if (!demoPoolInstance) {
     const useSsl = Boolean(config.database.demoSsl);
+    const maxDemo = Math.max(
+      1,
+      Math.min(config.database.demoPoolMax || 6, config.database.poolMax || 15)
+    );
     demoPoolInstance = new Pool({
       connectionString: normalizeUrlForSsl(getDemoDatabaseUrl(), useSsl),
-      max: Math.min(config.database.poolMax || 20, 10),
-      idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: 10000,
+      max: maxDemo,
+      min: 0,
+      idleTimeoutMillis: config.database.idleTimeoutMillis,
+      connectionTimeoutMillis: config.database.connectionTimeoutMillis,
+      statement_timeout: config.database.statementTimeoutMs,
+      maxUses: config.database.maxUses,
+      allowExitOnIdle: config.isTest,
       ssl: useSsl ? { rejectUnauthorized: false } : false
+    });
+    instrumentPool(demoPoolInstance, {
+      name: 'demo',
+      max: maxDemo,
+      url: getDemoDatabaseUrl(),
+      idleTimeoutMillis: config.database.idleTimeoutMillis,
+      connectionTimeoutMillis: config.database.connectionTimeoutMillis,
+      statementTimeoutMs: config.database.statementTimeoutMs,
+      warnPct: config.database.poolWarnPercent,
+      critPct: config.database.poolCritPercent,
+      slowQueryMs: config.database.slowQueryMs,
+      leakThresholdMs: config.database.leakThresholdMs
     });
   }
   return demoPoolInstance;
@@ -82,6 +103,7 @@ async function verifyDemoDatabaseConnection() {
       migrationsApplied = 0;
     }
 
+    const monitor = getPoolMonitor('demo');
     return {
       status: 'CONNECTED',
       isolated: true,
@@ -89,6 +111,7 @@ async function verifyDemoDatabaseConnection() {
       database: row.database_name,
       version: row.server_version ? row.server_version.split(',')[0] : 'unknown',
       latencyMs: Date.now() - startedAt,
+      poolMetrics: monitor ? monitor.getSnapshot() : null,
       migrationsApplied
     };
   } catch (err) {
@@ -106,6 +129,7 @@ async function closeDemoPool() {
   if (demoPoolInstance) {
     await demoPoolInstance.end();
     demoPoolInstance = null;
+    unregisterPool('demo');
   }
 }
 

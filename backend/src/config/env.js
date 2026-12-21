@@ -42,7 +42,19 @@ const config = {
       /render\.com|neon\.tech|supabase\.co|supabase\.com|sslmode=require/i.test(
         isTest ? (process.env.TEST_DEMO_DATABASE_URL || '') : (process.env.DEMO_DATABASE_URL || '')
       ),
-    poolMax: Number.parseInt(process.env.PG_POOL_MAX || '20', 10)
+    poolMax: Math.max(2, Math.min(100, Number.parseInt(process.env.PG_POOL_MAX || '15', 10) || 15)),
+    poolMin: Math.max(0, Math.min(10, Number.parseInt(process.env.PG_POOL_MIN || (isTest ? '0' : '1'), 10) || 0)),
+    demoPoolMax: Math.max(1, Math.min(30, Number.parseInt(process.env.PG_POOL_DEMO_MAX || '6', 10) || 6)),
+    idleTimeoutMillis: Math.max(5000, Number.parseInt(process.env.PG_IDLE_TIMEOUT_MS || '30000', 10) || 30000),
+    connectionTimeoutMillis: Math.max(2000, Number.parseInt(process.env.PG_CONN_TIMEOUT_MS || '10000', 10) || 10000),
+    statementTimeoutMs: Math.max(5000, Number.parseInt(process.env.PG_STATEMENT_TIMEOUT_MS || '30000', 10) || 30000),
+    maxUses: Math.max(100, Number.parseInt(process.env.PG_MAX_USES || '7500', 10) || 7500),
+    slowQueryMs: Math.max(50, Number.parseInt(process.env.PG_SLOW_QUERY_MS || '500', 10) || 500),
+    leakThresholdMs: Math.max(1000, Number.parseInt(process.env.PG_LEAK_THRESHOLD_MS || '15000', 10) || 15000),
+    poolWarnPercent: Math.max(50, Math.min(94, Number.parseInt(process.env.PG_POOL_WARN_PCT || '80', 10) || 80)),
+    poolCritPercent: Math.max(81, Math.min(100, Number.parseInt(process.env.PG_POOL_CRIT_PCT || '95', 10) || 95)),
+    appInstanceCount: Math.max(1, Number.parseInt(process.env.APP_INSTANCE_COUNT || '1', 10) || 1),
+    storageQuotaMB: Math.max(50, Number.parseInt(process.env.DB_STORAGE_QUOTA_MB || '512', 10) || 512)
   },
 
   redis: {
@@ -181,6 +193,9 @@ function getSafeConfigSummary() {
     corsOriginsCount: config.corsOrigins.length,
     databaseConfigured: Boolean(config.database.url),
     databaseSsl: config.database.ssl,
+    databasePoolMax: config.database.poolMax,
+    demoPoolMax: config.database.demoPoolMax,
+    appInstanceCount: config.database.appInstanceCount,
     demoDatabaseConfigured: Boolean(config.database.demoUrl && config.database.demoUrl !== config.database.url),
     redisConfigured: Boolean(config.redis.url),
     jwtSecretsConfigured: Boolean(

@@ -19,6 +19,18 @@ services:
         value: 0.0.0.0
       - key: PG_SSL
         value: "true"
+      - key: PG_POOL_MAX
+        value: "15"
+      - key: PG_POOL_DEMO_MAX
+        value: "6"
+      - key: PG_IDLE_TIMEOUT_MS
+        value: "30000"
+      - key: PG_CONN_TIMEOUT_MS
+        value: "10000"
+      - key: PG_STATEMENT_TIMEOUT_MS
+        value: "30000"
+      - key: APP_INSTANCE_COUNT
+        value: "1"
       - key: RUN_MIGRATIONS_ON_BOOT
         value: "true"
       - key: BCRYPT_ROUNDS
