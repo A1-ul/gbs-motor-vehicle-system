@@ -20,8 +20,8 @@ const registerSchema = z.object({
 });
 
 const loginSchema = z.object({
-  tenantCode: z.string().min(3).max(40),
-  roleCode: z.string().min(3).max(40),
+  tenantCode: z.string().min(3).max(40).optional().nullable(),
+  roleCode: z.string().min(3).max(40).optional(),
   email: z.string().email().max(180),
   password: z.string().min(1).max(128),
   deviceFingerprint: z.string().max(160).optional()

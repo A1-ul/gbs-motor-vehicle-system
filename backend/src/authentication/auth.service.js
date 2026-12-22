@@ -97,34 +97,82 @@ async function registerUser({ tenantCode, roleCode, fullName, email, phone, pass
   };
 }
 
-async function loginUser({ tenantCode, roleCode, email, password, deviceFingerprint, ipAddress, userAgent }) {
+async function loginUser({ tenantCode = null, roleCode = null, email, password, deviceFingerprint, ipAddress, userAgent }) {
   if (roleCode === 'DEVELOPER') {
     await recordSecurityEvent({
       eventType: 'DEVELOPER_LOGIN_ATTEMPT_ON_PUBLIC_ENDPOINT',
       severity: 'HIGH',
       actorEmail: email,
       ipAddress,
-      details: { tenantCode }
+      details: { tenantCode: tenantCode || null }
     });
     throw createHttpError(403, 'INVALID_PORTAL', 'Unauthorized login portal.');
   }
 
-  const tenant = await repo.findTenantByCode(tenantCode);
-  if (!tenant) {
-    throw createHttpError(401, 'INVALID_CREDENTIALS', 'Invalid organization code, role, email, or password.');
-  }
+  let tenant = null;
+  let user = null;
+  const trimmedTenantCode = String(tenantCode || '').trim();
 
-  const user = await repo.findUserByTenantAndEmail(tenant.id, email);
-  if (!user) {
-    await recordSecurityEvent({
-      tenantId: tenant.id,
-      eventType: 'LOGIN_FAILED_UNKNOWN_EMAIL',
-      severity: 'LOW',
-      actorEmail: email,
-      ipAddress,
-      details: { roleCode }
-    });
-    throw createHttpError(401, 'INVALID_CREDENTIALS', 'Invalid organization code, role, email, or password.');
+  if (trimmedTenantCode) {
+    tenant = await repo.findTenantByCode(trimmedTenantCode);
+    if (!tenant) {
+      throw createHttpError(401, 'INVALID_CREDENTIALS', 'Invalid email, password, or organization credentials.');
+    }
+    user = await repo.findUserByTenantAndEmail(tenant.id, email);
+    if (!user) {
+      await recordSecurityEvent({
+        tenantId: tenant.id,
+        eventType: 'LOGIN_FAILED_UNKNOWN_EMAIL',
+        severity: 'LOW',
+        actorEmail: email,
+        ipAddress,
+        details: { roleCode }
+      });
+      throw createHttpError(401, 'INVALID_CREDENTIALS', 'Invalid email, password, or selected role.');
+    }
+  } else {
+    // Email + Password direct resolution (no Organization Tenant Code required on login pages)
+    const candidates = await repo.findUsersByEmailWithTenant(email);
+    if (candidates.length === 0) {
+      await recordSecurityEvent({
+        eventType: 'LOGIN_FAILED_UNKNOWN_EMAIL',
+        severity: 'LOW',
+        actorEmail: email,
+        ipAddress,
+        details: { roleCode }
+      });
+      throw createHttpError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
+    }
+
+    const roleMatched = roleCode ? candidates.filter((c) => c.role_code === roleCode) : candidates;
+    let chosen = null;
+
+    if (roleMatched.length > 1) {
+      // If the same email belongs to multiple orgs with the same role, pick the account matching the password
+      for (const candidate of roleMatched) {
+        const ok = await verifyPassword(password, candidate.password_hash).catch(() => false);
+        if (ok) {
+          chosen = candidate;
+          break;
+        }
+      }
+      if (!chosen) chosen = roleMatched[0];
+    } else if (roleMatched.length === 1) {
+      chosen = roleMatched[0];
+    } else {
+      chosen = candidates[0];
+    }
+
+    user = chosen;
+    tenant = {
+      id: chosen.resolved_tenant_id,
+      tenant_uid: chosen.tenant_uid,
+      tenant_code: chosen.tenant_code,
+      name: chosen.tenant_name,
+      status: chosen.tenant_status,
+      is_locked: chosen.tenant_is_locked,
+      is_demo_sandbox: chosen.tenant_is_demo_sandbox
+    };
   }
 
   if (user.locked_until && new Date(user.locked_until) > new Date()) {
@@ -142,10 +190,10 @@ async function loginUser({ tenantCode, roleCode, email, password, deviceFingerpr
       ipAddress,
       details: { failedAttempts: attemptState.failed_login_attempts }
     });
-    throw createHttpError(401, 'INVALID_CREDENTIALS', 'Invalid organization code, role, email, or password.');
+    throw createHttpError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
   }
 
-  if (user.role_code !== roleCode) {
+  if (roleCode && user.role_code !== roleCode) {
     await recordSecurityEvent({
       tenantId: tenant.id,
       eventType: 'LOGIN_ROLE_MISMATCH',

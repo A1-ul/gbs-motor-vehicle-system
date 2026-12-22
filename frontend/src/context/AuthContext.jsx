@@ -122,9 +122,13 @@ export function AuthProvider({ children }) {
   const login = useCallback(async ({ tenantCode, roleCode, email, password }) => {
     setLoading(true);
     try {
+      const payload = { roleCode, email, password };
+      if (tenantCode && String(tenantCode).trim()) {
+        payload.tenantCode = String(tenantCode).trim();
+      }
       const res = await apiRequest('/auth/login', {
         method: 'POST',
-        body: { tenantCode, roleCode, email, password }
+        body: payload
       });
       persistTenantAuth({
         accessToken: res.accessToken,
@@ -196,6 +200,13 @@ export function AuthProvider({ children }) {
       sessionStorage.removeItem('gbs_refresh_token');
       sessionStorage.removeItem('gbs_user');
       sessionStorage.removeItem('gbs_demo_sandbox');
+      try {
+        Object.keys(sessionStorage).forEach((k) => {
+          if (k.startsWith('gbs_ctx_v2:') || k.startsWith('gbs_nav_')) {
+            sessionStorage.removeItem(k);
+          }
+        });
+      } catch (_) {}
       setUser(null);
       setDemoSandbox(null);
     }

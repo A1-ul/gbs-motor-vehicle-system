@@ -23,6 +23,22 @@ async function findUserByTenantAndEmail(tenantId, email) {
   return res.rows[0] || null;
 }
 
+async function findUsersByEmailWithTenant(email) {
+  const res = await query(
+    `SELECT u.*, r.display_name AS role_display_name, r.competence_tier,
+            t.id AS resolved_tenant_id, t.tenant_uid, t.tenant_code, t.name AS tenant_name,
+            t.status AS tenant_status, t.is_locked AS tenant_is_locked, t.is_demo_sandbox AS tenant_is_demo_sandbox
+     FROM users u
+     JOIN roles r ON r.code = u.role_code
+     JOIN tenants t ON t.id = u.tenant_id
+     WHERE LOWER(u.email) = LOWER($1)
+       AND t.is_demo_sandbox = FALSE
+     ORDER BY (u.approval_status = 'APPROVED' AND u.account_status = 'ACTIVE') DESC, u.created_at DESC`,
+    [email]
+  );
+  return res.rows;
+}
+
 async function createUser({
   tenantId,
   roleCode,
@@ -113,6 +129,7 @@ async function getRolePermissions(roleCode) {
 module.exports = {
   findTenantByCode,
   findUserByTenantAndEmail,
+  findUsersByEmailWithTenant,
   createUser,
   recordFailedLogin,
   recordSuccessfulLogin,

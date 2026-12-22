@@ -67,7 +67,7 @@ export default function RoleAuthPage({ mode = 'login' }) {
     setSuccessMsg('');
     try {
       if (mode === 'login') {
-        const res = await login({ tenantCode, roleCode: normalizedRole, email, password });
+        const res = await login({ roleCode: normalizedRole, email: email.trim(), password });
         navigate(ROLE_ROUTE_MAP[res.user.roleCode] || '/login');
       } else {
         const res = await apiRequest('/auth/register', {
@@ -122,7 +122,7 @@ export default function RoleAuthPage({ mode = 'login' }) {
           </span>
           <h1 className="text-3xl font-black text-white leading-tight">{roleMeta.label}</h1>
           <p className="text-sm text-amber-100/85 max-w-lg leading-relaxed">
-            GBS UIMDES enforces verified Organization Tenant Codes and role-bound access so every staff member works inside the right workspace with full live database records.
+            GBS UIMDES enforces verified organization accounts and role-bound access so every staff member signs in cleanly with their Gmail/email and password into the exact right workspace.
           </p>
           <div className="pt-2 text-[11px] text-amber-200/75 font-medium">
             Need to switch roles?{' '}
@@ -206,7 +206,7 @@ export default function RoleAuthPage({ mode = 'login' }) {
                   </h2>
                   <p className={`text-xs mt-0.5 ${isDark ? 'text-amber-100/70' : 'text-[#7B5546]'}`}>
                     {mode === 'login'
-                      ? 'Enter your Organization Tenant Code, email, and password.'
+                      ? 'Enter your email (Gmail) and password to sign in.'
                       : 'Submit your staff profile for Organization Administrator approval.'}
                   </p>
                 </div>
@@ -228,22 +228,21 @@ export default function RoleAuthPage({ mode = 'login' }) {
               )}
 
               <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <label className="gbs-label">Organization Tenant Code *</label>
-                  <div className="relative">
-                    <Building2 className="w-4 h-4 text-[#B07A18] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
-                      required
-                      value={tenantCode}
-                      onChange={(e) => setTenantCode(e.target.value)}
-                      placeholder="e.g. GBS-ACM-0001"
-                      className="gbs-input font-mono pl-9"
-                    />
-                  </div>
-                </div>
-
                 {mode === 'signup' && (
                   <>
+                    <div>
+                      <label className="gbs-label">Organization Code *</label>
+                      <div className="relative">
+                        <Building2 className="w-4 h-4 text-[#B07A18] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          required
+                          value={tenantCode}
+                          onChange={(e) => setTenantCode(e.target.value)}
+                          placeholder="e.g. GBS-ACM-0001"
+                          className="gbs-input font-mono pl-9"
+                        />
+                      </div>
+                    </div>
                     <div>
                       <label className="gbs-label">Full Name *</label>
                       <input
@@ -278,7 +277,7 @@ export default function RoleAuthPage({ mode = 'login' }) {
                 )}
 
                 <div>
-                  <label className="gbs-label">Work Email Address *</label>
+                  <label className="gbs-label">Gmail / Email Address *</label>
                   <div className="relative">
                     <Mail className="w-4 h-4 text-[#B07A18] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
@@ -286,7 +285,7 @@ export default function RoleAuthPage({ mode = 'login' }) {
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="name@organization.com"
+                      placeholder="name@gmail.com"
                       className="gbs-input pl-9"
                     />
                   </div>

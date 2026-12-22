@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
-  Building2,
   CheckCircle2,
   Code2,
   Eye,
@@ -56,13 +55,6 @@ function formatLoginError(rawMessage) {
       hint: 'Choose the exact role assigned to your account in the "Select Your Role" dropdown above.'
     };
   }
-  if (lower.includes('tenant') || lower.includes('organization')) {
-    return {
-      title: 'Organization Tenant Code Not Recognized',
-      detail: msg,
-      hint: 'Check your Organization Tenant Code (for example: GBS-ACM-0001) or track your onboarding status.'
-    };
-  }
   if (lower.includes('lock') || lower.includes('expired') || lower.includes('suspend')) {
     return {
       title: 'Organization Access Restricted',
@@ -73,7 +65,7 @@ function formatLoginError(rawMessage) {
   return {
     title: 'Sign-In Could Not Be Completed',
     detail: msg,
-    hint: 'Double-check your Tenant Code, work email, password, and selected role, or click "Forgot Password?" below.'
+    hint: 'Double-check your email (Gmail), password, and selected role, or click "Forgot Password?" below.'
   };
 }
 
@@ -82,7 +74,6 @@ export default function MainLoginPage() {
   const navigate = useNavigate();
 
   const [roleCode, setRoleCode] = useState('TENANT_ADMIN');
-  const [tenantCode, setTenantCode] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -95,7 +86,6 @@ export default function MainLoginPage() {
       const saved = JSON.parse(localStorage.getItem(REMEMBER_KEY) || 'null');
       if (saved) {
         if (saved.roleCode && ROLE_META[saved.roleCode]) setRoleCode(saved.roleCode);
-        if (saved.tenantCode) setTenantCode(saved.tenantCode);
         if (saved.email) setEmail(saved.email);
       }
     } catch (_) {}
@@ -121,7 +111,7 @@ export default function MainLoginPage() {
         try {
           localStorage.setItem(
             REMEMBER_KEY,
-            JSON.stringify({ roleCode, tenantCode: tenantCode.trim(), email: email.trim() })
+            JSON.stringify({ roleCode, email: email.trim() })
           );
         } catch (_) {}
       } else {
@@ -130,7 +120,7 @@ export default function MainLoginPage() {
         } catch (_) {}
       }
 
-      const res = await login({ tenantCode: tenantCode.trim(), roleCode, email: email.trim(), password });
+      const res = await login({ roleCode, email: email.trim(), password });
       navigate(ROLE_ROUTE_MAP[res.user.roleCode] || '/login', { replace: true });
     } catch (error) {
       setErrInfo(formatLoginError(error.message));
@@ -401,31 +391,17 @@ export default function MainLoginPage() {
                 </div>
               </div>
 
-              {/* Tenant Code */}
-              <div className="relative">
-                <Building2 className="w-4 h-4 text-[#4A252A] absolute left-3.5 top-3.5" />
-                <input
-                  required
-                  autoComplete="organization"
-                  aria-label="Organization Tenant Code"
-                  value={tenantCode}
-                  onChange={(e) => setTenantCode(e.target.value)}
-                  placeholder="Organization Tenant Code (e.g. GBS-ACM-0001)"
-                  className="w-full rounded-xl bg-[#FFFDF9] border border-[#D6C3A8] pl-10 pr-3 py-2.5 text-sm font-mono text-[#221417] placeholder-[#8C7A7D] focus:outline-none focus:border-[#7C101E] focus:ring-2 focus:ring-[#D49A2A]/35"
-                />
-              </div>
-
-              {/* Work Email */}
+              {/* Gmail / Email Address */}
               <div className="relative">
                 <User className="w-4 h-4 text-[#4A252A] absolute left-3.5 top-3.5" />
                 <input
                   required
                   type="email"
                   autoComplete="username"
-                  aria-label="Work Email Address"
+                  aria-label="Gmail or Email Address"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Username or Email"
+                  placeholder="Gmail or Email Address"
                   className="w-full rounded-xl bg-[#FFFDF9] border border-[#D6C3A8] pl-10 pr-3 py-2.5 text-sm text-[#221417] placeholder-[#8C7A7D] focus:outline-none focus:border-[#7C101E] focus:ring-2 focus:ring-[#D49A2A]/35"
                 />
               </div>
@@ -613,7 +589,7 @@ export default function MainLoginPage() {
               <div className="p-3 rounded-xl bg-[#FDF6EA] border border-[#E6D5BC] space-y-1">
                 <div className="font-extrabold text-[#6B0D18]">1. Staff Member (Engineer, Mechanic, Operator, Owner)</div>
                 <p>
-                  Ask your <strong>Organization Administrator</strong> to verify your approved status, confirm your Organization Tenant Code, or issue a credential reset.
+                  Ask your <strong>Organization Administrator</strong> to verify your approved status or issue a credential reset for your registered email address.
                 </p>
               </div>
               <div className="p-3 rounded-xl bg-[#FDF6EA] border border-[#E6D5BC] space-y-1">
