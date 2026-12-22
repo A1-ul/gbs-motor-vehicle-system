@@ -1,14 +1,14 @@
 # GBS UIMDES — Automated Deployment Verification Report
 
-> Generated automatically at `2026-12-22T11:55:50.531Z` by `scripts/deploy-report.js` (REQ-070 & Second Command Section 5.5).
+> Generated automatically at `2026-12-22T12:09:33.153Z` by `scripts/deploy-report.js` (REQ-070 & Second Command Section 5.5).
 
 ## 1. Mandatory 8-Field Automatic Deployment Report
 
 | # | Required Field | Verified Value |
 |---|---|---|
-| 1 | **Completed Changes** | feat(phase46): UI/UX Phase 4 — Main Login Page (/login) redesign matching GBS blueprint with actual system logo & harmonized RoleAuth/PublicPortal (46/46 suites, 140/140 tests) (CP-046) |
+| 1 | **Completed Changes** | feat(phase47): UI/UX Engine Phase 5 FINAL — Full UI/UX, Light/Dark, GbsSystemLogo, Strict Sign-Out -> /login & Zero-Mock Certification (47/47 suites, 145/145 tests) (CP-047) |
 | 2 | **GitHub Push Status** | `COMMITTED_ON_MAIN` |
-| 3 | **Commit ID** | `36e624f (36e624f6f7bf5188a41c4ead6360ecde39a8d79a)` on `main` |
+| 3 | **Commit ID** | `78f660f (78f660f3b0b22d40e1473ff1a7351254b829b7ac)` on `main` |
 | 4 | **Render Deployment Status** | `AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN` (`gbs-motor-vehicle-system` / `srv-dchiillg1s2s73ert8ug`) |
 | 5 | **Frontend Deployment Status** | `COMPILED_READY (2 dist assets)` |
 | 6 | **Backend Deployment Status** | `VERIFIED_LOCAL_OR_CI (migrations=15, pairedRollbacks=15)` |
@@ -28,7 +28,7 @@
 
 - **Forward Migrations:** `15` (latest: `015_universal_onboarding_engine.sql`)
 - **Paired Rollback Scripts (`database/rollbacks/*_down.sql`):** `15` (all paired: `true`)
-- **Build Phases Completed:** `47 / 47`
+- **Build Phases Completed:** `48 / 50`
 - **Core Requirements Complete:** `93 / 93` (Pending: `0`)
 
 ## 4. Live Production Probe Details
