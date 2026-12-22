@@ -148,8 +148,13 @@ router.get('/environment', controller.getEnvironment);
 router.get('/data-audit', controller.getDataAudit);
 router.post('/data-audit/authorized-cleanup', validateRequest(authorizedCleanupSchema), controller.authorizedDataCleanup);
 
+const developerOnboardingRoutes = require('../onboarding/developer-onboarding.routes');
+
 // Five-Channel Developer Audit Trail
 router.get('/logs', controller.logs);
 router.get('/logs/:logId', controller.getLogDetail);
+
+// Universal Institutional Onboarding Engine (UIOE) Developer Control Center
+router.use('/onboarding', developerOnboardingRoutes);
 
 module.exports = router;
