@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Shield, Building2, Users, Clock, MapPin, Activity, HardDrive, Database,
-  Power, Lock, RefreshCw, CheckCircle2, AlertCircle
+  Power, Lock, RefreshCw, CheckCircle2, AlertCircle, Layers
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useListState } from '../hooks/useListState';
@@ -15,9 +15,11 @@ import DeveloperMapSection from './developer/DeveloperMapSection';
 import DeveloperSystemOpsSection from './developer/DeveloperSystemOpsSection';
 import DeveloperBackupsSection from './developer/DeveloperBackupsSection';
 import DeveloperDataAuditSection from './developer/DeveloperDataAuditSection';
+import DeveloperOnboardingSection from './developer/DeveloperOnboardingSection';
 
 const DEV_TABS = [
   { id: 'tenants', label: 'Organizations & Commands', icon: Building2 },
+  { id: 'onboarding', label: 'Onboarding Engine (UIOE)', icon: Layers },
   { id: 'users', label: 'System Users', icon: Users },
   { id: 'countdowns', label: 'Countdowns & Revenue', icon: Clock },
   { id: 'map', label: 'Live GPS & Geofences', icon: MapPin },
@@ -109,11 +111,17 @@ export default function HiddenDeveloperPortal() {
     sock.on('developer:tenant-updated', onLiveUpdate);
     sock.on('developer:countdowns', onLiveUpdate);
     sock.on('developer:maintenance-mode', onLiveUpdate);
+    sock.on('developer:onboarding-submitted', onLiveUpdate);
+    sock.on('developer:onboarding-updated', onLiveUpdate);
+    sock.on('developer:onboarding-provisioned', onLiveUpdate);
     return () => {
       sock.off('developer:tenant-registered', onLiveUpdate);
       sock.off('developer:tenant-updated', onLiveUpdate);
       sock.off('developer:countdowns', onLiveUpdate);
       sock.off('developer:maintenance-mode', onLiveUpdate);
+      sock.off('developer:onboarding-submitted', onLiveUpdate);
+      sock.off('developer:onboarding-updated', onLiveUpdate);
+      sock.off('developer:onboarding-provisioned', onLiveUpdate);
       sock.disconnect();
     };
   }, [devSession, loadDeveloperData]);
@@ -268,6 +276,10 @@ export default function HiddenDeveloperPortal() {
           onFeedback={setMsg}
           onError={setErr}
         />
+      )}
+
+      {activeTab === 'onboarding' && (
+        <DeveloperOnboardingSection setMsg={setMsg} setErr={setErr} />
       )}
 
       {activeTab === 'users' && (

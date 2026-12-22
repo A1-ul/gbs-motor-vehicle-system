@@ -1,6 +1,6 @@
 {
   "schemaVersion": "2.0.0",
-  "generatedAt": "2026-12-22T10:14:08.143Z",
+  "generatedAt": "2026-12-22T10:28:01.199Z",
   "hostingPolicy": {
     "officialCompanyEmail": "gabosei48@gmail.com",
     "exclusiveCloudProvider": "RENDER_ONLY",
@@ -16,9 +16,9 @@
     "policyDocument": "docs/GBS_HOSTING_POLICY.md"
   },
   "eightFieldSummary": {
-    "completedChanges": "feat(phase39): UIOE Phase 3 — Developer review, payment reconciliation, idempotent crash-recoverable provisioning & Product/Template Studio APIs (39/39 suites, 124/124 tests) (CP-039)",
+    "completedChanges": "feat(phase40): UIOE Phase 4 — Public Universal Onboarding Portal (/onboarding), Applicant Tracker (/onboarding/track), DynamicFormRenderer & 4/8/12/Lifetime renewal + multi-product UI (40/40 suites, 126/126 tests) (CP-040)",
     "githubPushStatus": "COMMITTED_ON_MAIN",
-    "commitId": "ae9c076 (ae9c076c82a9da2571d550b51e46b09a633063d5)",
+    "commitId": "d4ff25a (d4ff25ae4f898ea5e64e337be27f22536bc055d8)",
     "renderDeploymentStatus": "AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN",
     "frontendDeploymentStatus": "COMPILED_READY (2 dist assets)",
     "backendDeploymentStatus": "VERIFIED_LOCAL_OR_CI (migrations=15, pairedRollbacks=15)",
@@ -34,10 +34,10 @@
     "plan": "Render Free Web Service + Neon Free PostgreSQL"
   },
   "release": {
-    "commit": "ae9c076c82a9da2571d550b51e46b09a633063d5",
-    "shortSha": "ae9c076",
+    "commit": "d4ff25ae4f898ea5e64e337be27f22536bc055d8",
+    "shortSha": "d4ff25a",
     "branch": "main",
-    "commitSubject": "feat(phase39): UIOE Phase 3 — Developer review, payment reconciliation, idempotent crash-recoverable provisioning & Product/Template Studio APIs (39/39 suites, 124/124 tests) (CP-039)",
+    "commitSubject": "feat(phase40): UIOE Phase 4 — Public Universal Onboarding Portal (/onboarding), Applicant Tracker (/onboarding/track), DynamicFormRenderer & 4/8/12/Lifetime renewal + multi-product UI (40/40 suites, 126/126 tests) (CP-040)",
     "recentFilesChanged": [
       ".build/build-checkpoints.json",
       ".build/build-history.json",
@@ -45,13 +45,15 @@
       ".build/build-state.json",
       ".build/last-deployment-report.json",
       ".build/validation-report.json",
-      "backend/src/developer/developer.routes.js",
-      "backend/src/onboarding/developer-onboarding.routes.js",
-      "backend/src/onboarding/developer-review.service.js",
-      "backend/src/onboarding/provisioning-engine.service.js",
-      "backend/src/onboarding/registry-studio.service.js",
-      "backend/src/tests/phase39-uioe-developer-provisioning-studio.test.js",
-      "docs/DEPLOYMENT_REPORT.md"
+      "backend/src/tests/phase40-uioe-public-portal-ui.test.js",
+      "docs/DEPLOYMENT_REPORT.md",
+      "frontend/src/App.jsx",
+      "frontend/src/components/onboarding/DynamicFormRenderer.jsx",
+      "frontend/src/pages/InstitutionRegisterPage.jsx",
+      "frontend/src/pages/OnboardingTrackPage.jsx",
+      "frontend/src/pages/PublicPortalPage.jsx",
+      "frontend/src/pages/UniversalOnboardingPage.jsx",
+      "frontend/src/pages/details/SubscriptionDetailPage.jsx"
     ],
     "nodeVersion": "v24.15.0",
     "ciRunId": null,
@@ -61,7 +63,7 @@
     "compiled": true,
     "status": "COMPILED_READY",
     "assetCount": 2,
-    "totalAssetBytes": 1305471
+    "totalAssetBytes": 1342119
   },
   "migrations": {
     "upCount": 15,
@@ -87,7 +89,7 @@
     ]
   },
   "qualityAndTraceability": {
-    "completedPhases": 40,
+    "completedPhases": 41,
     "totalPhases": 42,
     "requirementsTotal": 93,
     "requirementsComplete": 93,

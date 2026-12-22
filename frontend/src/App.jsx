@@ -34,6 +34,7 @@ import DeveloperUserDetailPage from './pages/details/DeveloperUserDetailPage';
 import DeveloperSubscriptionDetailPage from './pages/details/DeveloperSubscriptionDetailPage';
 import DeveloperActivityDetailPage from './pages/details/DeveloperActivityDetailPage';
 import DeveloperCrashDetailPage from './pages/details/DeveloperCrashDetailPage';
+import DeveloperOnboardingDetailPage from './pages/details/DeveloperOnboardingDetailPage';
 import InvoiceDetailPage from './pages/details/InvoiceDetailPage';
 
 const ALL_TENANT_ROLES = [
@@ -140,6 +141,14 @@ export default function App() {
             element={(
               <ProtectedDeveloperRoute>
                 <DeveloperDataAuditDetailPage />
+              </ProtectedDeveloperRoute>
+            )}
+          />
+          <Route
+            path="/gbs-dev-portal/onboarding/:applicationId"
+            element={(
+              <ProtectedDeveloperRoute>
+                <DeveloperOnboardingDetailPage />
               </ProtectedDeveloperRoute>
             )}
           />
