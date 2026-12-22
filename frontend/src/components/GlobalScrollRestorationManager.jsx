@@ -109,6 +109,9 @@ export default function GlobalScrollRestorationManager({ excludedPrefixes = [] }
   const location = useLocation();
   const navigationType = useNavigationType();
   const activeLocationRef = useRef(location);
+  // Synchronously track the newly rendered location BEFORE DOM commit so browser scroll-clamping
+  // events triggered by a shorter destination route NEVER overwrite the outgoing route's snapshot.
+  activeLocationRef.current = location;
 
   // Set manual browser scroll restoration once
   useEffect(() => {
@@ -117,7 +120,10 @@ export default function GlobalScrollRestorationManager({ excludedPrefixes = [] }
     }
   }, []);
 
-  // Continuously save scroll position for current user route
+  // Continuously save scroll position ONLY from live scroll events while the route is mounted.
+  // CRITICAL: Never re-read window.scrollY or DOM containers inside post-commit useEffect cleanup,
+  // because React has already committed the next route's DOM (which can be shorter and unmount
+  // nested [data-scroll-container] elements, clamping windowY or erasing nested container offsets).
   useEffect(() => {
     activeLocationRef.current = location;
     if (isExcludedPath(location.pathname, excludedPrefixes)) {
@@ -126,32 +132,67 @@ export default function GlobalScrollRestorationManager({ excludedPrefixes = [] }
     }
     window.__gbsGlobalScrollActive = true;
 
+    const existing = navigationType === 'POP' ? loadSnapshotForLocation(location, excludedPrefixes) : null;
+    const liveSnapshot = {
+      windowX: existing?.windowX || 0,
+      windowY: existing?.windowY || 0,
+      containers: { ...(existing?.containers || {}) },
+      savedAt: Date.now()
+    };
+
     let rafPending = false;
-    const persistCurrent = () => {
+    const flushLiveSnapshot = () => {
       if (rafPending) return;
       rafPending = true;
       requestAnimationFrame(() => {
         rafPending = false;
-        saveSnapshotForLocation(activeLocationRef.current, captureScrollSnapshot(), excludedPrefixes);
+        if (activeLocationRef.current !== location) return;
+        liveSnapshot.savedAt = Date.now();
+        saveSnapshotForLocation(location, {
+          windowX: liveSnapshot.windowX,
+          windowY: liveSnapshot.windowY,
+          containers: { ...liveSnapshot.containers },
+          savedAt: liveSnapshot.savedAt
+        }, excludedPrefixes);
       });
     };
 
+    const handleWindowScroll = () => {
+      if (activeLocationRef.current !== location) return;
+      liveSnapshot.windowX = window.scrollX || window.pageXOffset || 0;
+      liveSnapshot.windowY = window.scrollY || window.pageYOffset || 0;
+      flushLiveSnapshot();
+    };
+
     const handleContainerScroll = (e) => {
+      if (activeLocationRef.current !== location) return;
       if (e.target && e.target instanceof Element && e.target.hasAttribute('data-scroll-container')) {
-        persistCurrent();
+        const id = e.target.getAttribute('data-scroll-container');
+        if (id) {
+          liveSnapshot.containers[id] = {
+            scrollTop: e.target.scrollTop || 0,
+            scrollLeft: e.target.scrollLeft || 0
+          };
+          flushLiveSnapshot();
+        }
       }
     };
 
-    window.addEventListener('scroll', persistCurrent, { passive: true });
+    window.addEventListener('scroll', handleWindowScroll, { passive: true });
     document.addEventListener('scroll', handleContainerScroll, { passive: true, capture: true });
 
     return () => {
-      // Save exact outgoing scroll snapshot right before route transition unmounts
-      saveSnapshotForLocation(location, captureScrollSnapshot(), excludedPrefixes);
-      window.removeEventListener('scroll', persistCurrent);
+      // Persist the last live-captured snapshot (NEVER re-query post-commit DOM!)
+      saveSnapshotForLocation(location, {
+        windowX: liveSnapshot.windowX,
+        windowY: liveSnapshot.windowY,
+        containers: { ...liveSnapshot.containers },
+        savedAt: Date.now()
+      }, excludedPrefixes);
+      window.removeEventListener('scroll', handleWindowScroll);
       document.removeEventListener('scroll', handleContainerScroll, { capture: true });
     };
-  }, [location, excludedPrefixes]);
+  }, [location, navigationType, excludedPrefixes]);
 
   // Restore exact scroll on POP, or open cleanly at top on PUSH
   useEffect(() => {

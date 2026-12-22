@@ -71,10 +71,10 @@ function createApp() {
         directives: {
           defaultSrc: ["'self'"],
           scriptSrc: ["'self'", "'unsafe-inline'"],
-          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://unpkg.com'],
           fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
           imgSrc: ["'self'", 'data:', 'blob:', 'https://*.tile.openstreetmap.org', 'https://*.openstreetmap.org'],
-          connectSrc: ["'self'", 'ws:', 'wss:', 'https:'],
+          connectSrc: ["'self'", 'ws:', 'wss:', 'https:', 'http://127.0.0.1:47891', 'http://localhost:47891'],
           mediaSrc: ["'self'", 'blob:', 'data:'],
           workerSrc: ["'self'", 'blob:'],
           objectSrc: ["'none'"],

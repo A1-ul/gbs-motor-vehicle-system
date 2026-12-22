@@ -1,14 +1,14 @@
 # GBS UIMDES — Automated Deployment Verification Report
 
-> Generated automatically at `2026-12-22T21:51:53.289Z` by `scripts/deploy-report.js` (REQ-070 & Second Command Section 5.5).
+> Generated automatically at `2026-12-22T22:14:44.367Z` by `scripts/deploy-report.js` (REQ-070 & Second Command Section 5.5).
 
 ## 1. Mandatory 8-Field Automatic Deployment Report
 
 | # | Required Field | Verified Value |
 |---|---|---|
-| 1 | **Completed Changes** | test(nav-phase2): align legacy navigation assertions with useDashboardModuleRoute |
+| 1 | **Completed Changes** | feat(nav-phase3): CP-071 nested scroll containers, context state persistence & mobile/desktop scroll ergonomics |
 | 2 | **GitHub Push Status** | `COMMITTED_ON_MAIN` |
-| 3 | **Commit ID** | `ef48afd (ef48afdfa5dc8ff388814dae5a59d19ff6b7794f)` on `main` |
+| 3 | **Commit ID** | `6470a88 (6470a8867dd7b74b5e29ad79936218fe27977781)` on `main` |
 | 4 | **Render Deployment Status** | `AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN` (`gbs-motor-vehicle-system` / `srv-dchiillg1s2s73ert8ug`) |
 | 5 | **Frontend Deployment Status** | `COMPILED_READY (2 dist assets)` |
 | 6 | **Backend Deployment Status** | `VERIFIED_LOCAL_OR_CI (migrations=26, pairedRollbacks=26)` |
@@ -28,7 +28,7 @@
 
 - **Forward Migrations:** `26` (latest: `026_cde_backup_dr_deployments.sql`)
 - **Paired Rollback Scripts (`database/rollbacks/*_down.sql`):** `26` (all paired: `true`)
-- **Build Phases Completed:** `71 / 72`
+- **Build Phases Completed:** `72 / 72`
 - **Core Requirements Complete:** `93 / 93` (Pending: `0`)
 
 ## 4. Live Production Probe Details

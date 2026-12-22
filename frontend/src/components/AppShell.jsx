@@ -131,9 +131,9 @@ export default function AppShell({
         />
       )}
 
-      {/* Left Royal Maroon & Burnished Gold Sidebar (Matching GBS System Design Template) */}
+      {/* Left Royal Maroon & Burnished Gold Sidebar (Sticky Desktop Rail + Mobile Drawer) */}
       <aside
-        className={`gbs-sidebar fixed lg:static inset-y-0 left-0 z-40 w-72 flex flex-col transform transition-transform duration-200 ${
+        className={`gbs-sidebar fixed lg:sticky lg:top-0 lg:h-screen inset-y-0 left-0 z-40 w-72 flex flex-col transform transition-transform duration-200 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
@@ -475,7 +475,7 @@ export default function AppShell({
             alt={title}
             className="w-full h-full object-cover object-center"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#48060E]/92 via-[#6B0D18]/78 to-[#48060E]/35 flex items-end p-4 sm:px-6">
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#48060E]/92 via-[#6B0D18]/78 to-[#48060E]/35 flex items-end p-4 sm:px-6">
             <div>
               <span className="gbs-keep-white inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#D49A2A] text-[#28050A] uppercase tracking-wide mb-1">
                 {user?.organizationName || (demoSandbox ? 'Isolated Demo Sandbox' : 'Verified Organization')}
