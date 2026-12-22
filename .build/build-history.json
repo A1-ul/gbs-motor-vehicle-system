@@ -402,6 +402,12 @@
       "procedure": 64,
       "timestamp": "2026-12-22T18:32:10.809Z",
       "summary": "CDE Phase 16: Tamper-Evident Hash-Chained Audit Ledger & Central Live Multi-System Monitoring (64/64 suites, 187/187 tests, 25 migrations)"
+    },
+    {
+      "checkpoint": "CP-065",
+      "procedure": 65,
+      "timestamp": "2026-12-22T19:04:58.501Z",
+      "summary": "CDE Phase 17: Encrypted Backup Governance, Verified Restore Drills, RPO/RTO DR & Controlled Deployments (65/65 suites, 189/189 tests, 26 migrations)"
     }
   ]
 }

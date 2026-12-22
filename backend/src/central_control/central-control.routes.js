@@ -15,6 +15,7 @@ const mappingRoutes = require('./mapping/cde-mapping.routes');
 const conferencingRoutes = require('./conferencing/cde-conferencing.routes');
 const communicationsRoutes = require('./communications/cde-communications.routes');
 const observabilityRoutes = require('./observability/cde-observability.routes');
+const drRoutes = require('./dr/cde-dr.routes');
 
 const router = express.Router();
 
@@ -33,5 +34,6 @@ router.use('/mapping', mappingRoutes);
 router.use('/conferencing', conferencingRoutes);
 router.use('/communications', communicationsRoutes);
 router.use('/observability', observabilityRoutes);
+router.use('/dr', drRoutes);
 
 module.exports = router;

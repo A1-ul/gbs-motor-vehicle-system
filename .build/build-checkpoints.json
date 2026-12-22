@@ -803,8 +803,14 @@
       "procedure": 64,
       "timestamp": "2026-12-22T18:32:10.809Z",
       "summary": "CDE Phase 16: Migration 025 (3 tables + PostgreSQL immutable audit trigger), SHA-256 hash-chained audit ledger with integrity verifier & signed compliance export, plus Central Live Multi-System Health Monitoring with real host probe, zero fabricated green & automatic outage alerts — 64/64 suites (187/187 tests) PASSED"
+    },
+    {
+      "id": "CP-065",
+      "procedure": 65,
+      "timestamp": "2026-12-22T19:04:58.501Z",
+      "summary": "CDE Phase 17: Migration 026 (4 tables), FULL+INCREMENTAL encrypted off-site backup governance, mandatory verification before claiming success, RPO/RTO restore drills & controlled staged release approvals — 65/65 suites (189/189 tests) PASSED"
     }
   ],
   "latestCheckpoint": "CP-055",
-  "lastCheckpoint": "CP-064"
+  "lastCheckpoint": "CP-065"
 }
