@@ -5,6 +5,8 @@ import PublicPortalPage from './pages/PublicPortalPage';
 import MainLoginPage from './pages/MainLoginPage';
 import RoleAuthPage from './pages/RoleAuthPage';
 import InstitutionRegisterPage from './pages/InstitutionRegisterPage';
+import UniversalOnboardingPage from './pages/UniversalOnboardingPage';
+import OnboardingTrackPage from './pages/OnboardingTrackPage';
 import HiddenDeveloperPortal from './pages/HiddenDeveloperPortal';
 import AdminDashboard from './pages/dashboards/AdminDashboard';
 import EngineerDashboard from './pages/dashboards/EngineerDashboard';
@@ -72,6 +74,8 @@ export default function App() {
           <Route path="/login/:roleCode" element={<RoleAuthPage mode="login" />} />
           <Route path="/signup/:roleCode" element={<RoleAuthPage mode="signup" />} />
           <Route path="/register-institution" element={<InstitutionRegisterPage />} />
+          <Route path="/onboarding" element={<UniversalOnboardingPage />} />
+          <Route path="/onboarding/track" element={<OnboardingTrackPage />} />
 
           {/* Hidden Developer Portal & Dedicated Developer Detail Pages (NEVER linked in public/tenant UI) */}
           <Route path="/gbs-dev-portal" element={<HiddenDeveloperPortal />} />

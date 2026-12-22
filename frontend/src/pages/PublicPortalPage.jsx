@@ -58,6 +58,9 @@ export default function PublicPortalPage() {
             <Link to="/login" className="gbs-btn-secondary text-xs border-sky-500/40 text-sky-300">
               <LogIn className="w-4 h-4" /> Main Sign In
             </Link>
+            <Link to="/onboarding" className="gbs-btn-secondary text-xs border-emerald-500/40 text-emerald-300">
+              <Building2 className="w-4 h-4" /> Universal Onboarding
+            </Link>
             <Link to="/register-institution" className="gbs-btn-secondary text-xs">
               <Building2 className="w-4 h-4" /> Register Organization
             </Link>
@@ -96,8 +99,11 @@ export default function PublicPortalPage() {
               <button onClick={handleLaunchDemo} disabled={loading} className="gbs-btn-secondary border-emerald-500/40 text-emerald-300">
                 <Play className="w-4 h-4" /> Launch Instant Isolated Demo
               </button>
-              <Link to="/register-institution" className="gbs-btn-secondary">
-                <Building2 className="w-4 h-4" /> Organization Onboarding
+              <Link to="/onboarding" className="gbs-btn-secondary border-sky-500/40 text-sky-200">
+                <Building2 className="w-4 h-4" /> Universal Onboarding Engine (All GBS Systems)
+              </Link>
+              <Link to="/onboarding/track" className="gbs-btn-secondary">
+                Track Application
               </Link>
             </div>
           </div>

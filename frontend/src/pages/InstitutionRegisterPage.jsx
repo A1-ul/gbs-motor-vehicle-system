@@ -115,7 +115,12 @@ export default function InstitutionRegisterPage() {
             <Building2 className="w-6 h-6 text-sky-400" />
             <div>
               <h1 className="text-2xl font-extrabold text-white">Enterprise Organization Onboarding</h1>
-              <p className="text-xs text-slate-400">Submitted applications enter PENDING Developer Review prior to automated tenant provisioning &amp; 30-day trial activation.</p>
+              <p className="text-xs text-slate-400">
+                Submitted applications enter PENDING Developer Review prior to automated tenant provisioning &amp; 3-month (90-day) active usage term.{' '}
+                <Link to="/onboarding" className="text-sky-400 underline font-semibold">
+                  Registering a School, Hospital, Police, Prison, University, Company, or other GBS System? Open Universal Onboarding Portal →
+                </Link>
+              </p>
             </div>
           </div>
 
