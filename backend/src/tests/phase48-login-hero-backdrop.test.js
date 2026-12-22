@@ -50,7 +50,8 @@ describe('Phase 48 (CP-048) — Main Login Page Full-Bleed Sunlit Architectural 
     expect(src).toContain('Forgot Password?');
     expect(src).toContain('Create Account');
     expect(src).toContain('Secure &amp; Trusted');
-    expect(src).not.toContain('gbs-dev-portal');
+    expect(src).toContain('/gbs-dev-portal');
+    expect(src).toContain('Developer Access');
     expect(src).not.toContain('DEVELOPER');
   });
 });

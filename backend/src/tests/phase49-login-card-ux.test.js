@@ -37,7 +37,8 @@ describe('Phase 49 (CP-049) — Main Login Blueprint Phase 2: Interactive Card U
     expect(src).toContain('clipPath');
     expect(src).toContain('Build a Smarter Future Together');
     expect(src).toContain('GbsSystemLogo');
-    expect(src).not.toContain('gbs-dev-portal');
+    expect(src).toContain('/gbs-dev-portal');
+    expect(src).toContain('Developer Access');
     expect(src).not.toContain('DEVELOPER');
   });
 

@@ -60,7 +60,8 @@ describe('Phase 21 — Main Login Page (/login), Role Presentational Walkthrough
     expect(appSrc).toContain('MainLoginPage');
     expect(publicPortalSrc).toContain('to="/login"');
     expect(publicPortalSrc).toContain('RoleWalkthroughPlayer');
-    expect(mainLoginSrc).not.toContain('gbs-dev-portal');
+    expect(mainLoginSrc).toContain('/gbs-dev-portal');
+    expect(mainLoginSrc).toContain('For authorised developers only');
     expect(mainLoginSrc).not.toContain('DEVELOPER');
     expect(guidesPageSrc).toContain('RoleWalkthroughPlayer');
     expect(guidesPageSrc).toContain('/guides/voice-assistant/ask');

@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Building2,
   CheckCircle2,
+  Code2,
   Eye,
   EyeOff,
   Globe,
@@ -523,10 +524,28 @@ export default function MainLoginPage() {
               </div>
             </div>
 
-            {/* Bottom Security Seal */}
-            <div className="mt-4 pt-3 border-t border-[#E6D5BC] flex items-center justify-center gap-1.5 text-[11px] font-bold text-[#3D282C]">
-              <ShieldCheck className="w-4 h-4 text-[#15803D]" />
-              <span>Secure &amp; Trusted</span>
+            {/* Developer Access (Matches Blueprint — Strictly Protected by Password + TOTP MFA + Device Verification) */}
+            <div className="mt-3.5 pt-3 border-t border-[#E6D5BC] space-y-2">
+              <div className="flex items-center justify-center gap-2 flex-wrap">
+                <Link
+                  to="/gbs-dev-portal"
+                  aria-label="Developer Access — For authorised developers only"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#D49A2A] bg-gradient-to-r from-[#FFF6E5] via-[#FFFDF9] to-[#FFF2D6] hover:from-[#FCECC8] hover:to-[#FADFA3] text-[#4A050D] font-extrabold text-xs shadow-[0_0_16px_rgba(212,154,42,0.45)] transition"
+                >
+                  <Code2 className="w-4 h-4 text-[#7C101E]" />
+                  <span>Developer Access</span>
+                  <Lock className="w-3.5 h-3.5 text-[#7C101E]" />
+                </Link>
+                <span className="px-2.5 py-1 rounded-lg bg-[#221417] text-[#FCE18D] text-[10px] font-bold shadow">
+                  For authorised developers only
+                </span>
+              </div>
+
+              {/* Bottom Security Seal */}
+              <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-[#3D282C] pt-1">
+                <ShieldCheck className="w-4 h-4 text-[#15803D]" />
+                <span>Secure &amp; Trusted</span>
+              </div>
             </div>
           </div>
         </section>

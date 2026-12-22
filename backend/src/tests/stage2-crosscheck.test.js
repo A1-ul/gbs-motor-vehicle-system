@@ -91,6 +91,7 @@ describe('Phase 23 — Mandatory Full Dashboard-by-Dashboard Cross-Check across 
       const rel = path.relative(frontendSrc, file).replace(/\\/g, '/');
       const isDeveloperFile =
         rel === 'App.jsx' ||
+        rel === 'pages/MainLoginPage.jsx' ||
         rel.includes('HiddenDeveloperPortal') ||
         rel.startsWith('pages/developer/') ||
         rel.startsWith('pages/details/Developer') ||

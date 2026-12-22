@@ -51,8 +51,9 @@ describe('Phase 46 (CP-046) — Main Login Page Redesign Matching GBS Blueprint 
     expect(src).toMatch(/#5B0812|#6B0D18|#7A1220/i);
     expect(src).toMatch(/#D49A2A|#F3C969/i);
 
-    // Zero hidden portal exposure
-    expect(src).not.toContain('gbs-dev-portal');
+    // Blueprint Developer Access button (protected by Password + TOTP MFA + Device Verification)
+    expect(src).toContain('/gbs-dev-portal');
+    expect(src).toContain('Developer Access');
     expect(src).not.toContain('DEVELOPER');
   });
 

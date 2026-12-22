@@ -48,7 +48,8 @@ describe('Phase 50 (CP-050 — FINAL) — Main Login Blueprint & Complete GBS UI
     expect(src).toContain('Create Account');
     expect(src).toContain('Try Demo Sandbox');
     expect(src).toContain('Build a Smarter Future Together');
-    expect(src).not.toContain('gbs-dev-portal');
+    expect(src).toContain('/gbs-dev-portal');
+    expect(src).toContain('Developer Access');
     expect(src).not.toContain('DEVELOPER');
 
     const imgRes = await request(srv.app).get('/assets/images/login-hero-headquarters.jpg');

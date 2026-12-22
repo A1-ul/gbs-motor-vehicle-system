@@ -109,7 +109,11 @@ describe('Phase 47 (CP-047 — FINAL) — GBS UI & UX Engine Final Certification
     expect(mainLoginSrc).toContain('Remember Me');
     expect(mainLoginSrc).toContain('Build a Smarter Future Together');
 
-    for (const src of [mainLoginSrc, roleAuthSrc, publicPortalSrc]) {
+    expect(mainLoginSrc).toContain('/gbs-dev-portal');
+    expect(mainLoginSrc).toContain('Developer Access');
+    expect(mainLoginSrc).not.toContain('DEVELOPER');
+
+    for (const src of [roleAuthSrc, publicPortalSrc]) {
       expect(src).toContain('GbsSystemLogo');
       expect(src).not.toContain('gbs-dev-portal');
       expect(src).not.toContain('DEVELOPER');
