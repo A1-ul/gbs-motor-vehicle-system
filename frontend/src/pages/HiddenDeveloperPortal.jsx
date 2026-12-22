@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Shield, Building2, Users, Clock, MapPin, Activity, HardDrive, Database,
   Power, Lock, RefreshCw, CheckCircle2, AlertCircle, Layers
@@ -30,6 +31,11 @@ const DEV_TABS = [
 
 export default function HiddenDeveloperPortal() {
   const { devSession, loginDeveloper, verifyDeveloperDevice, logoutDeveloper } = useAuth();
+  const navigate = useNavigate();
+  const handleDeveloperSignOut = () => {
+    logoutDeveloper();
+    navigate('/login', { replace: true });
+  };
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [totpCode, setTotpCode] = useState('');
@@ -222,8 +228,8 @@ export default function HiddenDeveloperPortal() {
           <button onClick={loadDeveloperData} disabled={loadingData} className="gbs-btn-secondary text-xs">
             <RefreshCw className={`w-3.5 h-3.5 ${loadingData ? 'animate-spin' : ''}`} /> {loadingData ? 'Syncing...' : 'Refresh Live DB'}
           </button>
-          <button onClick={logoutDeveloper} className="gbs-btn-secondary text-xs">
-            <Power className="w-3.5 h-3.5" /> Lock Vault Session
+          <button onClick={handleDeveloperSignOut} className="gbs-btn-secondary text-xs">
+            <Power className="w-3.5 h-3.5" /> Sign Out to Main Login
           </button>
         </div>
       </header>

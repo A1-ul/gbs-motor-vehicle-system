@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth, ROLE_ROUTE_MAP } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import PublicPortalPage from './pages/PublicPortalPage';
 import MainLoginPage from './pages/MainLoginPage';
 import RoleAuthPage from './pages/RoleAuthPage';
@@ -49,10 +50,10 @@ const ALL_TENANT_ROLES = [
 function ProtectedRoleRoute({ allowedRoles, children }) {
   const { user } = useAuth();
   if (!user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/login" replace />;
   }
   if (allowedRoles && !allowedRoles.includes(user.roleCode)) {
-    return <Navigate to={ROLE_ROUTE_MAP[user.roleCode] || '/'} replace />;
+    return <Navigate to={ROLE_ROUTE_MAP[user.roleCode] || '/login'} replace />;
   }
   return children;
 }
@@ -67,8 +68,9 @@ function ProtectedDeveloperRoute({ children }) {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
         <Routes>
           <Route path="/" element={<PublicPortalPage />} />
           <Route path="/login" element={<MainLoginPage />} />
@@ -313,5 +315,6 @@ export default function App() {
         </Routes>
       </BrowserRouter>
     </AuthProvider>
+    </ThemeProvider>
   );
 }
