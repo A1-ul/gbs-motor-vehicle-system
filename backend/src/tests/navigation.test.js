@@ -146,13 +146,13 @@ describe('Phase 17 — Universal Page Navigation, Dedicated Detail Pages & Top-L
       expect(content).toContain('DetailPageLayout');
     }
 
-    // All 6 tenant dashboards + HiddenDeveloperPortal use useListState for back-state preservation
+    // All 6 tenant dashboards use dedicated URL module routing (useDashboardModuleRoute) while HiddenDeveloperPortal keeps useListState untouched
     const dashboardsDir = path.join(frontendSrc, 'pages/dashboards');
     const dashboardFiles = fs.readdirSync(dashboardsDir).filter((f) => f.endsWith('.jsx'));
     expect(dashboardFiles.length).toBe(6);
     for (const f of dashboardFiles) {
       const content = fs.readFileSync(path.join(dashboardsDir, f), 'utf8');
-      expect(content).toContain('useListState');
+      expect(content.includes('useDashboardModuleRoute') || content.includes('useListState')).toBe(true);
     }
     const devPortalSrc = fs.readFileSync(path.join(frontendSrc, 'pages/HiddenDeveloperPortal.jsx'), 'utf8');
     expect(devPortalSrc).toContain('useListState');

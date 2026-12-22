@@ -102,7 +102,8 @@ describe('Phase 26 — Complete Universal Page Navigation (21 Dedicated Detail P
     const adminDash = fs.readFileSync(path.join(ROOT_DIR, 'frontend', 'src', 'pages', 'dashboards', 'AdminDashboard.jsx'), 'utf8');
     expect(devTenants).toContain('useListState');
     expect(devAudit).toContain('useListState');
-    expect(adminDash).toContain("useListState({ tab: 'overview', role: '' })");
+    expect(adminDash).toContain('useDashboardModuleRoute');
+    expect(adminDash).toContain("useListState({ role: '' })");
   });
 
   test('Developer detail APIs (/users, /users/:id, /subscriptions/:tenantId, /logs/:logId, /crash-reports/:crashId) respond cleanly with real DB data', async () => {
