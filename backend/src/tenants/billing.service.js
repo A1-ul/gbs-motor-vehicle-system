@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const { config } = require('../config/env');
 const { query } = require('../config/database');
 const { findPlanByCode, listActivePlans } = require('./tenant.repository');
+const { getRenewalPlanConfig, RENEWAL_PLANS, INITIAL_USAGE_DAYS, INITIAL_USAGE_MONTHS } = require('./countdown.engine');
 const { recordAuditLog } = require('../audit/audit.service');
 const { getSocketServer } = require('../realtime/socket.server');
 
@@ -53,10 +54,50 @@ async function getTenantInvoiceDetail(tenantId, invoiceId) {
   return res.rows[0];
 }
 
-async function createSubscriptionCheckout(tenantId, { planCode, billingCycle = 'MONTHLY', callbackUrl = null }, actor) {
+function resolvePlanAmountUsd(plan, billingCycle) {
+  const cycle = String(billingCycle || '4_MONTHS').toUpperCase();
+  const monthly = Number(plan.monthly_price_usd || 0);
+  const annual = Number(plan.annual_price_usd || monthly * 12);
+  switch (cycle) {
+    case '4_MONTHS':
+      return Number(plan.four_month_price_usd || Number((monthly * 4 * 0.95).toFixed(2)));
+    case '8_MONTHS':
+      return Number(plan.eight_month_price_usd || Number((monthly * 8 * 0.90).toFixed(2)));
+    case '12_MONTHS':
+    case 'ANNUAL':
+      return Number(plan.twelve_month_price_usd || annual);
+    case 'LIFETIME':
+      return Number(plan.lifetime_price_usd || Number((Math.max(annual, monthly * 12) * 3.5).toFixed(2)));
+    case 'MONTHLY':
+    default:
+      return monthly;
+  }
+}
+
+function getRenewalPolicy() {
+  return {
+    initialUsageMonths: INITIAL_USAGE_MONTHS,
+    initialUsageDays: INITIAL_USAGE_DAYS,
+    preserveDataOnExpiry: true,
+    autoLockOnExpiry: true,
+    renewalPlans: [
+      RENEWAL_PLANS['4_MONTHS'],
+      RENEWAL_PLANS['8_MONTHS'],
+      RENEWAL_PLANS['12_MONTHS'],
+      RENEWAL_PLANS.LIFETIME
+    ]
+  };
+}
+
+async function createSubscriptionCheckout(tenantId, { planCode, billingCycle = '4_MONTHS', callbackUrl = null }, actor) {
   const plan = await findPlanByCode(planCode);
   if (!plan) {
     throw httpError(404, 'PLAN_NOT_FOUND', `Subscription plan ${planCode} not found.`);
+  }
+
+  const normalizedCycle = String(billingCycle || '4_MONTHS').toUpperCase();
+  if (!RENEWAL_PLANS[normalizedCycle]) {
+    throw httpError(400, 'INVALID_BILLING_CYCLE', `Unsupported billing cycle: ${billingCycle}.`);
   }
 
   const subRes = await query('SELECT * FROM subscriptions WHERE tenant_id = $1', [tenantId]);
@@ -64,7 +105,8 @@ async function createSubscriptionCheckout(tenantId, { planCode, billingCycle = '
     throw httpError(404, 'SUBSCRIPTION_NOT_FOUND', 'Tenant subscription record not found.');
   }
   const sub = subRes.rows[0];
-  const amount = billingCycle === 'ANNUAL' ? Number(plan.annual_price_usd) : Number(plan.monthly_price_usd);
+  const amount = resolvePlanAmountUsd(plan, normalizedCycle);
+  const planMeta = getRenewalPlanConfig(normalizedCycle);
   const invoiceNumber = `INV-${new Date().getUTCFullYear()}-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 899)}`;
   const dueAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
   const activeProvider = (config.integrations.payments.provider || 'paystack').toLowerCase();
@@ -79,7 +121,14 @@ async function createSubscriptionCheckout(tenantId, { planCode, billingCycle = '
       invoiceNumber,
       amount,
       dueAt.toISOString(),
-      JSON.stringify([{ description: `${plan.plan_name} (${billingCycle})`, amountUsd: amount }]),
+      JSON.stringify([{
+        description: `${plan.plan_name} (${planMeta.label})`,
+        planCode: plan.plan_code,
+        billingCycle: normalizedCycle,
+        durationDays: planMeta.durationDays,
+        isLifetime: planMeta.isLifetime,
+        amountUsd: amount
+      }]),
       activeProvider
     ]
   );
@@ -244,9 +293,13 @@ async function settlePaidInvoice({ invoiceId, externalReference, provider, rawGa
     };
   }
 
-  const days = inv.billing_cycle === 'ANNUAL' ? 365 : 30;
+  const lineItems = Array.isArray(inv.line_items) ? inv.line_items : [];
+  const invoiceCycle = String(lineItems[0]?.billingCycle || inv.billing_cycle || '4_MONTHS').toUpperCase();
+  const cycleCfg = getRenewalPlanConfig(invoiceCycle);
   const now = new Date();
-  const subEnd = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
+  const subEnd = cycleCfg.isLifetime
+    ? null
+    : new Date(now.getTime() + Number(cycleCfg.durationDays || 120) * 24 * 60 * 60 * 1000);
   const receiptNumber = `RCPT-${now.getUTCFullYear()}-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 899)}`;
 
   await query(
@@ -263,16 +316,27 @@ async function settlePaidInvoice({ invoiceId, externalReference, provider, rawGa
 
   await query(
     `UPDATE subscriptions
-     SET status = 'ACTIVE_PAID', subscription_start_at = COALESCE(subscription_start_at, $2),
-         subscription_end_at = $3, updated_at = NOW()
+     SET status = 'ACTIVE_PAID',
+         billing_cycle = $2,
+         is_lifetime = $3,
+         last_renewal_plan = $2,
+         data_preserved_locked_at = NULL,
+         subscription_start_at = COALESCE(subscription_start_at, $4),
+         subscription_end_at = $5,
+         updated_at = NOW()
      WHERE id = $1`,
-    [inv.subscription_id, now.toISOString(), subEnd.toISOString()]
+    [inv.subscription_id, cycleCfg.code, cycleCfg.isLifetime, now.toISOString(), subEnd ? subEnd.toISOString() : null]
   );
   await query("UPDATE tenants SET status = 'ACTIVE_PAID', is_locked = FALSE, lock_reason = NULL, updated_at = NOW() WHERE id = $1", [inv.tenant_id]);
   await query(
     `INSERT INTO subscription_history (subscription_id, tenant_id, previous_status, new_status, changed_by_actor_type, reason)
      VALUES ($1, $2, $3, 'ACTIVE_PAID', 'PAYMENT_WEBHOOK', $4)`,
-    [inv.subscription_id, inv.tenant_id, inv.subscription_status, `Verified ${provider} payment for invoice ${inv.invoice_number} (Receipt ${receiptNumber})`]
+    [
+      inv.subscription_id,
+      inv.tenant_id,
+      inv.subscription_status,
+      `Verified ${provider} payment for invoice ${inv.invoice_number} (${cycleCfg.label}, Receipt ${receiptNumber}) — workspace unlocked with all data intact`
+    ]
   );
 
   await recordAuditLog({
@@ -281,7 +345,7 @@ async function settlePaidInvoice({ invoiceId, externalReference, provider, rawGa
     action: 'PAYMENT_VERIFIED_AND_ACTIVATED',
     entityType: 'invoices',
     entityId: inv.id,
-    afterState: { invoiceNumber: inv.invoice_number, receiptNumber, provider, externalReference }
+    afterState: { invoiceNumber: inv.invoice_number, receiptNumber, provider, externalReference, billingCycle: cycleCfg.code, isLifetime: cycleCfg.isLifetime }
   });
 
   const io = getSocketServer();
@@ -290,11 +354,15 @@ async function settlePaidInvoice({ invoiceId, externalReference, provider, rawGa
       invoiceId: inv.id,
       receiptNumber,
       subscriptionStatus: 'ACTIVE_PAID',
-      subscriptionEndAt: subEnd.toISOString()
+      billingCycle: cycleCfg.code,
+      isLifetime: cycleCfg.isLifetime,
+      subscriptionEndAt: subEnd ? subEnd.toISOString() : null
     });
     io.of('/developer').emit('developer:tenant-updated', {
       tenantId: inv.tenant_id,
       status: 'ACTIVE_PAID',
+      billingCycle: cycleCfg.code,
+      isLifetime: cycleCfg.isLifetime,
       receiptNumber
     });
   }
@@ -305,7 +373,9 @@ async function settlePaidInvoice({ invoiceId, externalReference, provider, rawGa
     receiptNumber,
     invoiceId: inv.id,
     subscriptionStatus: 'ACTIVE_PAID',
-    subscriptionEndAt: subEnd.toISOString(),
+    billingCycle: cycleCfg.code,
+    isLifetime: cycleCfg.isLifetime,
+    subscriptionEndAt: subEnd ? subEnd.toISOString() : null,
     transaction: txRes.rows[0]
   };
 }
@@ -386,9 +456,12 @@ async function verifyPaystackTransaction(tenantId, reference) {
 
 module.exports = {
   getPlans,
+  getRenewalPolicy,
+  resolvePlanAmountUsd,
   listTenantInvoices,
   getTenantInvoiceDetail,
   createSubscriptionCheckout,
+  settlePaidInvoice,
   verifyWebhookSignature,
   processPaymentWebhook,
   verifyPaystackTransaction

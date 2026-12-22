@@ -234,6 +234,12 @@
       "phase": 36,
       "action": "PHASE_36_OFFLINE_CENTRAL_ENGINE_FINAL_CERTIFIED",
       "details": "Created phase36-offline-central-engine.test.js certifying server restart recovery, truthful ONLINE->DEGRADED->ONLINE outage transitions, and authenticated tenant-isolated offline-to-cloud backup sync. Executed full 36-suite Jest regression: 36/36 suites, 116/116 tests PASSED (0 failures) + startup:verify VERIFIED_READY."
+    },
+    {
+      "checkpoint": "CP-037",
+      "phase": 37,
+      "summary": "Onboarding Engine Phase 1 (Procedure 37): Migration 015 + 015_down.sql, 11 institution categories, 10 GBS products, 10 versioned distinct templates, 3-month (90-day) usage term, data-preserving auto-lock & 4/8/12-month + Lifetime renewals (37/37 suites, 118/118 tests PASSED).",
+      "timestamp": "2026-12-22T00:34:34.231Z"
     }
   ]
 }

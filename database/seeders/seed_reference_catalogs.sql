@@ -143,11 +143,11 @@ INSERT INTO role_permissions (role_code, permission_code) VALUES
   ('VEHICLE_OWNER', 'consultation:request')
 ON CONFLICT DO NOTHING;
 
--- 3. Enterprise Subscription Plans
-INSERT INTO subscription_plans (plan_code, plan_name, description, monthly_price_usd, annual_price_usd, trial_days, max_users, max_machines, heavy_duty_enabled, live_video_enabled, features) VALUES
-  ('STARTER_WORKSHOP', 'GBS Workshop Starter', 'Automotive & light commercial diagnostic intelligence with visual cable guide, AI repair guidance and official GBS reports.', 99.00, 990.00, 30, 15, 250, FALSE, TRUE, '["Visual Cable ID","Auto Full-System Scan","AI Step-by-Step Repair","3D Exploded Viewer","Live Video Consultation"]'::jsonb),
-  ('PRO_ENGINEERING', 'GBS Heavy-Duty & Fleet Pro', 'Full automotive, EV/hybrid and heavy-duty machinery diagnostics (CAT, Komatsu, Volvo CE, JCB, Liebherr) with hydraulic, wear & predictive analytics.', 299.00, 2990.00, 30, 75, 2500, TRUE, TRUE, '["All Starter Features","8 Heavy-Duty Engines","15-Point Excavator Checklist","Hydraulic & Wear Analytics","Enterprise Data Migration"]'::jsonb),
-  ('ENTERPRISE_OEM', 'GBS Enterprise OEM Network', 'Unlimited multi-branch engineering workshops, licensed OEM protocol profiles, priority specialist mesh conferencing and enterprise SLA.', 799.00, 7990.00, 30, 500, 25000, TRUE, TRUE, '["All Pro Features","Licensed OEM Protocols","Active Test Authorization Gate","Encrypted Automated Backups","Dedicated Enterprise Support"]'::jsonb)
+-- 3. Enterprise Subscription Plans (3-Month / 90-Day Initial Usage Term + 4/8/12-Month & Lifetime Renewals)
+INSERT INTO subscription_plans (plan_code, plan_name, description, monthly_price_usd, annual_price_usd, four_month_price_usd, eight_month_price_usd, twelve_month_price_usd, lifetime_price_usd, trial_days, max_users, max_machines, heavy_duty_enabled, live_video_enabled, features) VALUES
+  ('STARTER_WORKSHOP', 'GBS Workshop Starter', 'Automotive & light commercial diagnostic intelligence with visual cable guide, AI repair guidance and official GBS reports.', 99.00, 990.00, 376.20, 712.80, 990.00, 3465.00, 90, 15, 250, FALSE, TRUE, '["Visual Cable ID","Auto Full-System Scan","AI Step-by-Step Repair","3D Exploded Viewer","Live Video Consultation"]'::jsonb),
+  ('PRO_ENGINEERING', 'GBS Heavy-Duty & Fleet Pro', 'Full automotive, EV/hybrid and heavy-duty machinery diagnostics (CAT, Komatsu, Volvo CE, JCB, Liebherr) with hydraulic, wear & predictive analytics.', 299.00, 2990.00, 1136.20, 2152.80, 2990.00, 10465.00, 90, 75, 2500, TRUE, TRUE, '["All Starter Features","8 Heavy-Duty Engines","15-Point Excavator Checklist","Hydraulic & Wear Analytics","Enterprise Data Migration"]'::jsonb),
+  ('ENTERPRISE_OEM', 'GBS Enterprise OEM Network', 'Unlimited multi-branch engineering workshops, licensed OEM protocol profiles, priority specialist mesh conferencing and enterprise SLA.', 799.00, 7990.00, 3036.20, 5752.80, 7990.00, 27965.00, 90, 500, 25000, TRUE, TRUE, '["All Pro Features","Licensed OEM Protocols","Active Test Authorization Gate","Encrypted Automated Backups","Dedicated Enterprise Support"]'::jsonb)
 ON CONFLICT (plan_code) DO NOTHING;
 
 -- 4. Reference Manufacturers (Vehicles, EVs, Heavy-Duty Machinery, Industrial & Electronics)

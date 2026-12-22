@@ -559,6 +559,17 @@
       "testSuitesPassed": 36,
       "migrationsApplied": 14,
       "summary": "Offline Central Engine Phase 3 (Procedure 36 — FINAL) completed: created phase36-offline-central-engine.test.js certifying full server shutdown/restart recovery with zero pool leaks, truthful ONLINE->DEGRADED->ONLINE state transitions during temporary DB outages, and authenticated tenant-isolated offline-to-cloud backup sync; passed full 36-suite Jest regression (116/116 tests, 0 failures) + startup:verify VERIFIED_READY."
+    },
+    {
+      "id": "CP-037",
+      "phase": 37,
+      "procedure": "Procedure 37 (Onboarding Engine Phase 1)",
+      "status": "PASSED",
+      "testsPassed": 118,
+      "suitesPassed": 37,
+      "migrationsApplied": 15,
+      "timestamp": "2026-12-22T00:34:34.231Z"
     }
-  ]
+  ],
+  "latestCheckpoint": "CP-037"
 }

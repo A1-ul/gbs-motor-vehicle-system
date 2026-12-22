@@ -4,7 +4,7 @@ const express = require('express');
 const { z } = require('zod');
 const tenantService = require('./tenant.service');
 const { validateRequest } = require('../middleware/validation.middleware');
-const { authenticate } = require('../middleware/auth.middleware');
+const { authenticate, authenticateAllowLockedBilling } = require('../middleware/auth.middleware');
 const { enforceTenantIsolation } = require('../middleware/tenant-isolation.middleware');
 const { requireRole, requirePermission } = require('../middleware/rbac.middleware');
 const { ROLES } = require('../config/constants');
@@ -40,12 +40,12 @@ const registerInstitutionSchema = z.object({
   privacyAccepted: z.literal(true),
   dataProcessingConsent: z.literal(true),
   planCode: z.string().max(40).optional(),
-  billingCycle: z.enum(['MONTHLY', 'ANNUAL']).optional()
+  billingCycle: z.enum(['MONTHLY', 'ANNUAL', '4_MONTHS', '8_MONTHS', '12_MONTHS', 'LIFETIME']).optional()
 });
 
 const checkoutSchema = z.object({
   planCode: z.string().min(2).max(40),
-  billingCycle: z.enum(['MONTHLY', 'ANNUAL']).optional(),
+  billingCycle: z.enum(['MONTHLY', 'ANNUAL', '4_MONTHS', '8_MONTHS', '12_MONTHS', 'LIFETIME']).optional(),
   callbackUrl: z.string().url().optional()
 });
 
@@ -90,10 +90,14 @@ router.post('/register', validateRequest(registerInstitutionSchema), async (req,
 router.get('/plans', async (_req, res, next) => {
   try {
     const plans = await tenantService.getPlans();
-    res.status(200).json({ success: true, plans });
+    res.status(200).json({ success: true, plans, renewalPolicy: tenantService.getRenewalPolicy() });
   } catch (err) {
     next(err);
   }
+});
+
+router.get('/renewal-policy', (_req, res) => {
+  res.status(200).json({ success: true, renewalPolicy: tenantService.getRenewalPolicy() });
 });
 
 router.post('/verify-contact/request', validateRequest(requestOtpSchema), async (req, res, next) => {
@@ -146,10 +150,10 @@ router.post(
   }
 );
 
-// Tenant Admin own subscription & billing management
+// Tenant Admin own subscription & billing management (accessible even when locked due to expiry so admin can renew & unlock)
 router.get(
   '/me/subscription',
-  authenticate,
+  authenticateAllowLockedBilling,
   enforceTenantIsolation,
   requireRole(ROLES.TENANT_ADMIN),
   async (req, res, next) => {
@@ -164,7 +168,7 @@ router.get(
 
 router.get(
   '/me/invoices',
-  authenticate,
+  authenticateAllowLockedBilling,
   enforceTenantIsolation,
   requireRole(ROLES.TENANT_ADMIN),
   requirePermission('billing:manage_tenant'),
@@ -180,7 +184,7 @@ router.get(
 
 router.get(
   '/me/invoices/:invoiceId',
-  authenticate,
+  authenticateAllowLockedBilling,
   enforceTenantIsolation,
   requireRole(ROLES.TENANT_ADMIN),
   requirePermission('billing:manage_tenant'),
@@ -196,7 +200,7 @@ router.get(
 
 router.post(
   '/me/checkout',
-  authenticate,
+  authenticateAllowLockedBilling,
   enforceTenantIsolation,
   requireRole(ROLES.TENANT_ADMIN),
   requirePermission('billing:manage_tenant'),
@@ -213,7 +217,7 @@ router.post(
 
 router.post(
   '/me/payments/verify',
-  authenticate,
+  authenticateAllowLockedBilling,
   enforceTenantIsolation,
   requireRole(ROLES.TENANT_ADMIN),
   requirePermission('billing:manage_tenant'),

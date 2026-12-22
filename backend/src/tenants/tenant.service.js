@@ -19,6 +19,8 @@ async function getTenantSubscriptionOverview(tenantId) {
   }
   const countdown = computeCountdown({
     status: record.subscription_status || record.status,
+    billing_cycle: record.billing_cycle,
+    is_lifetime: record.is_lifetime,
     trial_end_at: record.trial_end_at,
     subscription_end_at: record.subscription_end_at,
     grace_period_end_at: record.grace_period_end_at
@@ -32,15 +34,27 @@ async function getTenantSubscriptionOverview(tenantId) {
       subscriptionUid: record.subscription_uid,
       name: record.name,
       status: record.status,
+      isLocked: Boolean(record.is_locked),
+      lockReason: record.lock_reason || null,
+      dataPreservedLockedAt: record.data_preserved_locked_at || null,
       planCode: record.plan_code,
       planName: record.plan_name,
       billingCycle: record.billing_cycle,
+      isLifetime: Boolean(record.is_lifetime),
+      lastRenewalPlan: record.last_renewal_plan || null,
+      pricing: {
+        fourMonthUsd: Number(record.four_month_price_usd || 0),
+        eightMonthUsd: Number(record.eight_month_price_usd || 0),
+        twelveMonthUsd: Number(record.twelve_month_price_usd || 0),
+        lifetimeUsd: Number(record.lifetime_price_usd || 0)
+      },
       maxUsers: record.max_users,
       maxMachines: record.max_machines,
       heavyDutyEnabled: record.heavy_duty_enabled,
       liveVideoEnabled: record.live_video_enabled
     },
-    countdown
+    countdown,
+    renewalPolicy: billingService.getRenewalPolicy()
   };
 }
 
@@ -147,6 +161,7 @@ module.exports = {
   getTenantSubscriptionOverview,
   recordBranchLocationPing,
   getPlans: billingService.getPlans,
+  getRenewalPolicy: billingService.getRenewalPolicy,
   listTenantInvoices: billingService.listTenantInvoices,
   getTenantInvoiceDetail: billingService.getTenantInvoiceDetail,
   createSubscriptionCheckout: billingService.createSubscriptionCheckout,

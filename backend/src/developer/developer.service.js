@@ -385,10 +385,11 @@ async function executeTenantLifecycleCommand(tenantId, developer, command, paylo
       const baseMs = t.trial_end_at && new Date(t.trial_end_at).getTime() > Date.now() ? new Date(t.trial_end_at).getTime() : Date.now();
       const nextTrialEnd = new Date(baseMs + days * 24 * 60 * 60 * 1000).toISOString();
       newStatus = 'ACTIVE_TRIAL';
-      await client.query("UPDATE tenants SET status = 'ACTIVE_TRIAL', is_locked = FALSE, updated_at = NOW() WHERE id = $1", [tenantId]);
+      await client.query("UPDATE tenants SET status = 'ACTIVE_TRIAL', is_locked = FALSE, lock_reason = NULL, updated_at = NOW() WHERE id = $1", [tenantId]);
       await client.query(
         `UPDATE subscriptions
-         SET status = 'ACTIVE_TRIAL', trial_end_at = $2, warning_day14_sent = FALSE, warning_day7_sent = FALSE,
+         SET status = 'ACTIVE_TRIAL', trial_end_at = $2, data_preserved_locked_at = NULL,
+             warning_day14_sent = FALSE, warning_day7_sent = FALSE,
              warning_day3_sent = FALSE, warning_day1_sent = FALSE, updated_at = NOW()
          WHERE id = $1`,
         [t.subscription_id, nextTrialEnd]

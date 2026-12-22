@@ -228,8 +228,8 @@ async function approveAndProvisionTenant(tenantId, developerId, options = {}) {
     cleanSettings.provisionedByDeveloper = true;
     cleanSettings.defaultDepartmentsCount = defaultDepts.length;
 
-    // 4. Activate server-authoritative trial countdown (default 30 days or Developer override)
-    const trialDays = Number(options.trialDays || tenant.trial_days || 30);
+    // 4. Activate server-authoritative usage countdown (default 90 days / 3 months, or Developer override)
+    const trialDays = Number(options.trialDays || tenant.trial_days || 90);
     const trialStart = new Date();
     const trialEnd = new Date(trialStart.getTime() + trialDays * 24 * 60 * 60 * 1000);
 

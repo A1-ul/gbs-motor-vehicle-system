@@ -38,9 +38,11 @@ async function getTenantWithSubscription(tenantId) {
     `SELECT t.*, i.institution_name, i.institution_type, i.country, i.region, i.city,
             i.official_email, i.official_phone, i.gps_latitude, i.gps_longitude,
             s.id AS subscription_id, s.status AS subscription_status, s.billing_cycle,
+            s.is_lifetime, s.data_preserved_locked_at, s.last_renewal_plan,
             s.trial_start_at, s.trial_end_at, s.subscription_start_at, s.subscription_end_at,
             s.grace_period_end_at, p.plan_code, p.plan_name, p.monthly_price_usd, p.annual_price_usd,
-            p.max_users, p.max_machines, p.heavy_duty_enabled, p.live_video_enabled
+            p.four_month_price_usd, p.eight_month_price_usd, p.twelve_month_price_usd, p.lifetime_price_usd,
+            p.trial_days, p.max_users, p.max_machines, p.heavy_duty_enabled, p.live_video_enabled
      FROM tenants t
      LEFT JOIN institutions i ON i.tenant_id = t.id
      LEFT JOIN subscriptions s ON s.tenant_id = t.id

@@ -162,6 +162,20 @@ async function seedReferenceCatalogs(options = {}) {
         throw new Error(`Failed executing reference seeder ${file}: ${err.message}`);
       }
     }
+
+    // Seed official UIOE versioned product onboarding templates (reference catalog only; zero fake tenants)
+    try {
+      const { ensureDefaultOnboardingTemplates } = require('../backend/src/onboarding/template-catalog.seed');
+      const tplRes = await ensureDefaultOnboardingTemplates(client);
+      if (tplRes.seededTemplates > 0) {
+        executed.push(`uioe-templates(${tplRes.seededTemplates})`);
+      }
+    } catch (err) {
+      if (err.code !== '42P01') {
+        throw err;
+      }
+    }
+
     return { executed };
   } finally {
     client.release();

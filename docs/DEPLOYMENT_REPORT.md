@@ -1,17 +1,17 @@
 # GBS UIMDES — Automated Deployment Verification Report
 
-> Generated automatically at `2026-12-22T00:07:11.151Z` by `scripts/deploy-report.js` (REQ-070 & Second Command Section 5.5).
+> Generated automatically at `2026-12-22T00:34:41.288Z` by `scripts/deploy-report.js` (REQ-070 & Second Command Section 5.5).
 
 ## 1. Mandatory 8-Field Automatic Deployment Report
 
 | # | Required Field | Verified Value |
 |---|---|---|
-| 1 | **Completed Changes** | feat(phase35): Offline Central Engine Phase 2 — Offline Work Vault, deduplicated cloud backup receipts & Developer 8-field Central Engine Monitor (CP-035) |
+| 1 | **Completed Changes** | feat(phase36): Offline Central Engine Phase 3 FINAL — server restart, outage & offline-to-cloud recovery certification (36/36 suites, 116/116 tests) (CP-036) |
 | 2 | **GitHub Push Status** | `COMMITTED_ON_MAIN` |
-| 3 | **Commit ID** | `0d9bec0 (0d9bec0fd610194855307f8b97bcadf39471fb85)` on `main` |
+| 3 | **Commit ID** | `6812330 (6812330dd8d8fe642648363ba916d186ef09fbc5)` on `main` |
 | 4 | **Render Deployment Status** | `AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN` (`gbs-motor-vehicle-system` / `srv-dchiillg1s2s73ert8ug`) |
 | 5 | **Frontend Deployment Status** | `COMPILED_READY (2 dist assets)` |
-| 6 | **Backend Deployment Status** | `VERIFIED_LOCAL_OR_CI (migrations=14, pairedRollbacks=14)` |
+| 6 | **Backend Deployment Status** | `VERIFIED_LOCAL_OR_CI (migrations=15, pairedRollbacks=15)` |
 | 7 | **Production Website URL** | https://gbs-motor-vehicle-system.onrender.com |
 | 8 | **Any Errors Encountered** | None |
 
@@ -26,9 +26,9 @@
 
 ## 3. Database Migration & Traceability Safety
 
-- **Forward Migrations:** `14` (latest: `014_performance_indexes.sql`)
-- **Paired Rollback Scripts (`database/rollbacks/*_down.sql`):** `14` (all paired: `true`)
-- **Build Phases Completed:** `36 / 36`
+- **Forward Migrations:** `15` (latest: `015_universal_onboarding_engine.sql`)
+- **Paired Rollback Scripts (`database/rollbacks/*_down.sql`):** `15` (all paired: `true`)
+- **Build Phases Completed:** `37 / 42`
 - **Core Requirements Complete:** `93 / 93` (Pending: `0`)
 
 ## 4. Live Production Probe Details
