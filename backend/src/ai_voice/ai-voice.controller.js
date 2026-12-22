@@ -2,6 +2,7 @@
 
 const archSvc = require('./ai-voice-architecture.service');
 const registrySvc = require('./ai-voice-registry.service');
+const gatewaySvc = require('./ai-voice-gateway.service');
 
 async function architectureStatus(req, res, next) {
   try {
@@ -57,11 +58,44 @@ async function updateSessionPreferences(req, res, next) {
   }
 }
 
+async function listGatewayOperations(req, res, next) {
+  try {
+    const operations = gatewaySvc.listAuthorizedOperationsForUser(req.user);
+    res.status(200).json({ success: true, count: operations.length, operations });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function executeGateway(req, res, next) {
+  try {
+    const out = await gatewaySvc.executeGatewayOperation({
+      tenantId: req.tenantId,
+      actor: req.user,
+      systemId: req.body.systemId || 'gbs-motor-vehicle-system',
+      operation: req.body.operation,
+      params: req.body.params || {},
+      confirmationVerified: false
+    });
+    const statusMap = {
+      PERMISSION_DENIED: 403,
+      VALIDATION_ERROR: 400,
+      SERVICE_UNAVAILABLE: 503
+    };
+    const httpStatus = statusMap[out.status] || 200;
+    res.status(httpStatus).json({ success: out.status === 'SUCCESS' || out.status === 'REQUIRES_CONFIRMATION', ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   architectureStatus,
   listRegistrySystems,
   getNavigationMap,
   probeSystemHealth,
+  listGatewayOperations,
+  executeGateway,
   initSession,
   updateSessionPreferences
 };

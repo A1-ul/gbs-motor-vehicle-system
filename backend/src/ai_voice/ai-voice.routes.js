@@ -26,6 +26,12 @@ const prefsSchema = z.object({
   voicePreferences: z.record(z.string(), z.any()).optional()
 });
 
+const gatewayExecuteSchema = z.object({
+  systemId: z.string().min(3).max(80).optional(),
+  operation: z.string().min(3).max(80),
+  params: z.record(z.string(), z.any()).optional()
+});
+
 // Strictly authenticated & tenant-isolated Universal GBS AI Voice Assistant routes
 router.use(authenticate, enforceTenantIsolation);
 
@@ -33,6 +39,8 @@ router.get('/architecture/status', controller.architectureStatus);
 router.get('/registry/systems', controller.listRegistrySystems);
 router.get('/registry/navigation-map', controller.getNavigationMap);
 router.get('/registry/systems/:systemId/health', controller.probeSystemHealth);
+router.get('/gateway/operations', controller.listGatewayOperations);
+router.post('/gateway/execute', validateRequest(gatewayExecuteSchema), controller.executeGateway);
 router.post('/sessions', validateRequest(initSessionSchema), controller.initSession);
 router.patch('/sessions/:sessionUid/preferences', validateRequest(prefsSchema), controller.updateSessionPreferences);
 
