@@ -9,6 +9,8 @@ const jwt = require('jsonwebtoken');
 const request = require('supertest');
 const { createApp } = require('../app');
 const { query, getPool, closePool } = require('../config/database');
+const { closeDemoPool } = require('../config/demo-database');
+const { closeRedis } = require('../config/redis');
 const { config } = require('../config/env');
 const { signAccessToken } = require('../security/token.service');
 const { assertSafeOutboundUrl, sanitizePlainText } = require('../middleware/security-hardening.middleware');
@@ -96,6 +98,8 @@ describe('Phase 67 — CDE Phase 19: Comprehensive Security, Penetration, Cross-
       await query('DELETE FROM tenants WHERE id = $1', [tenantAId]).catch(() => {});
     }
     if (tenantBId) await query('DELETE FROM tenants WHERE id = $1', [tenantBId]).catch(() => {});
+    await closeRedis().catch(() => {});
+    await closeDemoPool().catch(() => {});
     await closePool();
   });
 
@@ -298,6 +302,9 @@ describe('Phase 67 — CDE Phase 19: Comprehensive Security, Penetration, Cross-
       const pool = getPool();
       expect(pool.waitingCount).toBe(0);
     } finally {
+      if (typeof loadServer.closeAllConnections === 'function') {
+        loadServer.closeAllConnections();
+      }
       await new Promise((resolve) => loadServer.close(resolve));
     }
   }, 45000);
