@@ -8,17 +8,15 @@ import { useAuth, ROLE_ROUTE_MAP } from '../context/AuthContext';
  * Provides instant Back, Forward, Scroll-to-Top, and Scroll-to-Bottom controls
  * across all user dashboards and module/detail pages (strictly excluded from Developer Portal & Login).
  */
-export default function ScrollNavControls() {
+export default function ScrollNavControls({ excludedPrefixes = ['/login', '/signup'] }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
   const [showTop, setShowTop] = useState(false);
 
-  const isExcluded =
-    location.pathname.startsWith('/gbs-dev-portal') ||
-    location.pathname === '/login' ||
-    location.pathname.startsWith('/login/') ||
-    location.pathname.startsWith('/signup/');
+  const isExcluded = excludedPrefixes.some(
+    (prefix) => location.pathname === prefix || location.pathname.startsWith(`${prefix}/`) || location.pathname.startsWith(prefix)
+  );
 
   useEffect(() => {
     if (isExcluded) return undefined;

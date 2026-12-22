@@ -61,22 +61,22 @@ describe('Phase 69 (CP-069) — Permanent Developer Login Fix + Global Scroll Re
     const detailLayout = fs.readFileSync(path.join(repoRoot, 'frontend/src/layouts/DetailPageLayout.jsx'), 'utf8');
     const appJsx = fs.readFileSync(path.join(repoRoot, 'frontend/src/App.jsx'), 'utf8');
 
-    // Exact scroll restoration (vertical, horizontal, nested containers, async MutationObserver, Developer exclusion)
+    // Exact scroll restoration (vertical, horizontal, nested containers, async MutationObserver, Developer exclusion via App.jsx)
     expect(scrollMgr).toContain("window.history.scrollRestoration = 'manual'");
     expect(scrollMgr).toContain('data-scroll-container');
     expect(scrollMgr).toContain('windowX');
     expect(scrollMgr).toContain('windowY');
     expect(scrollMgr).toContain('MutationObserver');
-    expect(scrollMgr).toContain("startsWith('/gbs-dev-portal')");
+    expect(scrollMgr).toContain('excludedPrefixes');
 
     // History-consistent BackButton & DetailPageLayout POP preservation
     expect(backBtn).toContain('navigate(-1)');
     expect(detailLayout).toContain("navigationType !== 'POP'");
 
-    // Floating Back/Forward/Top/Bottom controls exclude Developer Portal
+    // Floating Back/Forward/Top/Bottom controls exclude Developer Portal via App.jsx
     expect(scrollNav).toContain('navigate(-1)');
     expect(scrollNav).toContain('navigate(1)');
-    expect(scrollNav).toContain("startsWith('/gbs-dev-portal')");
+    expect(scrollNav).toContain('excludedPrefixes');
 
     // Global click-to-preview image lightbox with zoom & Escape
     expect(imgPreview).toContain('data-image-lightbox');
@@ -84,9 +84,10 @@ describe('Phase 69 (CP-069) — Permanent Developer Login Fix + Global Scroll Re
     expect(imgPreview).toContain('ZoomOut');
     expect(imgPreview).toContain("e.key === 'Escape'");
 
-    // Wired in App.jsx
+    // Wired in App.jsx with Developer Dashboard exclusion
     expect(appJsx).toContain('GlobalImagePreviewProvider');
     expect(appJsx).toContain('GlobalScrollRestorationManager');
     expect(appJsx).toContain('ScrollNavControls');
+    expect(appJsx).toContain('DEV_NAV_EXCLUDED_PREFIXES');
   });
 });

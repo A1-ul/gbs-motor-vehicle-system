@@ -69,13 +69,16 @@ function ProtectedDeveloperRoute({ children }) {
   return children;
 }
 
+const DEV_NAV_EXCLUDED_PREFIXES = ['/gbs-dev-portal'];
+const FLOATING_NAV_EXCLUDED_PREFIXES = ['/gbs-dev-portal', '/login', '/signup'];
+
 export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
         <GlobalImagePreviewProvider>
           <BrowserRouter>
-            <GlobalScrollRestorationManager />
+            <GlobalScrollRestorationManager excludedPrefixes={DEV_NAV_EXCLUDED_PREFIXES} />
             <Routes>
           <Route path="/" element={<PublicPortalPage />} />
           <Route path="/login" element={<MainLoginPage />} />
@@ -318,7 +321,7 @@ export default function App() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
-            <ScrollNavControls />
+            <ScrollNavControls excludedPrefixes={FLOATING_NAV_EXCLUDED_PREFIXES} />
           </BrowserRouter>
         </GlobalImagePreviewProvider>
       </AuthProvider>

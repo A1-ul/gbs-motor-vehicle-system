@@ -36,8 +36,12 @@ function captureScrollSnapshot() {
   };
 }
 
-function saveSnapshotForLocation(location, snapshot) {
-  if (!location || location.pathname.startsWith('/gbs-dev-portal')) return;
+function isExcludedPath(pathname, excludedPrefixes = []) {
+  return excludedPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`) || pathname.startsWith(prefix));
+}
+
+function saveSnapshotForLocation(location, snapshot, excludedPrefixes = []) {
+  if (!location || isExcludedPath(location.pathname, excludedPrefixes)) return;
   try {
     const raw = JSON.stringify(snapshot);
     sessionStorage.setItem(getStorageKey(location), raw);
@@ -47,8 +51,8 @@ function saveSnapshotForLocation(location, snapshot) {
   }
 }
 
-function loadSnapshotForLocation(location) {
-  if (!location || location.pathname.startsWith('/gbs-dev-portal')) return null;
+function loadSnapshotForLocation(location, excludedPrefixes = []) {
+  if (!location || isExcludedPath(location.pathname, excludedPrefixes)) return null;
   try {
     const byKey = sessionStorage.getItem(getStorageKey(location));
     if (byKey) return JSON.parse(byKey);
@@ -96,12 +100,12 @@ function applySnapshot(snapshot) {
  * GBS Global Exact Scroll Position Restoration Engine (CP-069):
  * - Disables native browser scroll racing (history.scrollRestoration = 'manual').
  * - Saves vertical, horizontal, and all independently scrollable [data-scroll-container] offsets
- *   for every user route (STRICTLY EXCLUDING /gbs-dev-portal per specification).
+ *   for every user route (excluding protected developer routes passed via excludedPrefixes).
  * - On POP (Browser Back/Forward or App Back), waits for asynchronous API content rendering
  *   via MutationObserver/ResizeObserver until the exact previous scroll coordinates are restored.
  * - On PUSH (opening a new page/module), resets cleanly to top (0, 0) for clear reading.
  */
-export default function GlobalScrollRestorationManager() {
+export default function GlobalScrollRestorationManager({ excludedPrefixes = [] }) {
   const location = useLocation();
   const navigationType = useNavigationType();
   const activeLocationRef = useRef(location);
@@ -113,10 +117,10 @@ export default function GlobalScrollRestorationManager() {
     }
   }, []);
 
-  // Continuously save scroll position for current non-developer route
+  // Continuously save scroll position for current user route
   useEffect(() => {
     activeLocationRef.current = location;
-    if (location.pathname.startsWith('/gbs-dev-portal')) {
+    if (isExcludedPath(location.pathname, excludedPrefixes)) {
       return undefined;
     }
 
@@ -126,7 +130,7 @@ export default function GlobalScrollRestorationManager() {
       rafPending = true;
       requestAnimationFrame(() => {
         rafPending = false;
-        saveSnapshotForLocation(activeLocationRef.current, captureScrollSnapshot());
+        saveSnapshotForLocation(activeLocationRef.current, captureScrollSnapshot(), excludedPrefixes);
       });
     };
 
@@ -141,15 +145,15 @@ export default function GlobalScrollRestorationManager() {
 
     return () => {
       // Save exact outgoing scroll snapshot right before route transition unmounts
-      saveSnapshotForLocation(location, captureScrollSnapshot());
+      saveSnapshotForLocation(location, captureScrollSnapshot(), excludedPrefixes);
       window.removeEventListener('scroll', persistCurrent);
       document.removeEventListener('scroll', handleContainerScroll, { capture: true });
     };
-  }, [location]);
+  }, [location, excludedPrefixes]);
 
   // Restore exact scroll on POP, or open cleanly at top on PUSH
   useEffect(() => {
-    if (location.pathname.startsWith('/gbs-dev-portal')) {
+    if (isExcludedPath(location.pathname, excludedPrefixes)) {
       return undefined;
     }
 
@@ -160,7 +164,7 @@ export default function GlobalScrollRestorationManager() {
       return undefined;
     }
 
-    const saved = loadSnapshotForLocation(location);
+    const saved = loadSnapshotForLocation(location, excludedPrefixes);
     if (!saved) {
       return undefined;
     }
