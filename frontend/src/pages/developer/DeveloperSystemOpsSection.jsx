@@ -5,6 +5,7 @@ import { apiRequest } from '../../services/api';
 import { subscribeConnectionState, probeCentralEngineNow } from '../../services/connectionMonitor';
 import EmptyState from '../../components/EmptyState';
 import DeveloperBiometricAuthPanel from '../../components/DeveloperBiometricAuthPanel';
+import DeveloperCommandOrchestrationPanel from '../../components/DeveloperCommandOrchestrationPanel';
 
 const REMOTE_ACTIONS = [
   { id: 'RUN_HEALTH_CHECK', label: 'Run Live Health Check' },
@@ -502,6 +503,9 @@ export default function DeveloperSystemOpsSection({
 
       {/* CDE Phase 4: Explicit Developer Live Camera Quality Gate & Passkey Verification */}
       <DeveloperBiometricAuthPanel />
+
+      {/* CDE Phase 8: Signed Command Orchestration Engine & Persisted Tenant Lifecycle Controls */}
+      <DeveloperCommandOrchestrationPanel />
     </div>
   );
 }

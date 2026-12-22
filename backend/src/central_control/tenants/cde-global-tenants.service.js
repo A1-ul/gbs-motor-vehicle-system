@@ -6,6 +6,7 @@ const { config } = require('../../config/env');
 const devRepo = require('../../developer/developer.repository');
 const { getSocketServer } = require('../../realtime/socket.server');
 const registryService = require('../registry/cde-registry.service');
+const { getStatusIndicator } = require('../commands/cde-commands.service');
 
 function httpError(statusCode, code, message, details = null) {
   const err = new Error(message);
@@ -164,7 +165,7 @@ async function listGlobalTenants({ systemId = null, status = null, search = null
   for (const r of summaryRes.rows) byStatus[r.onboarding_status] = r.count;
 
   return {
-    tenants: rowsRes.rows,
+    tenants: rowsRes.rows.map((t) => ({ ...t, statusIndicator: getStatusIndicator(t.onboarding_status) })),
     summary: {
       total: rowsRes.rows.length,
       byStatus
@@ -184,7 +185,8 @@ async function getGlobalTenantDetail(tenantId) {
   if (res.rows.length === 0) {
     throw httpError(404, 'GLOBAL_TENANT_NOT_FOUND', 'Global tenant record not found.');
   }
-  return { tenant: res.rows[0] };
+  const tenant = res.rows[0];
+  return { tenant: { ...tenant, statusIndicator: getStatusIndicator(tenant.onboarding_status) } };
 }
 
 /**

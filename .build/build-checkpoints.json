@@ -749,7 +749,14 @@
       "suitesPassed": 55,
       "migrationsApplied": 17,
       "timestamp": "2026-12-22T14:54:00.000Z"
+    },
+    {
+      "id": "CP-056",
+      "procedure": 56,
+      "timestamp": "2026-12-22T15:21:21.857Z",
+      "summary": "CDE Phase 8: Signed Command Orchestration Engine (14 operations, HMAC-SHA256, nonce replay guard, TTL, idempotency, dual approval for destructive ops, status indicators & DeveloperCommandOrchestrationPanel) — 56/56 suites (170/170 tests) PASSED"
     }
   ],
-  "latestCheckpoint": "CP-055"
+  "latestCheckpoint": "CP-055",
+  "lastCheckpoint": "CP-056"
 }
