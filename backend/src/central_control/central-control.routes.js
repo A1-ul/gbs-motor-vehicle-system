@@ -3,11 +3,13 @@
 const express = require('express');
 const identityRoutes = require('./identity/cde-identity.routes');
 const verificationRoutes = require('./verification/cde-verification.routes');
+const governanceRoutes = require('./governance/cde-governance.routes');
 
 const router = express.Router();
 
 // Layer A — GBS Central Developer Ecosystem (strictly hidden from public/tenant UI discovery)
 router.use('/identity', identityRoutes);
 router.use('/verification', verificationRoutes);
+router.use('/governance', governanceRoutes);
 
 module.exports = router;
