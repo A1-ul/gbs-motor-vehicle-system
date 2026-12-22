@@ -30,6 +30,9 @@ const prefsSchema = z.object({
 router.use(authenticate, enforceTenantIsolation);
 
 router.get('/architecture/status', controller.architectureStatus);
+router.get('/registry/systems', controller.listRegistrySystems);
+router.get('/registry/navigation-map', controller.getNavigationMap);
+router.get('/registry/systems/:systemId/health', controller.probeSystemHealth);
 router.post('/sessions', validateRequest(initSessionSchema), controller.initSession);
 router.patch('/sessions/:sessionUid/preferences', validateRequest(prefsSchema), controller.updateSessionPreferences);
 

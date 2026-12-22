@@ -2,6 +2,7 @@
 
 const svc = require('./cde-registry.service');
 const integrationSvc = require('./cde-product-integration.service');
+const aiRegistrySvc = require('../../ai_voice/ai-voice-registry.service');
 
 async function listSystems(req, res, next) {
   try {
@@ -114,6 +115,15 @@ async function verifyHandshake(req, res, next) {
   }
 }
 
+async function registerAiConnector(req, res, next) {
+  try {
+    const out = await aiRegistrySvc.registerFutureAiSystemConnector(req.centralDev, req.body || {});
+    res.status(201).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   listSystems,
   getSystem,
@@ -126,5 +136,6 @@ module.exports = {
   approveProduction,
   sdkManifest,
   integrationPlan,
-  verifyHandshake
+  verifyHandshake,
+  registerAiConnector
 };
