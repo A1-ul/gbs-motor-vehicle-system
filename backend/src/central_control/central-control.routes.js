@@ -13,6 +13,7 @@ const licensingRoutes = require('./licensing/cde-licensing.routes');
 const localizationRoutes = require('./localization/cde-localization.routes');
 const mappingRoutes = require('./mapping/cde-mapping.routes');
 const conferencingRoutes = require('./conferencing/cde-conferencing.routes');
+const communicationsRoutes = require('./communications/cde-communications.routes');
 
 const router = express.Router();
 
@@ -29,5 +30,6 @@ router.use('/licensing', licensingRoutes);
 router.use('/localization', localizationRoutes);
 router.use('/mapping', mappingRoutes);
 router.use('/conferencing', conferencingRoutes);
+router.use('/communications', communicationsRoutes);
 
 module.exports = router;

@@ -791,8 +791,14 @@
       "procedure": 62,
       "timestamp": "2026-12-22T17:53:48.372Z",
       "summary": "CDE Phase 14: Migration 023 (3 tables), WebRTC/SFU/STUN/TURN conferencing centre, short-lived room tokens, waiting-room admission, media/quality controls, participant removal, termination & recording-disabled-by-default safeguards — 62/62 suites (183/183 tests) PASSED"
+    },
+    {
+      "id": "CP-063",
+      "procedure": 63,
+      "timestamp": "2026-12-22T18:12:26.951Z",
+      "summary": "CDE Phase 15: Migration 024 (3 tables), targeted Company Policy Centre with delivery/acknowledgement tracking, Central Notification Centre & authorized minimum-scope encrypted Gmail OAuth (zero password storage, revocable) — 63/63 suites (185/185 tests) PASSED"
     }
   ],
   "latestCheckpoint": "CP-055",
-  "lastCheckpoint": "CP-062"
+  "lastCheckpoint": "CP-063"
 }
