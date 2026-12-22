@@ -1,6 +1,6 @@
 {
   "schemaVersion": "2.0.0",
-  "generatedAt": "2026-12-22T11:42:11.154Z",
+  "generatedAt": "2026-12-22T11:55:50.531Z",
   "hostingPolicy": {
     "officialCompanyEmail": "gabosei48@gmail.com",
     "exclusiveCloudProvider": "RENDER_ONLY",
@@ -16,9 +16,9 @@
     "policyDocument": "docs/GBS_HOSTING_POLICY.md"
   },
   "eightFieldSummary": {
-    "completedChanges": "feat(phase45): UI/UX Phase 3 — Hidden Developer Control Center & all 22 detail pages uniform Royal Crimson & Gold Light/Dark UI + strict Sign-Out -> /login (45/45 suites, 137/137 tests) (CP-045)",
+    "completedChanges": "feat(phase46): UI/UX Phase 4 — Main Login Page (/login) redesign matching GBS blueprint with actual system logo & harmonized RoleAuth/PublicPortal (46/46 suites, 140/140 tests) (CP-046)",
     "githubPushStatus": "COMMITTED_ON_MAIN",
-    "commitId": "6941ed9 (6941ed93c7230b79db8bd60016081f2138389a9e)",
+    "commitId": "36e624f (36e624f6f7bf5188a41c4ead6360ecde39a8d79a)",
     "renderDeploymentStatus": "AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN",
     "frontendDeploymentStatus": "COMPILED_READY (2 dist assets)",
     "backendDeploymentStatus": "VERIFIED_LOCAL_OR_CI (migrations=15, pairedRollbacks=15)",
@@ -34,10 +34,10 @@
     "plan": "Render Free Web Service + Neon Free PostgreSQL"
   },
   "release": {
-    "commit": "6941ed93c7230b79db8bd60016081f2138389a9e",
-    "shortSha": "6941ed9",
+    "commit": "36e624f6f7bf5188a41c4ead6360ecde39a8d79a",
+    "shortSha": "36e624f",
     "branch": "main",
-    "commitSubject": "feat(phase45): UI/UX Phase 3 — Hidden Developer Control Center & all 22 detail pages uniform Royal Crimson & Gold Light/Dark UI + strict Sign-Out -> /login (45/45 suites, 137/137 tests) (CP-045)",
+    "commitSubject": "feat(phase46): UI/UX Phase 4 — Main Login Page (/login) redesign matching GBS blueprint with actual system logo & harmonized RoleAuth/PublicPortal (46/46 suites, 140/140 tests) (CP-046)",
     "recentFilesChanged": [
       ".build/build-checkpoints.json",
       ".build/build-history.json",
@@ -45,9 +45,11 @@
       ".build/build-state.json",
       ".build/last-deployment-report.json",
       ".build/validation-report.json",
-      "backend/src/tests/phase45-ui-ux-developer-dashboard.test.js",
+      "backend/src/tests/phase46-ui-ux-main-login.test.js",
       "docs/DEPLOYMENT_REPORT.md",
-      "frontend/src/pages/HiddenDeveloperPortal.jsx"
+      "frontend/src/pages/MainLoginPage.jsx",
+      "frontend/src/pages/PublicPortalPage.jsx",
+      "frontend/src/pages/RoleAuthPage.jsx"
     ],
     "nodeVersion": "v24.15.0",
     "ciRunId": null,
@@ -57,7 +59,7 @@
     "compiled": true,
     "status": "COMPILED_READY",
     "assetCount": 2,
-    "totalAssetBytes": 1431740
+    "totalAssetBytes": 1431821
   },
   "migrations": {
     "upCount": 15,
@@ -83,7 +85,7 @@
     ]
   },
   "qualityAndTraceability": {
-    "completedPhases": 46,
+    "completedPhases": 47,
     "totalPhases": 47,
     "requirementsTotal": 93,
     "requirementsComplete": 93,

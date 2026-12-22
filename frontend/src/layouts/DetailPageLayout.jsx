@@ -4,6 +4,7 @@ import { RefreshCw, LogOut, BookOpen, FlaskConical, ShieldCheck, ArrowUp, AlertC
 import BackButton from '../components/BackButton';
 import EmptyState from '../components/EmptyState';
 import OfflineSyncBar from '../components/OfflineSyncBar';
+import GbsSystemLogo from '../components/GbsSystemLogo';
 import { useAuth, ROLE_ROUTE_MAP } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 
@@ -84,6 +85,9 @@ export default function DetailPageLayout({
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <BackButton fallbackTo={computedFallback} label={backLabel} />
+            <div className="hidden sm:block shrink-0">
+              <GbsSystemLogo size={36} />
+            </div>
             <div className="min-w-0">
               {breadcrumbs.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px] opacity-75 mb-0.5">
