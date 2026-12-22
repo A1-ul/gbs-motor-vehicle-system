@@ -1,17 +1,17 @@
 # GBS UIMDES — Automated Deployment Verification Report
 
-> Generated automatically at `2026-12-22T16:07:48.442Z` by `scripts/deploy-report.js` (REQ-070 & Second Command Section 5.5).
+> Generated automatically at `2026-12-22T16:42:51.313Z` by `scripts/deploy-report.js` (REQ-070 & Second Command Section 5.5).
 
 ## 1. Mandatory 8-Field Automatic Deployment Report
 
 | # | Required Field | Verified Value |
 |---|---|---|
-| 1 | **Completed Changes** | feat(phase58): CDE Phase 10 — Global Configurable Pricing Engine (JHS GH₵5, SHS GH₵10, Uni GH₵20 + multi-product) & 4-Stage Backend Payment Verification (Migration 019) (58/58 suites, 175/175 tests) (CP-058) |
+| 1 | **Completed Changes** | chore(deploy): sync live deployment report for CP-058 Phase 10 rollout |
 | 2 | **GitHub Push Status** | `COMMITTED_ON_MAIN` |
-| 3 | **Commit ID** | `0325ad1 (0325ad1dcad8b158852d2800e9a8645cdf8c071c)` on `main` |
-| 4 | **Render Deployment Status** | `LIVE_VERIFIED_HEALTHY` (`gbs-motor-vehicle-system` / `srv-dchiillg1s2s73ert8ug`) |
-| 5 | **Frontend Deployment Status** | `LIVE_VERIFIED (COMPILED_READY, 2 dist assets)` |
-| 6 | **Backend Deployment Status** | `LIVE_VERIFIED_READY (db=CONNECTED, migrations=19)` |
+| 3 | **Commit ID** | `00a1349 (00a13491b47140d0603c70f10a9fd428a12bbd99)` on `main` |
+| 4 | **Render Deployment Status** | `AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN` (`gbs-motor-vehicle-system` / `srv-dchiillg1s2s73ert8ug`) |
+| 5 | **Frontend Deployment Status** | `COMPILED_READY (2 dist assets)` |
+| 6 | **Backend Deployment Status** | `VERIFIED_LOCAL_OR_CI (migrations=20, pairedRollbacks=20)` |
 | 7 | **Production Website URL** | https://gbs-motor-vehicle-system.onrender.com |
 | 8 | **Any Errors Encountered** | None |
 
@@ -26,15 +26,11 @@
 
 ## 3. Database Migration & Traceability Safety
 
-- **Forward Migrations:** `19` (latest: `019_cde_pricing_payments.sql`)
-- **Paired Rollback Scripts (`database/rollbacks/*_down.sql`):** `19` (all paired: `true`)
-- **Build Phases Completed:** `58 / 68`
+- **Forward Migrations:** `20` (latest: `020_cde_licensing_branding.sql`)
+- **Paired Rollback Scripts (`database/rollbacks/*_down.sql`):** `20` (all paired: `true`)
+- **Build Phases Completed:** `59 / 68`
 - **Core Requirements Complete:** `93 / 93` (Pending: `0`)
 
 ## 4. Live Production Probe Details
 
-- **Target URL:** https://gbs-motor-vehicle-system.onrender.com
-- **Public SPA (`/`):** PASS (HTTP 200)
-- **API Health (`/api/v1/health`):** PASS (HEALTHY) (Database: `CONNECTED`)
-- **Startup Verification (`/api/v1/health/startup`):** PASS (VERIFIED_READY)
-- **PWA Manifest (`/manifest.webmanifest`):** PASS (HTTP 200)
+- Live HTTPS probe runs in post-deploy verification (`node scripts/deploy-report.js --live-url https://gbs-motor-vehicle-system.onrender.com`).

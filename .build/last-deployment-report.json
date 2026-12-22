@@ -1,6 +1,6 @@
 {
   "schemaVersion": "2.0.0",
-  "generatedAt": "2026-12-22T16:07:48.442Z",
+  "generatedAt": "2026-12-22T16:42:51.313Z",
   "hostingPolicy": {
     "officialCompanyEmail": "gabosei48@gmail.com",
     "exclusiveCloudProvider": "RENDER_ONLY",
@@ -16,12 +16,12 @@
     "policyDocument": "docs/GBS_HOSTING_POLICY.md"
   },
   "eightFieldSummary": {
-    "completedChanges": "feat(phase58): CDE Phase 10 — Global Configurable Pricing Engine (JHS GH₵5, SHS GH₵10, Uni GH₵20 + multi-product) & 4-Stage Backend Payment Verification (Migration 019) (58/58 suites, 175/175 tests) (CP-058)",
+    "completedChanges": "chore(deploy): sync live deployment report for CP-058 Phase 10 rollout",
     "githubPushStatus": "COMMITTED_ON_MAIN",
-    "commitId": "0325ad1 (0325ad1dcad8b158852d2800e9a8645cdf8c071c)",
-    "renderDeploymentStatus": "LIVE_VERIFIED_HEALTHY",
-    "frontendDeploymentStatus": "LIVE_VERIFIED (COMPILED_READY, 2 dist assets)",
-    "backendDeploymentStatus": "LIVE_VERIFIED_READY (db=CONNECTED, migrations=19)",
+    "commitId": "00a1349 (00a13491b47140d0603c70f10a9fd428a12bbd99)",
+    "renderDeploymentStatus": "AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN",
+    "frontendDeploymentStatus": "COMPILED_READY (2 dist assets)",
+    "backendDeploymentStatus": "VERIFIED_LOCAL_OR_CI (migrations=20, pairedRollbacks=20)",
     "productionWebsiteUrl": "https://gbs-motor-vehicle-system.onrender.com",
     "anyErrorsEncountered": "None"
   },
@@ -34,26 +34,12 @@
     "plan": "Render Free Web Service + Neon Free PostgreSQL"
   },
   "release": {
-    "commit": "0325ad1dcad8b158852d2800e9a8645cdf8c071c",
-    "shortSha": "0325ad1",
+    "commit": "00a13491b47140d0603c70f10a9fd428a12bbd99",
+    "shortSha": "00a1349",
     "branch": "main",
-    "commitSubject": "feat(phase58): CDE Phase 10 — Global Configurable Pricing Engine (JHS GH₵5, SHS GH₵10, Uni GH₵20 + multi-product) & 4-Stage Backend Payment Verification (Migration 019) (58/58 suites, 175/175 tests) (CP-058)",
+    "commitSubject": "chore(deploy): sync live deployment report for CP-058 Phase 10 rollout",
     "recentFilesChanged": [
-      ".build/build-checkpoints.json",
-      ".build/build-history.json",
-      ".build/build-progress.json",
-      ".build/build-state.json",
       ".build/last-deployment-report.json",
-      ".build/validation-report.json",
-      "backend/src/central_control/billing/cde-billing.controller.js",
-      "backend/src/central_control/billing/cde-billing.routes.js",
-      "backend/src/central_control/billing/cde-payments.service.js",
-      "backend/src/central_control/billing/cde-pricing.service.js",
-      "backend/src/central_control/central-control.routes.js",
-      "backend/src/tests/database-migrations.test.js",
-      "backend/src/tests/phase58-cde-pricing-and-payment-verification.test.js",
-      "database/migrations/019_cde_pricing_payments.sql",
-      "database/rollbacks/019_down.sql",
       "docs/DEPLOYMENT_REPORT.md"
     ],
     "nodeVersion": "v24.15.0",
@@ -67,10 +53,10 @@
     "totalAssetBytes": 1492564
   },
   "migrations": {
-    "upCount": 19,
-    "downCount": 19,
+    "upCount": 20,
+    "downCount": 20,
     "pairedRollbackComplete": true,
-    "latestMigration": "019_cde_pricing_payments.sql",
+    "latestMigration": "020_cde_licensing_branding.sql",
     "files": [
       "001_enterprise_tenants_auth.sql",
       "002_developer_platform_locations.sql",
@@ -90,11 +76,12 @@
       "016_cde_identity_auth.sql",
       "017_cde_registry_tenants_commands.sql",
       "018_cde_soc_intrusion_detection.sql",
-      "019_cde_pricing_payments.sql"
+      "019_cde_pricing_payments.sql",
+      "020_cde_licensing_branding.sql"
     ]
   },
   "qualityAndTraceability": {
-    "completedPhases": 58,
+    "completedPhases": 59,
     "totalPhases": 68,
     "requirementsTotal": 93,
     "requirementsComplete": 93,
@@ -104,14 +91,8 @@
     "systemsRegistryPath": ".build/gbs-systems-registry.json"
   },
   "liveProbe": {
-    "checked": true,
-    "url": "https://gbs-motor-vehicle-system.onrender.com",
-    "rootHtmlOk": true,
-    "healthOk": true,
-    "databaseStatus": "CONNECTED",
-    "startupVerifiedReady": true,
-    "startupStatus": "VERIFIED_READY",
-    "pwaManifestOk": true
+    "checked": false,
+    "url": null
   },
   "errorsEncountered": [],
   "registeredSystemsCount": 5

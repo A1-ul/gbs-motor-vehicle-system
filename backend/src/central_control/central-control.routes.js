@@ -9,6 +9,7 @@ const globalTenantsRoutes = require('./tenants/cde-global-tenants.routes');
 const commandsRoutes = require('./commands/cde-commands.routes');
 const socRoutes = require('./soc/cde-soc.routes');
 const billingRoutes = require('./billing/cde-billing.routes');
+const licensingRoutes = require('./licensing/cde-licensing.routes');
 
 const router = express.Router();
 
@@ -21,5 +22,6 @@ router.use('/tenants', globalTenantsRoutes);
 router.use('/commands', commandsRoutes);
 router.use('/soc', socRoutes);
 router.use('/billing', billingRoutes);
+router.use('/licensing', licensingRoutes);
 
 module.exports = router;
