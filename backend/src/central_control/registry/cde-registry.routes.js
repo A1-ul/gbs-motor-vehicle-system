@@ -33,9 +33,11 @@ const verifyChecksSchema = z.object({
 router.use(authenticateCentralDeveloper);
 
 router.get('/systems', controller.listSystems);
+router.get('/integration-plan', controller.integrationPlan);
 router.post('/systems', requireCentralPermission('systems:manage'), validateRequest(registerSystemSchema), controller.registerSystem);
 router.get('/systems/:systemId', controller.getSystem);
 router.get('/systems/:systemId/sdk-manifest', controller.sdkManifest);
+router.post('/systems/:systemId/verify-handshake', requireCentralRole(['DEVELOPER_OWNER', 'SYSTEM_ADMIN', 'SECURITY_ADMIN']), controller.verifyHandshake);
 
 router.post('/systems/:systemId/credentials', requireCentralRole(['DEVELOPER_OWNER', 'SYSTEM_ADMIN']), validateRequest(issueCredSchema), controller.issueCredential);
 router.post('/systems/:systemId/credentials/rotate', requireCentralRole(['DEVELOPER_OWNER', 'SYSTEM_ADMIN']), controller.rotateCredential);

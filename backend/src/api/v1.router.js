@@ -27,6 +27,7 @@ const mediaRoutes = require('../media/media.routes');
 const aiDiagnosticsRoutes = require('../ai_diagnostics/ai-diagnostics.routes');
 const onboardingRoutes = require('../onboarding/onboarding.routes');
 const centralControlRoutes = require('../central_control/central-control.routes');
+const integrationAdapterRoutes = require('../integration_adapter/layer-b-adapter.routes');
 const { MODULE_REGISTRY } = require('../config/constants');
 const { config } = require('../config/env');
 
@@ -72,5 +73,7 @@ router.use('/onboarding', onboardingRoutes);
 // Hidden Developer Control Center & Layer A Central Control Plane (excluded from tenant/public discovery payloads)
 router.use('/dev-control', developerRoutes);
 router.use('/central-control', centralControlRoutes);
+// Layer B Signed Integration Adapter (independent zero-trust product adapter)
+router.use('/integration-adapter', integrationAdapterRoutes);
 
 module.exports = router;

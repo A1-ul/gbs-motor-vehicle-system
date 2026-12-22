@@ -1,6 +1,6 @@
 {
   "schemaVersion": "2.0.0",
-  "generatedAt": "2026-12-22T19:05:00.309Z",
+  "generatedAt": "2026-12-22T19:55:34.561Z",
   "hostingPolicy": {
     "officialCompanyEmail": "gabosei48@gmail.com",
     "exclusiveCloudProvider": "RENDER_ONLY",
@@ -16,9 +16,9 @@
     "policyDocument": "docs/GBS_HOSTING_POLICY.md"
   },
   "eightFieldSummary": {
-    "completedChanges": "feat(phase64): CDE Phase 16 — Tamper-Evident Hash-Chained Audit Ledger (DB trigger + SHA-256 chain) & Central Live Multi-System Health Monitoring (Migration 025) (64/64 suites, 187/187 tests) (CP-064)",
+    "completedChanges": "feat(phase65): CDE Phase 17 — Encrypted Backup Governance (Full/Incremental/Off-Site), Verified Restore Drills, RPO/RTO DR & Controlled Deployments (Migration 026) (65/65 suites, 189/189 tests) (CP-065)",
     "githubPushStatus": "COMMITTED_ON_MAIN",
-    "commitId": "2fb683a (2fb683a557fbe5240c8cf4852d2b5290b1dab53b)",
+    "commitId": "47b060e (47b060e52bdb4014974133010a0ccb21dccfc846)",
     "renderDeploymentStatus": "AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN",
     "frontendDeploymentStatus": "COMPILED_READY (2 dist assets)",
     "backendDeploymentStatus": "VERIFIED_LOCAL_OR_CI (migrations=26, pairedRollbacks=26)",
@@ -34,10 +34,10 @@
     "plan": "Render Free Web Service + Neon Free PostgreSQL"
   },
   "release": {
-    "commit": "2fb683a557fbe5240c8cf4852d2b5290b1dab53b",
-    "shortSha": "2fb683a",
+    "commit": "47b060e52bdb4014974133010a0ccb21dccfc846",
+    "shortSha": "47b060e",
     "branch": "main",
-    "commitSubject": "feat(phase64): CDE Phase 16 — Tamper-Evident Hash-Chained Audit Ledger (DB trigger + SHA-256 chain) & Central Live Multi-System Health Monitoring (Migration 025) (64/64 suites, 187/187 tests) (CP-064)",
+    "commitSubject": "feat(phase65): CDE Phase 17 — Encrypted Backup Governance (Full/Incremental/Off-Site), Verified Restore Drills, RPO/RTO DR & Controlled Deployments (Migration 026) (65/65 suites, 189/189 tests) (CP-065)",
     "recentFilesChanged": [
       ".build/build-checkpoints.json",
       ".build/build-history.json",
@@ -46,14 +46,14 @@
       ".build/last-deployment-report.json",
       ".build/validation-report.json",
       "backend/src/central_control/central-control.routes.js",
-      "backend/src/central_control/observability/cde-audit.service.js",
-      "backend/src/central_control/observability/cde-monitoring.service.js",
-      "backend/src/central_control/observability/cde-observability.controller.js",
-      "backend/src/central_control/observability/cde-observability.routes.js",
+      "backend/src/central_control/dr/cde-backup-dr.service.js",
+      "backend/src/central_control/dr/cde-deployments.service.js",
+      "backend/src/central_control/dr/cde-dr.controller.js",
+      "backend/src/central_control/dr/cde-dr.routes.js",
       "backend/src/tests/database-migrations.test.js",
-      "backend/src/tests/phase64-cde-immutable-audit-and-monitoring.test.js",
-      "database/migrations/025_cde_immutable_audit_monitoring.sql",
-      "database/rollbacks/025_down.sql",
+      "backend/src/tests/phase65-cde-backup-dr-and-deployments.test.js",
+      "database/migrations/026_cde_backup_dr_deployments.sql",
+      "database/rollbacks/026_down.sql",
       "docs/DEPLOYMENT_REPORT.md"
     ],
     "nodeVersion": "v24.15.0",
@@ -101,7 +101,7 @@
     ]
   },
   "qualityAndTraceability": {
-    "completedPhases": 65,
+    "completedPhases": 66,
     "totalPhases": 68,
     "requirementsTotal": 93,
     "requirementsComplete": 93,

@@ -1,6 +1,7 @@
 'use strict';
 
 const svc = require('./cde-registry.service');
+const integrationSvc = require('./cde-product-integration.service');
 
 async function listSystems(req, res, next) {
   try {
@@ -95,6 +96,24 @@ async function sdkManifest(req, res, next) {
   }
 }
 
+async function integrationPlan(_req, res, next) {
+  try {
+    const plan = await integrationSvc.getIndividualProductIntegrationPlan();
+    res.status(200).json({ success: true, ...plan });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function verifyHandshake(req, res, next) {
+  try {
+    const out = await integrationSvc.runIndividualProductVerificationHandshake(req.centralDev, req.params.systemId, { ipAddress: req.ip });
+    res.status(200).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   listSystems,
   getSystem,
@@ -105,5 +124,7 @@ module.exports = {
   verifyTechnical,
   verifySecurity,
   approveProduction,
-  sdkManifest
+  sdkManifest,
+  integrationPlan,
+  verifyHandshake
 };

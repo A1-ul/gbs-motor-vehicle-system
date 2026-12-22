@@ -26,7 +26,8 @@ async function maintenanceGuard(req, res, next) {
     relPath === '/' ||
     relPath.startsWith('/health') ||
     relPath.startsWith('/dev-control') ||
-    relPath.startsWith('/central-control')
+    relPath.startsWith('/central-control') ||
+    relPath.startsWith('/integration-adapter')
   ) {
     return next();
   }
