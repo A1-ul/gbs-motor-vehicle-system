@@ -148,7 +148,7 @@ export default function ConsultationMeshPanel({ machineId, canHost = false }) {
       <div className="grid lg:grid-cols-2 gap-4">
         <div className="gbs-panel p-4 space-y-3">
           <h4 className="font-bold text-white text-sm">Organization Consultation Rooms ({consultations.length})</h4>
-          <div className="space-y-2 max-h-72 overflow-y-auto">
+          <div data-scroll-container="consultation-rooms-list" className="space-y-2 max-h-72 overflow-y-auto">
             {consultations.map((c) => (
               <div
                 key={c.id}

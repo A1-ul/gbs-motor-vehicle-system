@@ -1,19 +1,27 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 
 const SCROLL_STORAGE_PREFIX = 'gbs_scroll:';
+const CONTEXT_STORAGE_PREFIX = 'gbs_ctx_v2:';
 
 /**
- * Syncs list/dashboard UI state (active tab, search, filters) with URL query params
- * AND preserves/restores vertical scroll position across detail page navigation + Back clicks (REQ-066).
+ * Syncs list/dashboard UI state (search, filters, selected dropdowns) with URL query params
+ * AND preserves route context cleanly across Back/Forward history navigation.
+ * Note: For user dashboards, GlobalScrollRestorationManager handles full vertical + horizontal +
+ * nested [data-scroll-container] async restoration; useListState retains lightweight fallback scroll
+ * sync only when mounted on routes outside GlobalScrollRestorationManager.
  */
 export function useListState(defaults = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const scrollKey = `${SCROLL_STORAGE_PREFIX}${location.pathname}${location.search}`;
 
-  // Restore saved scroll position when returning via Back button
+  // Lightweight fallback scroll sync ONLY on routes excluded from GlobalScrollRestorationManager
   useEffect(() => {
+    if (typeof window !== 'undefined' && window.__gbsGlobalScrollActive) {
+      return undefined;
+    }
+
     try {
       const saved = sessionStorage.getItem(scrollKey);
       if (saved) {
@@ -69,4 +77,45 @@ export function useListState(defaults = {}) {
   const currentUrl = `${location.pathname}${location.search}`;
 
   return { getParam, setParam, currentUrl };
+}
+
+/**
+ * Persists selected dashboard context (e.g. selectedMachineId, active filter, search term)
+ * per user role workspace across dedicated module page navigation & Browser Back/Forward (CP-071).
+ */
+export function useDashboardContextState(storageKey, initialValue = '') {
+  const fullKey = `${CONTEXT_STORAGE_PREFIX}${storageKey}`;
+
+  const [value, setValue] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem(fullKey);
+      if (saved !== null) {
+        return JSON.parse(saved);
+      }
+    } catch (_) {
+      // ignore parse/storage errors
+    }
+    return initialValue;
+  });
+
+  const setPersistedValue = useCallback(
+    (nextOrUpdater) => {
+      setValue((prev) => {
+        const nextVal = typeof nextOrUpdater === 'function' ? nextOrUpdater(prev) : nextOrUpdater;
+        try {
+          if (nextVal === undefined) {
+            sessionStorage.removeItem(fullKey);
+          } else {
+            sessionStorage.setItem(fullKey, JSON.stringify(nextVal));
+          }
+        } catch (_) {
+          // ignore storage quota errors
+        }
+        return nextVal;
+      });
+    },
+    [fullKey]
+  );
+
+  return [value, setPersistedValue];
 }

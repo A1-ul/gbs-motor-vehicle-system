@@ -8,6 +8,7 @@ import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
 import AiMediaDiagnosticsPanel from '../../components/AiMediaDiagnosticsPanel';
 import EmptyState from '../../components/EmptyState';
 import { useDashboardModuleRoute } from '../../hooks/useDashboardModuleRoute';
+import { useDashboardContextState } from '../../hooks/useListState';
 import { apiRequest, downloadProtectedFile } from '../../services/api';
 
 const NAV = [
@@ -25,7 +26,7 @@ export default function VehicleOwnerDashboard() {
     navItems: NAV
   });
   const [machines, setMachines] = useState([]);
-  const [selectedMachineId, setSelectedMachineId] = useState('');
+  const [selectedMachineId, setSelectedMachineId] = useDashboardContextState('owner:selectedMachineId', '');
   const [faults, setFaults] = useState([]);
   const [reports, setReports] = useState([]);
   const [history, setHistory] = useState([]);

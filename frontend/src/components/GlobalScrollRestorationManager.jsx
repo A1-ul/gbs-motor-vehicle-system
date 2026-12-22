@@ -121,8 +121,10 @@ export default function GlobalScrollRestorationManager({ excludedPrefixes = [] }
   useEffect(() => {
     activeLocationRef.current = location;
     if (isExcludedPath(location.pathname, excludedPrefixes)) {
+      window.__gbsGlobalScrollActive = false;
       return undefined;
     }
+    window.__gbsGlobalScrollActive = true;
 
     let rafPending = false;
     const persistCurrent = () => {

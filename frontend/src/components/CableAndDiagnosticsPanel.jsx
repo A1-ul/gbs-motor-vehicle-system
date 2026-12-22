@@ -233,7 +233,7 @@ export default function CableAndDiagnosticsPanel({ machines = [], selectedMachin
             <Cpu className="w-5 h-5 text-sky-400" />
             <h4 className="font-bold text-white text-sm">Protocol Adapter Hub ({protocols.length} Standards)</h4>
           </div>
-          <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+          <div data-scroll-container="diagnostics-faults-list" className="space-y-2 max-h-60 overflow-y-auto pr-1">
             {protocols.map((p) => (
               <div key={p.code} className="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800 text-xs flex items-center justify-between">
                 <div>

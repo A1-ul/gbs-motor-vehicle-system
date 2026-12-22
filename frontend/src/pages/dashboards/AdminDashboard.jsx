@@ -11,7 +11,7 @@ import EngineeringExpansionPanel from '../../components/EngineeringExpansionPane
 import FleetHistoryPanel from '../../components/FleetHistoryPanel';
 import AiMediaDiagnosticsPanel from '../../components/AiMediaDiagnosticsPanel';
 import EmptyState from '../../components/EmptyState';
-import { useListState } from '../../hooks/useListState';
+import { useListState, useDashboardContextState } from '../../hooks/useListState';
 import { useDashboardModuleRoute } from '../../hooks/useDashboardModuleRoute';
 import { apiRequest } from '../../services/api';
 import { connectNamespace } from '../../services/socket';
@@ -43,7 +43,7 @@ export default function AdminDashboard() {
   const [users, setUsers] = useState([]);
   const [machines, setMachines] = useState([]);
   const [catalog, setCatalog] = useState([]);
-  const [selectedMachineId, setSelectedMachineId] = useState('');
+  const [selectedMachineId, setSelectedMachineId] = useDashboardContextState('admin:selectedMachineId', '');
   const [subInfo, setSubInfo] = useState(null);
   const [auditLogs, setAuditLogs] = useState([]);
   const [notifications, setNotifications] = useState([]);
@@ -413,7 +413,7 @@ export default function AdminDashboard() {
                 Full Audit Trail <ArrowRight className="w-3 h-3" />
               </Link>
             </div>
-            <div className="max-h-56 overflow-y-auto space-y-1.5">
+            <div data-scroll-container="admin-audit-list" className="max-h-56 overflow-y-auto space-y-1.5">
               {auditLogs.length === 0 ? (
                 <EmptyState
                   title="No records available"

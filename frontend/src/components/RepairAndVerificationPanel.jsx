@@ -247,7 +247,7 @@ export default function RepairAndVerificationPanel({ machineId, canCertifyReport
             <PackageCheck className="w-5 h-5 text-sky-400" />
             <h4 className="font-bold text-white text-sm">Verified Spare Parts Catalog ({parts.length})</h4>
           </div>
-          <div className="space-y-1.5 max-h-40 overflow-y-auto text-xs">
+          <div data-scroll-container="repair-history-list" className="space-y-1.5 max-h-40 overflow-y-auto text-xs">
             {parts.map((sp) => (
               <div key={sp.id} className="p-2 rounded bg-slate-950/70 border border-slate-800 flex items-center justify-between">
                 <div>

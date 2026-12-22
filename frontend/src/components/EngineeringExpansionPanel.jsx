@@ -306,7 +306,7 @@ export default function EngineeringExpansionPanel({ machines = [], selectedMachi
             {testResults.length === 0 ? (
               <EmptyState title="No records available" description="No physical tests recorded for this machine yet." />
             ) : (
-              <div className="space-y-2 max-h-96 overflow-y-auto">
+              <div data-scroll-container="engineering-protocols-list" className="space-y-2 max-h-96 overflow-y-auto">
                 {testResults.map((r) => (
                   <div key={r.id} className="p-3 rounded-lg bg-slate-950/75 border border-slate-800 flex flex-wrap justify-between gap-2">
                     <div>
@@ -386,7 +386,7 @@ export default function EngineeringExpansionPanel({ machines = [], selectedMachi
             {instrumentReadings.length === 0 ? (
               <EmptyState title="No records available" description="No multimeter, pressure gauge, oscilloscope, or thermal camera readings logged yet." />
             ) : (
-              <div className="space-y-2 max-h-96 overflow-y-auto">
+              <div data-scroll-container="engineering-protocols-list" className="space-y-2 max-h-96 overflow-y-auto">
                 {instrumentReadings.map((ir) => (
                   <div key={ir.id} className="p-3 rounded-lg bg-slate-950/75 border border-slate-800 space-y-1">
                     <div className="flex flex-wrap justify-between gap-2">
@@ -536,7 +536,7 @@ export default function EngineeringExpansionPanel({ machines = [], selectedMachi
             </select>
           </div>
 
-          <div className="overflow-x-auto">
+          <div data-scroll-container="engineering-oem-matrix-table" className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-800 text-slate-400 font-mono text-[11px]">

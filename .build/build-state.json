@@ -1,8 +1,8 @@
 {
   "system": "GBS_MOTOR_VEHICLE_SYSTEM",
-  "status": "PAGE_NAVIGATION_ENGINE_PHASE_2_COMPLETE_CP070",
-  "currentPhase": 70,
-  "currentProcedure": 70,
+  "status": "PAGE_NAVIGATION_ENGINE_PHASE_3_COMPLETE_CP071",
+  "currentPhase": 71,
+  "currentProcedure": 71,
   "moduleSystemBackend": "CommonJS",
   "databaseEngine": "PostgreSQL 18 (169 domain tables + schema_migrations, 26 migrations)",
   "apiChanges": [
@@ -83,7 +83,8 @@
     "Central Developer Ecosystem Phase 19 (Comprehensive Security, Penetration, Cross-Tenant Isolation, OWASP/CSP Hardening, Accessibility & Load Testing): Hardened app.js with full OWASP Content-Security-Policy, HSTS, X-Frame-Options DENY, Referrer-Policy & Permissions-Policy; added security-hardening.middleware.js (prototype-pollution blocker, SSRF private/metadata URL guard wired into System Registry & XSS plain-text sanitizer); removed legacy literal password assertion in developer-commands.test.js; passed 60-request concurrent HTTP load burst with 0 5xx errors & 0 DB pool leaks + WCAG 2.1 AA / zero-XSS-sink frontend audit (67/67 Jest suites, 198/198 tests PASSED)",
     "Central Developer Ecosystem Phase 20 FINAL (Complete 18-Document Production Documentation Package, Production Readiness Assessment & Controlled Live Deployment Certification): Authored all 18 required CDE production documents (docs/cde/01..18) + master index docs/CDE_PRODUCTION_READINESS_PACKAGE.md; certified all 34 acceptance requirements, 26/26 paired migrations/rollbacks, immutable audit trigger, zero plaintext secrets, OWASP headers, direct Layer A/B developer access & Layer B adapter zero-automatic-trust across 68/68 Jest suites (201/201 tests PASSED) + startup:verify VERIFIED_READY",
     "Page Navigation Engine Phase 1 + Permanent Developer Login Production Sync (CP-069): Synced permanent owner one-way bcrypt production hash for gabosei48@gmail.com across Layer A & B (zero plaintext password in Git); implemented GlobalScrollRestorationManager (manual scrollRestoration, windowX/Y + nested [data-scroll-container] + MutationObserver async restore on POP, clean top on PUSH, strictly excluding /gbs-dev-portal), history-consistent BackButton, DetailPageLayout POP preservation, floating ScrollNavControls & GlobalImagePreviewProvider click-to-preview zoom lightbox",
-    "Page Navigation Engine Phase 2 (CP-070): Added dedicated :moduleId internal page routes in App.jsx and useDashboardModuleRoute hook across all 6 institutional user dashboards (Admin, Engineer, Mechanic, Manufacturer Tech, Operator, Vehicle Owner — strictly excluding Developer Dashboard), pushing true browser history entries and rendering AppShell's dedicated Module Page Navigation Bar (BackButton, Forward, Breadcrumb, Dashboard Home & Scroll Down)"
+    "Page Navigation Engine Phase 2 (CP-070): Added dedicated :moduleId internal page routes in App.jsx and useDashboardModuleRoute hook across all 6 institutional user dashboards (Admin, Engineer, Mechanic, Manufacturer Tech, Operator, Vehicle Owner — strictly excluding Developer Dashboard), pushing true browser history entries and rendering AppShell's dedicated Module Page Navigation Bar (BackButton, Forward, Breadcrumb, Dashboard Home & Scroll Down)",
+    "Page Navigation Engine Phase 3 (CP-071): Coordinated useListState with GlobalScrollRestorationManager (zero double-scroll), added useDashboardContextState preserving selected machine/filter context across module navigation in all 6 user dashboards, tagged nested vertical/horizontal scroll containers with data-scroll-container across dashboards & workspace panels, and added mobile/desktop smooth touch scrolling & fixed-header scroll-margin ergonomics"
   ],
   "errorsDiscovered": [
     "Chrome DevTools Live UI Audit caught 403 CORS block on Vite <script crossorigin> / <link crossorigin> asset requests when serving on non-default local ports (e.g. 127.0.0.1:5055) or cloud origins",
@@ -98,9 +99,9 @@
     "database.js normalizes sslmode/channel_binding params with explicit TLS (rejectUnauthorized: false) and 10s connect timeout; env.js auto-enables SSL for neon.tech/supabase hosts"
   ],
   "unresolvedErrors": [],
-  "lastCompletedTask": "Page Navigation Engine Phase 2 (CP-070): True Dedicated Per-Module Page Routes & Module Navigation Bar Across All 6 User Dashboards (Excludes Developer Portal)",
-  "exactNextTask": "Await owner approval to begin Page Navigation Engine Phase 3 (CP-071): Nested Scroll Containers, Filter/Search/Context State Preservation & Mobile/Desktop Ergonomics.",
-  "lastUpdated": "2026-12-22T21:36:30.000Z",
+  "lastCompletedTask": "Page Navigation Engine Phase 3 (CP-071): Nested Scroll Containers, Dashboard Context State Preservation & Mobile/Desktop Scroll Ergonomics",
+  "exactNextTask": "Await owner approval to begin Page Navigation Engine Phase 4 (CP-072 — FINAL): Real Live Desktop & Mobile Browser Testing, Full 72-Suite Regression, Live Render Verification & Final Navigation Engineering Report.",
+  "lastUpdated": "2026-12-22T21:52:00.000Z",
   "liveUrl": "https://gbs-motor-vehicle-system.onrender.com",
   "githubRepository": "https://github.com/A1-ul/gbs-motor-vehicle-system",
   "renderService": "gbs-motor-vehicle-system (srv-dchiillg1s2s73ert8ug, Free, Oregon, Blueprint exs-dchifm1ksfps7398kfu0)",

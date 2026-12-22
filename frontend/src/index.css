@@ -258,3 +258,16 @@ img:not([data-no-preview='true']):not(button img):not(a img) {
 img[data-previewable='true'] {
   cursor: zoom-in;
 }
+
+/* Mobile & Desktop Smooth Nested Scroll + Fixed-Header Scroll Margin (CP-071) */
+[data-scroll-container] {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+main h1,
+main h2,
+main h3,
+main section {
+  scroll-margin-top: 96px;
+}

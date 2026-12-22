@@ -13,6 +13,7 @@ import AiMediaDiagnosticsPanel from '../../components/AiMediaDiagnosticsPanel';
 import EmptyState from '../../components/EmptyState';
 import { useLiveQuery } from '../../hooks/useLiveQuery';
 import { useDashboardModuleRoute } from '../../hooks/useDashboardModuleRoute';
+import { useDashboardContextState } from '../../hooks/useListState';
 import { apiRequest } from '../../services/api';
 
 const NAV = [
@@ -32,7 +33,7 @@ export default function ManufacturerTechDashboard() {
     homeTab: 'home',
     navItems: NAV
   });
-  const [selectedMachineId, setSelectedMachineId] = useState('');
+  const [selectedMachineId, setSelectedMachineId] = useDashboardContextState('oem-tech:selectedMachineId', '');
   const [faults, setFaults] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const { data: machinesRes } = useLiveQuery(() => apiRequest('/machines'), {
