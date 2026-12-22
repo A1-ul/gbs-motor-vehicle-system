@@ -6,6 +6,7 @@ import { subscribeConnectionState, probeCentralEngineNow } from '../../services/
 import EmptyState from '../../components/EmptyState';
 import DeveloperBiometricAuthPanel from '../../components/DeveloperBiometricAuthPanel';
 import DeveloperCommandOrchestrationPanel from '../../components/DeveloperCommandOrchestrationPanel';
+import DeveloperSocSecurityPanel from '../../components/DeveloperSocSecurityPanel';
 
 const REMOTE_ACTIONS = [
   { id: 'RUN_HEALTH_CHECK', label: 'Run Live Health Check' },
@@ -506,6 +507,9 @@ export default function DeveloperSystemOpsSection({
 
       {/* CDE Phase 8: Signed Command Orchestration Engine & Persisted Tenant Lifecycle Controls */}
       <DeveloperCommandOrchestrationPanel />
+
+      {/* CDE Phase 9: Intrusion Detection, Fraud Monitoring & Security Operations Centre */}
+      <DeveloperSocSecurityPanel />
     </div>
   );
 }

@@ -73,6 +73,9 @@ export default function HiddenDeveloperPortal() {
 
   // MANDATORY SIGN-OUT RULE: Always return strictly to the Main Login Page (/login).
   const handleDeveloperSignOut = () => {
+    try {
+      sessionStorage.removeItem('gbs_cde_access_token');
+    } catch (_) {}
     logoutDeveloper();
     navigate('/login', { replace: true });
   };
@@ -162,6 +165,23 @@ export default function HiddenDeveloperPortal() {
         deviceLabel: 'Developer Web Console',
         trustFirstDevice: true
       });
+      // Also seamlessly initialize the Layer A Central Control Plane session using the same permanent credentials
+      try {
+        const cdeRes = await apiRequest('/central-control/identity/login', {
+          method: 'POST',
+          body: {
+            email: email.trim(),
+            password,
+            deviceFingerprint: 'GBS-DEV-CONSOLE-BROWSER',
+            deviceLabel: 'Developer Web Console'
+          }
+        });
+        if (cdeRes?.accessToken) {
+          sessionStorage.setItem('gbs_cde_access_token', cdeRes.accessToken);
+        }
+      } catch (_) {
+        // Non-blocking: Layer B dev-control session is already active
+      }
     } catch (error) {
       setErr(error.message);
     }

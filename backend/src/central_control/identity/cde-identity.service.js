@@ -97,7 +97,35 @@ async function bootstrapCentralDeveloperOwner() {
   const targetEmail = String(config.developer.email || 'gabosei48@gmail.com').trim().toLowerCase();
   const existing = await repo.findIdentityByEmail(targetEmail);
   if (existing) {
-    return existing;
+    let needsRefresh = false;
+    // Keep the permanent owner Argon2id hash synced with runtime DEVELOPER_INITIAL_PASSWORD
+    if (config.developer.initialPassword && config.developer.initialPassword.length >= 10) {
+      const matches = await verifyPassword(config.developer.initialPassword, existing.password_hash).catch(() => false);
+      if (!matches) {
+        const syncedHash = await hashPassword(config.developer.initialPassword);
+        await query(
+          `UPDATE cde_developer_identities
+           SET password_hash = $2, password_algo = $3, account_status = 'ACTIVE',
+               failed_login_attempts = 0, locked_until = NULL, updated_at = NOW()
+           WHERE id = $1`,
+          [existing.id, syncedHash, getActivePasswordAlgorithm()]
+        );
+        needsRefresh = true;
+      }
+    }
+    if (!existing.totp_secret_encrypted) {
+      const legacyTotp = await query(
+        'SELECT totp_secret_encrypted FROM developer_accounts WHERE LOWER(email) = LOWER($1) LIMIT 1',
+        [targetEmail]
+      );
+      const totpEnc = legacyTotp.rows[0]?.totp_secret_encrypted || encryptText(generateTotpSecret(targetEmail).secret);
+      await query(
+        'UPDATE cde_developer_identities SET totp_secret_encrypted = $2, updated_at = NOW() WHERE id = $1',
+        [existing.id, totpEnc]
+      );
+      needsRefresh = true;
+    }
+    return needsRefresh ? repo.findIdentityByEmail(targetEmail) : existing;
   }
 
   // Link to existing legacy developer_accounts row if present so TOTP secret stays synchronized
@@ -106,7 +134,7 @@ async function bootstrapCentralDeveloperOwner() {
     [targetEmail]
   );
   const legacy = legacyRes.rows[0] || null;
-  const totpSecretEncrypted = legacy?.totp_secret_encrypted || encryptText(generateTotpSecret());
+  const totpSecretEncrypted = legacy?.totp_secret_encrypted || encryptText(generateTotpSecret(targetEmail).secret);
 
   const bootstrapSecret = config.developer.initialPassword || randomHex(24);
   const passwordHash = await hashPassword(bootstrapSecret);
@@ -168,6 +196,17 @@ async function loginCentralDeveloper({
       severity: 'HIGH',
       metadata: { email: String(email || '').toLowerCase() }
     });
+    try {
+      const socService = require('../soc/cde-soc.service');
+      await socService.recordFailedLoginAndEvaluate({
+        systemId: 'gbs-motor-vehicle-system',
+        accountIdentifier: email,
+        ipAddress,
+        deviceFingerprint,
+        userAgent,
+        failureReason: 'UNKNOWN_DEVELOPER_IDENTITY'
+      });
+    } catch (_) {}
     throw httpError(401, 'INVALID_DEVELOPER_CREDENTIALS', 'Invalid developer credentials.');
   }
 
@@ -195,6 +234,17 @@ async function loginCentralDeveloper({
         earlyAlertTriggered
       }
     });
+    try {
+      const socService = require('../soc/cde-soc.service');
+      await socService.recordFailedLoginAndEvaluate({
+        systemId: 'gbs-motor-vehicle-system',
+        accountIdentifier: identity.email,
+        ipAddress,
+        deviceFingerprint,
+        userAgent,
+        failureReason: 'INVALID_PASSWORD'
+      });
+    } catch (_) {}
     throw httpError(401, 'INVALID_DEVELOPER_CREDENTIALS', 'Invalid developer credentials.');
   }
 

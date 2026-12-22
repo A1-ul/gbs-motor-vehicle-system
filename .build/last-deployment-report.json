@@ -1,6 +1,6 @@
 {
   "schemaVersion": "2.0.0",
-  "generatedAt": "2026-12-22T15:21:23.076Z",
+  "generatedAt": "2026-12-22T15:46:46.076Z",
   "hostingPolicy": {
     "officialCompanyEmail": "gabosei48@gmail.com",
     "exclusiveCloudProvider": "RENDER_ONLY",
@@ -16,12 +16,12 @@
     "policyDocument": "docs/GBS_HOSTING_POLICY.md"
   },
   "eightFieldSummary": {
-    "completedChanges": "fix(migrations): auto-reconcile pre-deferrable Migration 016 FK checksum safely on primary and demo databases",
+    "completedChanges": "chore: remove stray shell redirection file",
     "githubPushStatus": "COMMITTED_ON_MAIN",
-    "commitId": "e630b32 (e630b32e93742c94bfc8cc975b366fcf8aa88f80)",
+    "commitId": "f4a5b05 (f4a5b05d162fb149aad14e853e51bea54d569f68)",
     "renderDeploymentStatus": "AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN",
     "frontendDeploymentStatus": "COMPILED_READY (2 dist assets)",
-    "backendDeploymentStatus": "VERIFIED_LOCAL_OR_CI (migrations=17, pairedRollbacks=17)",
+    "backendDeploymentStatus": "VERIFIED_LOCAL_OR_CI (migrations=18, pairedRollbacks=18)",
     "productionWebsiteUrl": "https://gbs-motor-vehicle-system.onrender.com",
     "anyErrorsEncountered": "None"
   },
@@ -34,12 +34,12 @@
     "plan": "Render Free Web Service + Neon Free PostgreSQL"
   },
   "release": {
-    "commit": "e630b32e93742c94bfc8cc975b366fcf8aa88f80",
-    "shortSha": "e630b32",
+    "commit": "f4a5b05d162fb149aad14e853e51bea54d569f68",
+    "shortSha": "f4a5b05",
     "branch": "main",
-    "commitSubject": "fix(migrations): auto-reconcile pre-deferrable Migration 016 FK checksum safely on primary and demo databases",
+    "commitSubject": "chore: remove stray shell redirection file",
     "recentFilesChanged": [
-      "scripts/run-migrations.js"
+      "="
     ],
     "nodeVersion": "v24.15.0",
     "ciRunId": null,
@@ -49,13 +49,13 @@
     "compiled": true,
     "status": "COMPILED_READY",
     "assetCount": 2,
-    "totalAssetBytes": 1485451
+    "totalAssetBytes": 1492564
   },
   "migrations": {
-    "upCount": 17,
-    "downCount": 17,
+    "upCount": 18,
+    "downCount": 18,
     "pairedRollbackComplete": true,
-    "latestMigration": "017_cde_registry_tenants_commands.sql",
+    "latestMigration": "018_cde_soc_intrusion_detection.sql",
     "files": [
       "001_enterprise_tenants_auth.sql",
       "002_developer_platform_locations.sql",
@@ -73,11 +73,12 @@
       "014_performance_indexes.sql",
       "015_universal_onboarding_engine.sql",
       "016_cde_identity_auth.sql",
-      "017_cde_registry_tenants_commands.sql"
+      "017_cde_registry_tenants_commands.sql",
+      "018_cde_soc_intrusion_detection.sql"
     ]
   },
   "qualityAndTraceability": {
-    "completedPhases": 56,
+    "completedPhases": 57,
     "totalPhases": 68,
     "requirementsTotal": 93,
     "requirementsComplete": 93,

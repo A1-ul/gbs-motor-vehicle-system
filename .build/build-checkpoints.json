@@ -755,8 +755,14 @@
       "procedure": 56,
       "timestamp": "2026-12-22T15:21:21.857Z",
       "summary": "CDE Phase 8: Signed Command Orchestration Engine (14 operations, HMAC-SHA256, nonce replay guard, TTL, idempotency, dual approval for destructive ops, status indicators & DeveloperCommandOrchestrationPanel) — 56/56 suites (170/170 tests) PASSED"
+    },
+    {
+      "id": "CP-057",
+      "procedure": 57,
+      "timestamp": "2026-12-22T15:46:45.037Z",
+      "summary": "CDE Phase 9: Migration 018 (4 SOC tables), automatic 2-failed-login early warning, impossible travel & fraud signals, zero covert surveillance, investigation workflow, dual-approval emergency lockdown, DeveloperSocSecurityPanel & permanent developer dual-pipeline credential sync — 57/57 suites (173/173 tests) PASSED"
     }
   ],
   "latestCheckpoint": "CP-055",
-  "lastCheckpoint": "CP-056"
+  "lastCheckpoint": "CP-057"
 }

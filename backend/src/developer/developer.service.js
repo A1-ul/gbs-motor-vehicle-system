@@ -85,6 +85,17 @@ async function loginDeveloper({ email, password, totpCode = '', deviceFingerprin
       deviceFingerprint,
       severity: 'HIGH'
     });
+    try {
+      const socService = require('../central_control/soc/cde-soc.service');
+      await socService.recordFailedLoginAndEvaluate({
+        systemId: 'gbs-motor-vehicle-system',
+        accountIdentifier: dev.email,
+        ipAddress,
+        deviceFingerprint,
+        userAgent,
+        failureReason: 'DEVELOPER_CONSOLE_INVALID_PASSWORD'
+      });
+    } catch (_) {}
     throw httpError(401, 'INVALID_DEVELOPER_CREDENTIALS', 'Invalid developer credentials.');
   }
 

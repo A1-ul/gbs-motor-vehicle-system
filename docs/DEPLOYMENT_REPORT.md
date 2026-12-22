@@ -1,17 +1,17 @@
 # GBS UIMDES — Automated Deployment Verification Report
 
-> Generated automatically at `2026-12-22T15:21:23.076Z` by `scripts/deploy-report.js` (REQ-070 & Second Command Section 5.5).
+> Generated automatically at `2026-12-22T15:46:46.076Z` by `scripts/deploy-report.js` (REQ-070 & Second Command Section 5.5).
 
 ## 1. Mandatory 8-Field Automatic Deployment Report
 
 | # | Required Field | Verified Value |
 |---|---|---|
-| 1 | **Completed Changes** | fix(migrations): auto-reconcile pre-deferrable Migration 016 FK checksum safely on primary and demo databases |
+| 1 | **Completed Changes** | chore: remove stray shell redirection file |
 | 2 | **GitHub Push Status** | `COMMITTED_ON_MAIN` |
-| 3 | **Commit ID** | `e630b32 (e630b32e93742c94bfc8cc975b366fcf8aa88f80)` on `main` |
+| 3 | **Commit ID** | `f4a5b05 (f4a5b05d162fb149aad14e853e51bea54d569f68)` on `main` |
 | 4 | **Render Deployment Status** | `AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN` (`gbs-motor-vehicle-system` / `srv-dchiillg1s2s73ert8ug`) |
 | 5 | **Frontend Deployment Status** | `COMPILED_READY (2 dist assets)` |
-| 6 | **Backend Deployment Status** | `VERIFIED_LOCAL_OR_CI (migrations=17, pairedRollbacks=17)` |
+| 6 | **Backend Deployment Status** | `VERIFIED_LOCAL_OR_CI (migrations=18, pairedRollbacks=18)` |
 | 7 | **Production Website URL** | https://gbs-motor-vehicle-system.onrender.com |
 | 8 | **Any Errors Encountered** | None |
 
@@ -26,9 +26,9 @@
 
 ## 3. Database Migration & Traceability Safety
 
-- **Forward Migrations:** `17` (latest: `017_cde_registry_tenants_commands.sql`)
-- **Paired Rollback Scripts (`database/rollbacks/*_down.sql`):** `17` (all paired: `true`)
-- **Build Phases Completed:** `56 / 68`
+- **Forward Migrations:** `18` (latest: `018_cde_soc_intrusion_detection.sql`)
+- **Paired Rollback Scripts (`database/rollbacks/*_down.sql`):** `18` (all paired: `true`)
+- **Build Phases Completed:** `57 / 68`
 - **Core Requirements Complete:** `93 / 93` (Pending: `0`)
 
 ## 4. Live Production Probe Details

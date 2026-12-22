@@ -7,6 +7,7 @@ const governanceRoutes = require('./governance/cde-governance.routes');
 const registryRoutes = require('./registry/cde-registry.routes');
 const globalTenantsRoutes = require('./tenants/cde-global-tenants.routes');
 const commandsRoutes = require('./commands/cde-commands.routes');
+const socRoutes = require('./soc/cde-soc.routes');
 
 const router = express.Router();
 
@@ -17,5 +18,6 @@ router.use('/governance', governanceRoutes);
 router.use('/registry', registryRoutes);
 router.use('/tenants', globalTenantsRoutes);
 router.use('/commands', commandsRoutes);
+router.use('/soc', socRoutes);
 
 module.exports = router;
