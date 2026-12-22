@@ -1,6 +1,6 @@
 {
   "schemaVersion": "2.0.0",
-  "generatedAt": "2026-12-22T12:21:44.182Z",
+  "generatedAt": "2026-12-22T12:41:32.974Z",
   "hostingPolicy": {
     "officialCompanyEmail": "gabosei48@gmail.com",
     "exclusiveCloudProvider": "RENDER_ONLY",
@@ -16,9 +16,9 @@
     "policyDocument": "docs/GBS_HOSTING_POLICY.md"
   },
   "eightFieldSummary": {
-    "completedChanges": "feat(phase48): Main Login Blueprint Phase 1 — full-bleed sunlit architectural hero, sweeping silver/gold/crimson S-curves & authentic GbsSystemLogo crest (48/48 suites, 147/147 tests) (CP-048)",
+    "completedChanges": "feat(phase49): Main Login Blueprint Phase 2 — plain-English error guidance, per-role hints, Forgot Password recovery modal & diagonal gold footer (49/49 suites, 149/149 tests) (CP-049)",
     "githubPushStatus": "COMMITTED_ON_MAIN",
-    "commitId": "d74af93 (d74af938c8015ce5dc841757319875e28bd4d370)",
+    "commitId": "32d9e3e (32d9e3e2b09893ce9fc0b5ee72247247fa8252a2)",
     "renderDeploymentStatus": "AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN",
     "frontendDeploymentStatus": "COMPILED_READY (2 dist assets)",
     "backendDeploymentStatus": "VERIFIED_LOCAL_OR_CI (migrations=15, pairedRollbacks=15)",
@@ -34,10 +34,10 @@
     "plan": "Render Free Web Service + Neon Free PostgreSQL"
   },
   "release": {
-    "commit": "d74af938c8015ce5dc841757319875e28bd4d370",
-    "shortSha": "d74af93",
+    "commit": "32d9e3e2b09893ce9fc0b5ee72247247fa8252a2",
+    "shortSha": "32d9e3e",
     "branch": "main",
-    "commitSubject": "feat(phase48): Main Login Blueprint Phase 1 — full-bleed sunlit architectural hero, sweeping silver/gold/crimson S-curves & authentic GbsSystemLogo crest (48/48 suites, 147/147 tests) (CP-048)",
+    "commitSubject": "feat(phase49): Main Login Blueprint Phase 2 — plain-English error guidance, per-role hints, Forgot Password recovery modal & diagonal gold footer (49/49 suites, 149/149 tests) (CP-049)",
     "recentFilesChanged": [
       ".build/build-checkpoints.json",
       ".build/build-history.json",
@@ -45,9 +45,8 @@
       ".build/build-state.json",
       ".build/last-deployment-report.json",
       ".build/validation-report.json",
-      "backend/src/tests/phase48-login-hero-backdrop.test.js",
+      "backend/src/tests/phase49-login-card-ux.test.js",
       "docs/DEPLOYMENT_REPORT.md",
-      "frontend/public/assets/images/login-hero-headquarters.jpg",
       "frontend/src/pages/MainLoginPage.jsx"
     ],
     "nodeVersion": "v24.15.0",
@@ -84,7 +83,7 @@
     ]
   },
   "qualityAndTraceability": {
-    "completedPhases": 49,
+    "completedPhases": 50,
     "totalPhases": 50,
     "requirementsTotal": 93,
     "requirementsComplete": 93,
