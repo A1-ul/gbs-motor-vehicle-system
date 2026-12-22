@@ -25,6 +25,7 @@ const demoRoutes = require('../demo/demo.routes');
 const engineeringRoutes = require('../engineering/engineering.routes');
 const mediaRoutes = require('../media/media.routes');
 const aiDiagnosticsRoutes = require('../ai_diagnostics/ai-diagnostics.routes');
+const onboardingRoutes = require('../onboarding/onboarding.routes');
 const { MODULE_REGISTRY } = require('../config/constants');
 const { config } = require('../config/env');
 
@@ -66,6 +67,7 @@ router.use('/demo', demoRoutes);
 router.use('/engineering', engineeringRoutes);
 router.use('/media', mediaRoutes);
 router.use('/ai-diagnostics', aiDiagnosticsRoutes);
+router.use('/onboarding', onboardingRoutes);
 // Hidden Developer Control Center (excluded from tenant/public discovery payloads)
 router.use('/dev-control', developerRoutes);
 

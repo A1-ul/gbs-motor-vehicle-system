@@ -1,6 +1,6 @@
 {
   "schemaVersion": "2.0.0",
-  "generatedAt": "2026-12-22T00:34:41.288Z",
+  "generatedAt": "2026-12-22T00:48:41.847Z",
   "hostingPolicy": {
     "officialCompanyEmail": "gabosei48@gmail.com",
     "exclusiveCloudProvider": "RENDER_ONLY",
@@ -16,9 +16,9 @@
     "policyDocument": "docs/GBS_HOSTING_POLICY.md"
   },
   "eightFieldSummary": {
-    "completedChanges": "feat(phase36): Offline Central Engine Phase 3 FINAL — server restart, outage & offline-to-cloud recovery certification (36/36 suites, 116/116 tests) (CP-036)",
+    "completedChanges": "feat(phase37): UIOE Phase 1 — Migration 015 schema, 10 GBS products & templates, 3-month data-safe auto-lock & 4/8/12/Lifetime renewal engine (37/37 suites, 118/118 tests) (CP-037)",
     "githubPushStatus": "COMMITTED_ON_MAIN",
-    "commitId": "6812330 (6812330dd8d8fe642648363ba916d186ef09fbc5)",
+    "commitId": "033c49e (033c49e32090769f3e5f88e65ae5925cd463bd6f)",
     "renderDeploymentStatus": "AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN",
     "frontendDeploymentStatus": "COMPILED_READY (2 dist assets)",
     "backendDeploymentStatus": "VERIFIED_LOCAL_OR_CI (migrations=15, pairedRollbacks=15)",
@@ -34,10 +34,10 @@
     "plan": "Render Free Web Service + Neon Free PostgreSQL"
   },
   "release": {
-    "commit": "6812330dd8d8fe642648363ba916d186ef09fbc5",
-    "shortSha": "6812330",
+    "commit": "033c49e32090769f3e5f88e65ae5925cd463bd6f",
+    "shortSha": "033c49e",
     "branch": "main",
-    "commitSubject": "feat(phase36): Offline Central Engine Phase 3 FINAL — server restart, outage & offline-to-cloud recovery certification (36/36 suites, 116/116 tests) (CP-036)",
+    "commitSubject": "feat(phase37): UIOE Phase 1 — Migration 015 schema, 10 GBS products & templates, 3-month data-safe auto-lock & 4/8/12/Lifetime renewal engine (37/37 suites, 118/118 tests) (CP-037)",
     "recentFilesChanged": [
       ".build/build-checkpoints.json",
       ".build/build-history.json",
@@ -45,8 +45,20 @@
       ".build/build-state.json",
       ".build/last-deployment-report.json",
       ".build/validation-report.json",
-      "backend/src/tests/phase36-offline-central-engine.test.js",
-      "docs/DEPLOYMENT_REPORT.md"
+      "backend/src/developer/developer.service.js",
+      "backend/src/middleware/auth.middleware.js",
+      "backend/src/onboarding/template-catalog.seed.js",
+      "backend/src/tenants/billing.service.js",
+      "backend/src/tenants/countdown.engine.js",
+      "backend/src/tenants/provisioning.service.js",
+      "backend/src/tenants/tenant.repository.js",
+      "backend/src/tenants/tenant.routes.js",
+      "backend/src/tenants/tenant.service.js",
+      "backend/src/tests/database-migrations.test.js",
+      "backend/src/tests/phase37-uioe-schema-lock-policy.test.js",
+      "database/migrations/015_universal_onboarding_engine.sql",
+      "database/rollbacks/015_down.sql",
+      "database/seeders/seed_reference_catalogs.sql"
     ],
     "nodeVersion": "v24.15.0",
     "ciRunId": null,
@@ -82,7 +94,7 @@
     ]
   },
   "qualityAndTraceability": {
-    "completedPhases": 37,
+    "completedPhases": 38,
     "totalPhases": 42,
     "requirementsTotal": 93,
     "requirementsComplete": 93,
