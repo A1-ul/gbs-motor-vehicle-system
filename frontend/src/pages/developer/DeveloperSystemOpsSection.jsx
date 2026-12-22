@@ -4,6 +4,7 @@ import { Activity, Wrench, AlertTriangle, Terminal, Server, CheckCircle2, ArrowR
 import { apiRequest } from '../../services/api';
 import { subscribeConnectionState, probeCentralEngineNow } from '../../services/connectionMonitor';
 import EmptyState from '../../components/EmptyState';
+import DeveloperBiometricAuthPanel from '../../components/DeveloperBiometricAuthPanel';
 
 const REMOTE_ACTIONS = [
   { id: 'RUN_HEALTH_CHECK', label: 'Run Live Health Check' },
@@ -498,6 +499,9 @@ export default function DeveloperSystemOpsSection({
           </div>
         )}
       </div>
+
+      {/* CDE Phase 4: Explicit Developer Live Camera Quality Gate & Passkey Verification */}
+      <DeveloperBiometricAuthPanel />
     </div>
   );
 }

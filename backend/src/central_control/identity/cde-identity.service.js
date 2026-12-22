@@ -188,7 +188,7 @@ async function loginCentralDeveloper({
       action: earlyAlertTriggered ? 'CDE_EARLY_INTRUSION_ALERT_2_FAILURES' : 'CDE_LOGIN_INVALID_PASSWORD',
       ipAddress,
       deviceFingerprint,
-      severity: earlyAlertTriggered ? 'HIGH' : 'MEDIUM',
+      severity: earlyAlertTriggered ? 'HIGH' : 'WARNING',
       metadata: {
         identityId: identity.id,
         failedAttempts: attempt?.failed_login_attempts || 1,
