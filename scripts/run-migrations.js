@@ -9,6 +9,32 @@ const MIGRATIONS_DIR = path.resolve(__dirname, '../database/migrations');
 const ROLLBACKS_DIR = path.resolve(__dirname, '../database/rollbacks');
 const SEEDERS_DIR = path.resolve(__dirname, '../database/seeders');
 
+// Tightly-scoped, zero-data-loss reconciliations for verified in-place constraint metadata upgrades
+// (any other checksum mismatch still throws immediately as an integrity failure).
+const KNOWN_SAFE_MIGRATION_RECONCILIATIONS = {
+  '016': {
+    fromChecksum: 'f39bb832ace64e480c2fe564c2bcf09fa615baec22cd42a8e933b88df39228a9',
+    toChecksum: 'c821631698913caf2b1867c1074f70c0b7ed6a54daf22576df10ad43fdb7eaa1',
+    description: 'Upgrade Migration 016 cde_* foreign key constraints to DEFERRABLE INITIALLY IMMEDIATE',
+    reconcileSql: `
+      DO $$
+      DECLARE
+        fk RECORD;
+      BEGIN
+        FOR fk IN
+          SELECT conname, conrelid::regclass AS tbl
+          FROM pg_constraint
+          WHERE contype = 'f'
+            AND condeferrable = FALSE
+            AND conrelid::regclass::text LIKE 'cde_%'
+        LOOP
+          EXECUTE format('ALTER TABLE %s ALTER CONSTRAINT %I DEFERRABLE INITIALLY IMMEDIATE', fk.tbl, fk.conname);
+        END LOOP;
+      END $$;
+    `
+  }
+};
+
 function sha256(content) {
   return crypto.createHash('sha256').update(content, 'utf8').digest('hex');
 }
@@ -52,7 +78,26 @@ async function migrateUp(options = {}) {
       if (existingMap.has(version)) {
         const prev = existingMap.get(version);
         if (prev.checksum !== checksum) {
-          throw new Error(`Migration checksum mismatch for ${filename}! Existing=${prev.checksum}, Disk=${checksum}`);
+          const rule = KNOWN_SAFE_MIGRATION_RECONCILIATIONS[version];
+          if (rule && prev.checksum === rule.fromChecksum && checksum === rule.toChecksum) {
+            await client.query('BEGIN');
+            try {
+              await client.query(rule.reconcileSql);
+              await client.query(
+                'UPDATE public.schema_migrations SET checksum = $1 WHERE version = $2',
+                [checksum, version]
+              );
+              await client.query('COMMIT');
+              if (!options.silent) {
+                console.log(`[MIGRATE SYNC] Reconciled ${filename}: ${rule.description}`);
+              }
+            } catch (err) {
+              await client.query('ROLLBACK');
+              throw new Error(`Failed reconciling migration ${filename}: ${err.message}`);
+            }
+          } else {
+            throw new Error(`Migration checksum mismatch for ${filename}! Existing=${prev.checksum}, Disk=${checksum}`);
+          }
         }
         continue;
       }
