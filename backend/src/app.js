@@ -10,6 +10,7 @@ const { apiRateLimiter } = require('./middleware/rate-limit.middleware');
 const { demoContextMiddleware } = require('./middleware/demo-context.middleware');
 const { httpMetricsMiddleware } = require('./monitoring/http-metrics.middleware');
 const { notFoundHandler, errorHandler } = require('./middleware/error-handler.middleware');
+const { securityHardeningMiddleware } = require('./middleware/security-hardening.middleware');
 const { query } = require('./config/database');
 const v1Router = require('./api/v1.router');
 
@@ -65,7 +66,25 @@ function createApp() {
 
   app.use(
     helmet({
-      contentSecurityPolicy: false,
+      contentSecurityPolicy: {
+        useDefaults: true,
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'", "'unsafe-inline'"],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
+          imgSrc: ["'self'", 'data:', 'blob:', 'https://*.tile.openstreetmap.org', 'https://*.openstreetmap.org'],
+          connectSrc: ["'self'", 'ws:', 'wss:', 'https:'],
+          mediaSrc: ["'self'", 'blob:', 'data:'],
+          workerSrc: ["'self'", 'blob:'],
+          objectSrc: ["'none'"],
+          baseUri: ["'self'"],
+          frameAncestors: ["'none'"]
+        }
+      },
+      frameguard: { action: 'deny' },
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+      hsts: config.isProduction ? { maxAge: 31536000, includeSubDomains: true, preload: true } : false,
       crossOriginResourcePolicy: { policy: 'cross-origin' }
     })
   );
@@ -79,6 +98,7 @@ function createApp() {
     })
   );
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+  app.use(securityHardeningMiddleware);
 
   app.use(config.apiPrefix, httpMetricsMiddleware, apiRateLimiter, maintenanceGuard, demoContextMiddleware, v1Router);
 

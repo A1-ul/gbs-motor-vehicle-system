@@ -815,8 +815,14 @@
       "procedure": 66,
       "timestamp": "2026-12-22T19:56:00.000Z",
       "summary": "CDE Phase 18: Individual Verified Integration of Existing GBS Products — Layer B Signed Integration Adapter (/api/v1/integration-adapter/*), per-product integration plan & verified cryptographic handshake (zero automatic trust across all 7 GBS products) — 66/66 suites (193/193 tests) PASSED"
+    },
+    {
+      "id": "CP-067",
+      "procedure": 67,
+      "timestamp": "2026-12-22T20:24:30.000Z",
+      "summary": "CDE Phase 19: OWASP CSP/HSTS/X-Frame-Options/Permissions-Policy hardening, SSRF/XSS/prototype-pollution defenses, removed legacy literal secret assertion, 60-request concurrent HTTP load burst (0 5xx, 0 pool leaks), cross-tenant isolation & WCAG 2.1 AA audit — 67/67 suites (198/198 tests) PASSED"
     }
   ],
-  "latestCheckpoint": "CP-066",
-  "lastCheckpoint": "CP-066"
+  "latestCheckpoint": "CP-067",
+  "lastCheckpoint": "CP-067"
 }

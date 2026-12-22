@@ -2,6 +2,7 @@
 
 const { query } = require('../../config/database');
 const { encryptText, decryptText, randomHex, sha256Hex } = require('../../security/crypto.service');
+const { assertSafeOutboundUrl } = require('../../middleware/security-hardening.middleware');
 const devRepo = require('../../developer/developer.repository');
 const sdk = require('./gbs-integration.sdk');
 
@@ -79,6 +80,9 @@ async function registerNewSystem(actor, payload, { ipAddress = null } = {}) {
     throw httpError(409, 'SYSTEM_ID_ALREADY_EXISTS', `GBS system ${systemId} is already registered.`);
   }
 
+  const safeRepoUrl = payload.repositoryUrl ? assertSafeOutboundUrl(payload.repositoryUrl) : null;
+  const safeLiveUrl = payload.liveBaseUrl ? assertSafeOutboundUrl(payload.liveBaseUrl) : null;
+
   const ins = await query(
     `INSERT INTO cde_registered_systems
       (system_id, system_name, product_category, repository_url, live_base_url,
@@ -90,8 +94,8 @@ async function registerNewSystem(actor, payload, { ipAddress = null } = {}) {
       systemId,
       payload.systemName,
       String(payload.productCategory).toUpperCase(),
-      payload.repositoryUrl || null,
-      payload.liveBaseUrl || null,
+      safeRepoUrl,
+      safeLiveUrl,
       payload.healthEndpointPath || '/api/v1/health',
       payload.apiVersion || 'v1',
       JSON.stringify(payload.supportedCommands || ['LOCK', 'UNLOCK', 'SUSPEND', 'REACTIVATE', 'RENEW', 'REVOKE_LICENSE']),

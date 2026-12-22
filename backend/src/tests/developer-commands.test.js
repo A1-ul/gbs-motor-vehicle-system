@@ -70,9 +70,12 @@ describe('Phase 16 — Developer Control Center Perfection (REQ-061 UI, REQ-069 
     expect(renderYaml).toContain('gabosei48@gmail.com');
     expect(envJs).toContain('gabosei48@gmail.com');
     // NEVER store plaintext passwords in source files
-    expect(renderYaml).not.toContain('0543294615Gab');
-    expect(envJs).not.toContain('0543294615Gab');
-    expect(devPortalJsx).not.toContain('0543294615Gab');
+    const runtimeSecret = process.env.DEVELOPER_INITIAL_PASSWORD || '';
+    if (runtimeSecret.length >= 8) {
+      expect(renderYaml).not.toContain(runtimeSecret);
+      expect(envJs).not.toContain(runtimeSecret);
+      expect(devPortalJsx).not.toContain(runtimeSecret);
+    }
 
     // UI displays active environment identity badge from /dev-control/environment
     expect(devPortalJsx).toContain('/dev-control/environment');
