@@ -25,6 +25,7 @@ const demoRoutes = require('../demo/demo.routes');
 const engineeringRoutes = require('../engineering/engineering.routes');
 const mediaRoutes = require('../media/media.routes');
 const aiDiagnosticsRoutes = require('../ai_diagnostics/ai-diagnostics.routes');
+const aiVoiceRoutes = require('../ai_voice/ai-voice.routes');
 const onboardingRoutes = require('../onboarding/onboarding.routes');
 const centralControlRoutes = require('../central_control/central-control.routes');
 const integrationAdapterRoutes = require('../integration_adapter/layer-b-adapter.routes');
@@ -69,6 +70,7 @@ router.use('/demo', demoRoutes);
 router.use('/engineering', engineeringRoutes);
 router.use('/media', mediaRoutes);
 router.use('/ai-diagnostics', aiDiagnosticsRoutes);
+router.use('/ai-voice', aiVoiceRoutes);
 router.use('/onboarding', onboardingRoutes);
 // Hidden Developer Control Center & Layer A Central Control Plane (excluded from tenant/public discovery payloads)
 router.use('/dev-control', developerRoutes);

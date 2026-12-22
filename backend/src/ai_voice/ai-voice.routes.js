@@ -1,0 +1,36 @@
+'use strict';
+
+const express = require('express');
+const { z } = require('zod');
+const controller = require('./ai-voice.controller');
+const { authenticate } = require('../middleware/auth.middleware');
+const { enforceTenantIsolation } = require('../middleware/tenant-isolation.middleware');
+const { validateRequest } = require('../middleware/validation.middleware');
+
+const router = express.Router();
+
+const initSessionSchema = z.object({
+  sessionUid: z.string().max(64).optional().nullable(),
+  resumeLatest: z.boolean().optional(),
+  activeSystemId: z.string().max(80).optional(),
+  activeRoute: z.string().max(240).optional().nullable(),
+  activeMachineId: z.string().uuid().optional().nullable(),
+  languageCode: z.string().min(2).max(16).optional(),
+  voicePreferences: z.record(z.string(), z.any()).optional()
+});
+
+const prefsSchema = z.object({
+  languageCode: z.string().min(2).max(16).optional(),
+  activeRoute: z.string().max(240).optional().nullable(),
+  activeMachineId: z.string().uuid().optional().nullable(),
+  voicePreferences: z.record(z.string(), z.any()).optional()
+});
+
+// Strictly authenticated & tenant-isolated Universal GBS AI Voice Assistant routes
+router.use(authenticate, enforceTenantIsolation);
+
+router.get('/architecture/status', controller.architectureStatus);
+router.post('/sessions', validateRequest(initSessionSchema), controller.initSession);
+router.patch('/sessions/:sessionUid/preferences', validateRequest(prefsSchema), controller.updateSessionPreferences);
+
+module.exports = router;

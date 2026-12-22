@@ -74,11 +74,11 @@ describe('Phase 68 (FINAL) — CDE Phase 20: Complete 18-Document Production Pac
       .filter((f) => /^\d{3}_down\.sql$/.test(f))
       .sort();
 
-    expect(migFiles.length).toBe(26);
-    expect(rbFiles.length).toBe(26);
+    expect(migFiles.length).toBe(27);
+    expect(rbFiles.length).toBe(27);
 
     const dbMigs = await query('SELECT COUNT(*)::int AS cnt FROM schema_migrations');
-    expect(dbMigs.rows[0].cnt).toBe(26);
+    expect(dbMigs.rows[0].cnt).toBe(27);
 
     const trg = await query(
       `SELECT tgname FROM pg_trigger

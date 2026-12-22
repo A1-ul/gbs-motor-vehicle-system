@@ -1,6 +1,6 @@
 {
   "schemaVersion": "2.0.0",
-  "generatedAt": "2026-12-22T22:14:44.367Z",
+  "generatedAt": "2026-12-22T22:46:14.167Z",
   "hostingPolicy": {
     "officialCompanyEmail": "gabosei48@gmail.com",
     "exclusiveCloudProvider": "RENDER_ONLY",
@@ -16,12 +16,12 @@
     "policyDocument": "docs/GBS_HOSTING_POLICY.md"
   },
   "eightFieldSummary": {
-    "completedChanges": "feat(nav-phase3): CP-071 nested scroll containers, context state persistence & mobile/desktop scroll ergonomics",
+    "completedChanges": "docs(ai-voice-phase2): complete GBS systems, dashboards, APIs & auth boundaries audit",
     "githubPushStatus": "COMMITTED_ON_MAIN",
-    "commitId": "6470a88 (6470a8867dd7b74b5e29ad79936218fe27977781)",
+    "commitId": "cd07749 (cd07749d542a33e1fad74fe6d1f48fb486817a80)",
     "renderDeploymentStatus": "AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN",
     "frontendDeploymentStatus": "COMPILED_READY (2 dist assets)",
-    "backendDeploymentStatus": "VERIFIED_LOCAL_OR_CI (migrations=26, pairedRollbacks=26)",
+    "backendDeploymentStatus": "VERIFIED_LOCAL_OR_CI (migrations=27, pairedRollbacks=27)",
     "productionWebsiteUrl": "https://gbs-motor-vehicle-system.onrender.com",
     "anyErrorsEncountered": "None"
   },
@@ -34,30 +34,12 @@
     "plan": "Render Free Web Service + Neon Free PostgreSQL"
   },
   "release": {
-    "commit": "6470a8867dd7b74b5e29ad79936218fe27977781",
-    "shortSha": "6470a88",
+    "commit": "cd07749d542a33e1fad74fe6d1f48fb486817a80",
+    "shortSha": "cd07749",
     "branch": "main",
-    "commitSubject": "feat(nav-phase3): CP-071 nested scroll containers, context state persistence & mobile/desktop scroll ergonomics",
+    "commitSubject": "docs(ai-voice-phase2): complete GBS systems, dashboards, APIs & auth boundaries audit",
     "recentFilesChanged": [
-      ".build/build-checkpoints.json",
-      ".build/build-progress.json",
-      ".build/build-state.json",
-      ".build/last-deployment-report.json",
-      "backend/src/tests/phase71-page-navigation-engine-phase3.test.js",
-      "docs/DEPLOYMENT_REPORT.md",
-      "frontend/src/components/CableAndDiagnosticsPanel.jsx",
-      "frontend/src/components/ConsultationMeshPanel.jsx",
-      "frontend/src/components/EngineeringExpansionPanel.jsx",
-      "frontend/src/components/GlobalScrollRestorationManager.jsx",
-      "frontend/src/components/RepairAndVerificationPanel.jsx",
-      "frontend/src/hooks/useListState.js",
-      "frontend/src/index.css",
-      "frontend/src/pages/dashboards/AdminDashboard.jsx",
-      "frontend/src/pages/dashboards/EngineerDashboard.jsx",
-      "frontend/src/pages/dashboards/ManufacturerTechDashboard.jsx",
-      "frontend/src/pages/dashboards/MechanicDashboard.jsx",
-      "frontend/src/pages/dashboards/OperatorDashboard.jsx",
-      "frontend/src/pages/dashboards/VehicleOwnerDashboard.jsx"
+      "docs/ai_voice/PHASE_02_SYSTEMS_APIS_AND_AUTH_AUDIT.md"
     ],
     "nodeVersion": "v24.15.0",
     "ciRunId": null,
@@ -67,13 +49,13 @@
     "compiled": true,
     "status": "COMPILED_READY",
     "assetCount": 2,
-    "totalAssetBytes": 1509757
+    "totalAssetBytes": 1509092
   },
   "migrations": {
-    "upCount": 26,
-    "downCount": 26,
+    "upCount": 27,
+    "downCount": 27,
     "pairedRollbackComplete": true,
-    "latestMigration": "026_cde_backup_dr_deployments.sql",
+    "latestMigration": "027_universal_ai_voice_engine.sql",
     "files": [
       "001_enterprise_tenants_auth.sql",
       "002_developer_platform_locations.sql",
@@ -100,7 +82,8 @@
       "023_cde_conferencing_centre.sql",
       "024_cde_policies_notifications_gmail.sql",
       "025_cde_immutable_audit_monitoring.sql",
-      "026_cde_backup_dr_deployments.sql"
+      "026_cde_backup_dr_deployments.sql",
+      "027_universal_ai_voice_engine.sql"
     ]
   },
   "qualityAndTraceability": {
