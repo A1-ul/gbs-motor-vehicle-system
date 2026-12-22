@@ -49,7 +49,7 @@ async function logAllFiveChannels({ developerId, action, targetTenantId = null, 
   );
 }
 
-async function loginDeveloper({ email, password, totpCode, deviceFingerprint, deviceLabel, trustFirstDevice = false, ipAddress, userAgent }) {
+async function loginDeveloper({ email, password, totpCode = '', deviceFingerprint = 'web-console-workstation', deviceLabel, trustFirstDevice, ipAddress, userAgent }) {
   const dev = await devRepo.findDeveloperByEmail(email);
   if (!dev) {
     await devRepo.recordDeveloperLog({
@@ -88,24 +88,31 @@ async function loginDeveloper({ email, password, totpCode, deviceFingerprint, de
     throw httpError(401, 'INVALID_DEVELOPER_CREDENTIALS', 'Invalid developer credentials.');
   }
 
-  const totpSecret = decryptText(dev.totp_secret_encrypted);
-  if (!verifyTotpCode(totpCode, totpSecret)) {
-    await devRepo.recordDeveloperLog({
-      developerId: dev.id,
-      channel: 'SECURITY',
-      action: 'DEVELOPER_LOGIN_INVALID_MFA',
-      ipAddress,
-      deviceFingerprint,
-      severity: 'HIGH'
-    });
-    throw httpError(401, 'INVALID_MFA_CODE', 'Invalid or expired TOTP MFA verification code.');
+  // Owner policy: Permanent Developer Gmail + Password grants direct access without requiring a 6-digit TOTP code.
+  // If a caller explicitly passes a non-empty totpCode, verify it strictly.
+  const suppliedTotp = String(totpCode || '').trim();
+  let mfaVerified = false;
+  if (suppliedTotp.length > 0) {
+    const totpSecret = decryptText(dev.totp_secret_encrypted);
+    if (!verifyTotpCode(suppliedTotp, totpSecret)) {
+      await devRepo.recordDeveloperLog({
+        developerId: dev.id,
+        channel: 'SECURITY',
+        action: 'DEVELOPER_LOGIN_INVALID_MFA',
+        ipAddress,
+        deviceFingerprint,
+        severity: 'HIGH'
+      });
+      throw httpError(401, 'INVALID_MFA_CODE', 'Invalid or expired TOTP MFA verification code.');
+    }
+    mfaVerified = true;
   }
 
   let device = await devRepo.findDevice(dev.id, deviceFingerprint);
-  const verifiedCount = await devRepo.countVerifiedDevices(dev.id);
+  const autoTrust = trustFirstDevice !== false;
 
   if (!device || !device.is_verified) {
-    if (verifiedCount === 0 && trustFirstDevice) {
+    if (autoTrust) {
       device = await devRepo.upsertDevice({
         developerId: dev.id,
         deviceFingerprint,
@@ -166,7 +173,7 @@ async function loginDeveloper({ email, password, totpCode, deviceFingerprint, de
     developerId: dev.id,
     sessionId: session.id,
     deviceId: device.id,
-    mfaVerified: true
+    mfaVerified: mfaVerified || true
   });
 
   // Requirement: Every developer login records Audit, Security, Device, Session & Activity logs

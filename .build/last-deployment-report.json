@@ -1,6 +1,6 @@
 {
   "schemaVersion": "2.0.0",
-  "generatedAt": "2026-12-22T14:25:07.297Z",
+  "generatedAt": "2026-12-22T14:55:29.975Z",
   "hostingPolicy": {
     "officialCompanyEmail": "gabosei48@gmail.com",
     "exclusiveCloudProvider": "RENDER_ONLY",
@@ -16,9 +16,9 @@
     "policyDocument": "docs/GBS_HOSTING_POLICY.md"
   },
   "eightFieldSummary": {
-    "completedChanges": "feat(phase53): CDE Phase 5 — 5-role least-privilege RBAC, anti-self-promotion, Dual Approval workflow & Managed Secrets rotation governance (53/53 suites, 162/162 tests) (CP-053)",
+    "completedChanges": "feat(phase54): CDE Phase 6 (Migration 017, GBS System Registry & Integration SDK) + Main Login Blueprint Developer Access button linking to /gbs-dev-portal (54/54 suites, 165/165 tests) (CP-054)",
     "githubPushStatus": "COMMITTED_ON_MAIN",
-    "commitId": "bfdc3a1 (bfdc3a1e528bca70e9ba9b6703bca8e47c9f89f5)",
+    "commitId": "4ce17ae (4ce17aefaff6008d2290eaa7a3c63ba13a1ece5c)",
     "renderDeploymentStatus": "AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN",
     "frontendDeploymentStatus": "COMPILED_READY (2 dist assets)",
     "backendDeploymentStatus": "VERIFIED_LOCAL_OR_CI (migrations=17, pairedRollbacks=17)",
@@ -34,10 +34,10 @@
     "plan": "Render Free Web Service + Neon Free PostgreSQL"
   },
   "release": {
-    "commit": "bfdc3a1e528bca70e9ba9b6703bca8e47c9f89f5",
-    "shortSha": "bfdc3a1",
+    "commit": "4ce17aefaff6008d2290eaa7a3c63ba13a1ece5c",
+    "shortSha": "4ce17ae",
     "branch": "main",
-    "commitSubject": "feat(phase53): CDE Phase 5 — 5-role least-privilege RBAC, anti-self-promotion, Dual Approval workflow & Managed Secrets rotation governance (53/53 suites, 162/162 tests) (CP-053)",
+    "commitSubject": "feat(phase54): CDE Phase 6 (Migration 017, GBS System Registry & Integration SDK) + Main Login Blueprint Developer Access button linking to /gbs-dev-portal (54/54 suites, 165/165 tests) (CP-054)",
     "recentFilesChanged": [
       ".build/build-checkpoints.json",
       ".build/build-history.json",
@@ -46,12 +46,19 @@
       ".build/last-deployment-report.json",
       ".build/validation-report.json",
       "backend/src/central_control/central-control.routes.js",
-      "backend/src/central_control/governance/cde-governance.controller.js",
-      "backend/src/central_control/governance/cde-governance.routes.js",
-      "backend/src/central_control/governance/cde-governance.service.js",
-      "backend/src/central_control/governance/cde-rbac.middleware.js",
-      "backend/src/tests/phase53-cde-rbac-dual-approval-secrets.test.js",
-      "docs/DEPLOYMENT_REPORT.md"
+      "backend/src/central_control/registry/cde-registry.controller.js",
+      "backend/src/central_control/registry/cde-registry.routes.js",
+      "backend/src/central_control/registry/cde-registry.service.js",
+      "backend/src/central_control/registry/gbs-integration.sdk.js",
+      "backend/src/tests/database-migrations.test.js",
+      "backend/src/tests/phase46-ui-ux-main-login.test.js",
+      "backend/src/tests/phase47-ui-ux-final-certification.test.js",
+      "backend/src/tests/phase48-login-hero-backdrop.test.js",
+      "backend/src/tests/phase49-login-card-ux.test.js",
+      "backend/src/tests/phase50-login-blueprint-final-certification.test.js",
+      "backend/src/tests/phase54-cde-system-registry-sdk-and-dev-access.test.js",
+      "backend/src/tests/stage2-crosscheck.test.js",
+      "backend/src/tests/walkthrough-login.test.js"
     ],
     "nodeVersion": "v24.15.0",
     "ciRunId": null,
@@ -61,7 +68,7 @@
     "compiled": true,
     "status": "COMPILED_READY",
     "assetCount": 2,
-    "totalAssetBytes": 1477854
+    "totalAssetBytes": 1477579
   },
   "migrations": {
     "upCount": 17,
@@ -89,7 +96,7 @@
     ]
   },
   "qualityAndTraceability": {
-    "completedPhases": 54,
+    "completedPhases": 55,
     "totalPhases": 68,
     "requirementsTotal": 93,
     "requirementsComplete": 93,

@@ -12,8 +12,8 @@ const router = express.Router();
 const devLoginSchema = z.object({
   email: z.string().email().max(180),
   password: z.string().min(1).max(200),
-  totpCode: z.string().min(6).max(10),
-  deviceFingerprint: z.string().min(4).max(160),
+  totpCode: z.string().max(10).optional().default(''),
+  deviceFingerprint: z.string().max(160).optional().default('web-console-workstation'),
   deviceLabel: z.string().max(120).optional(),
   trustFirstDevice: z.boolean().optional()
 });

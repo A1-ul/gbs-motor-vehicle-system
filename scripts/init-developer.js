@@ -16,6 +16,14 @@ async function ensurePermanentDeveloperAccount(options = {}) {
   );
 
   if (existing.rows.length > 0) {
+    // Keep permanent developer password synchronized with runtime DEVELOPER_INITIAL_PASSWORD outside tests
+    if (!options.email && !config.isTest && initialPassword && initialPassword.length >= 10) {
+      const syncedHash = await hashPassword(initialPassword);
+      await query(
+        'UPDATE developer_accounts SET password_hash = $2, updated_at = NOW() WHERE id = $1',
+        [existing.rows[0].id, syncedHash]
+      );
+    }
     return {
       created: false,
       developer: existing.rows[0]

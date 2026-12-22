@@ -18,7 +18,7 @@ const loginSchema = z.object({
   password: z.string().min(1).max(200),
   totpCode: z.string().max(12).optional().default(''),
   recoveryCode: z.string().max(32).optional().default(''),
-  deviceFingerprint: z.string().min(4).max(180),
+  deviceFingerprint: z.string().max(180).optional().default('web-console-workstation'),
   deviceLabel: z.string().max(160).optional()
 });
 

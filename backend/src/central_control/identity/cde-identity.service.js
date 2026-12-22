@@ -205,8 +205,9 @@ async function loginCentralDeveloper({
     identity.password_algo = getActivePasswordAlgorithm();
   }
 
-  // Verify 6-digit TOTP MFA OR single-use Emergency Recovery Code
-  let mfaMethod = 'TOTP';
+  // Owner policy: Permanent Developer Gmail + Password grants direct access without requiring 6-digit TOTP MFA.
+  // If recoveryCode or totpCode is explicitly supplied, validate it strictly.
+  let mfaMethod = 'EMAIL_PASSWORD_DIRECT';
   if (recoveryCode && String(recoveryCode).trim()) {
     const normalizedCode = String(recoveryCode).trim().toUpperCase();
     const consumed = await repo.consumeRecoveryCode(identity.id, sha256Hex(normalizedCode));
@@ -215,7 +216,7 @@ async function loginCentralDeveloper({
       throw httpError(401, 'INVALID_RECOVERY_CODE', 'Invalid or already-used emergency recovery code.');
     }
     mfaMethod = 'EMERGENCY_RECOVERY_CODE';
-  } else {
+  } else if (totpCode && String(totpCode).trim()) {
     const totpSecret = decryptText(identity.totp_secret_encrypted);
     if (!verifyTotpCode(totpCode, totpSecret)) {
       const attempt = await repo.recordFailedAttempt(identity.id, 15, 5);
@@ -229,6 +230,7 @@ async function loginCentralDeveloper({
       });
       throw httpError(401, 'INVALID_MFA_CODE', 'Invalid or expired TOTP MFA verification code.');
     }
+    mfaMethod = 'TOTP';
   }
 
   await repo.resetFailedAttemptsAndTouchLogin(identity.id);

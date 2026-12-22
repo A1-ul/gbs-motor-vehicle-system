@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Shield, Building2, Users, Clock, MapPin, Activity, HardDrive, Database,
   Power, Lock, RefreshCw, CheckCircle2, AlertCircle, Layers, Menu, X,
-  Sun, Moon, Calendar, Maximize2, Minimize2, ChevronRight, Globe, ArrowUp
+  Sun, Moon, Calendar, Maximize2, Minimize2, ChevronRight, Globe, ArrowUp,
+  Eye, EyeOff, ArrowLeft
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -40,9 +41,7 @@ export default function HiddenDeveloperPortal() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [totpCode, setTotpCode] = useState('');
-  const [deviceFingerprint, setDeviceFingerprint] = useState('GBS-DEV-CONSOLE-BROWSER');
-  const [needsDeviceVerify, setNeedsDeviceVerify] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -156,22 +155,13 @@ export default function HiddenDeveloperPortal() {
     e.preventDefault();
     setErr('');
     try {
-      await loginDeveloper({ email, password, totpCode, deviceFingerprint, deviceLabel: 'Web Console Workstation' });
-      setNeedsDeviceVerify(false);
-    } catch (error) {
-      if (error.code === 'DEVICE_VERIFICATION_REQUIRED') {
-        setNeedsDeviceVerify(true);
-      }
-      setErr(error.message);
-    }
-  };
-
-  const handleVerifyDeviceAndRetry = async () => {
-    setErr('');
-    try {
-      await verifyDeveloperDevice({ email, password, totpCode, deviceFingerprint, deviceLabel: 'Web Console Workstation' });
-      await loginDeveloper({ email, password, totpCode, deviceFingerprint, deviceLabel: 'Web Console Workstation' });
-      setNeedsDeviceVerify(false);
+      await loginDeveloper({
+        email: email.trim(),
+        password,
+        deviceFingerprint: 'GBS-DEV-CONSOLE-BROWSER',
+        deviceLabel: 'Developer Web Console',
+        trustFirstDevice: true
+      });
     } catch (error) {
       setErr(error.message);
     }
@@ -195,40 +185,58 @@ export default function HiddenDeveloperPortal() {
             <div>
               <span className="text-xs font-mono text-[#F3CB6E] uppercase tracking-widest">RESTRICTED PLATFORM COMMAND CENTER</span>
               <h1 className="text-3xl font-extrabold text-white mt-1">GBS UIMDES Developer Vault</h1>
-              <p className="text-xs text-[#FCE8B2] mt-1">Requires verified permanent Developer account, hardware device fingerprint &amp; rotating TOTP MFA.</p>
+              <p className="text-xs text-[#FCE8B2] mt-1">Sign in directly with your authorized permanent GBS Developer Gmail and password.</p>
             </div>
           </div>
         </div>
 
         <div className="flex items-center justify-center p-6">
           <form onSubmit={handleLogin} className="gbs-panel p-6 max-w-md w-full space-y-4">
-            <div className="flex items-center gap-3 pb-2 border-b" style={{ borderColor: 'var(--gbs-border)' }}>
-              <GbsSystemLogo size={42} />
-              <div>
-                <div className="flex items-center gap-1.5 font-extrabold text-sm" style={{ color: isDark ? '#F3CB6E' : '#6B0D18' }}>
-                  <Lock className="w-4 h-4" />
-                  <span>Developer Control Center Vault</span>
+            <div className="flex items-center justify-between gap-3 pb-2 border-b" style={{ borderColor: 'var(--gbs-border)' }}>
+              <div className="flex items-center gap-3">
+                <GbsSystemLogo size={42} />
+                <div>
+                  <div className="flex items-center gap-1.5 font-extrabold text-sm" style={{ color: isDark ? '#F3CB6E' : '#6B0D18' }}>
+                    <Lock className="w-4 h-4" />
+                    <span>Developer Control Center</span>
+                  </div>
+                  <p className="text-[11px] opacity-75">Direct Developer Gmail &amp; Password Sign-In</p>
                 </div>
-                <p className="text-[11px] opacity-75">MFA + Trusted Workstation Verification</p>
               </div>
+              <Link to="/login" className="text-[11px] font-bold inline-flex items-center gap-1 hover:underline" style={{ color: isDark ? '#F3CB6E' : '#6B0D18' }}>
+                <ArrowLeft className="w-3.5 h-3.5" /> Main Login
+              </Link>
             </div>
             {err && <div className="p-2.5 rounded bg-red-500/15 border border-red-500/40 text-xs text-red-700 dark:text-red-200">{err}</div>}
-            <div><label className="gbs-label" htmlFor="dev-email">Developer Email</label><input id="dev-email" name="email" autoComplete="username" required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="developer@organization.com" className="gbs-input" /></div>
-            <div><label className="gbs-label" htmlFor="dev-pass">Password</label><input id="dev-pass" name="password" autoComplete="current-password" required type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="gbs-input" /></div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><label className="gbs-label">6-Digit TOTP MFA</label><input required value={totpCode} onChange={(e) => setTotpCode(e.target.value)} className="gbs-input font-mono" /></div>
-              <div><label className="gbs-label">Device Fingerprint</label><input required value={deviceFingerprint} onChange={(e) => setDeviceFingerprint(e.target.value)} className="gbs-input font-mono" /></div>
+            <div>
+              <label className="gbs-label" htmlFor="dev-email">Developer Gmail</label>
+              <input id="dev-email" name="email" autoComplete="username" required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Enter your permanent developer Gmail" className="gbs-input" />
             </div>
-            <button type="submit" className="gbs-btn-primary w-full py-2.5">Verify MFA &amp; Enter Command Center</button>
-            {needsDeviceVerify && (
-              <button
-                type="button"
-                onClick={handleVerifyDeviceAndRetry}
-                className="gbs-btn-gold w-full py-2 text-xs"
-              >
-                Trust &amp; Verify Workstation Device with MFA
-              </button>
-            )}
+            <div>
+              <label className="gbs-label" htmlFor="dev-pass">Password</label>
+              <div className="relative">
+                <input
+                  id="dev-pass"
+                  name="password"
+                  autoComplete="current-password"
+                  required
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your permanent developer password"
+                  className="gbs-input pr-10"
+                />
+                <button
+                  type="button"
+                  aria-label={showPassword ? 'Hide Password' : 'Show Password'}
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-3 top-2.5 opacity-70 hover:opacity-100"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+            <button type="submit" className="gbs-btn-primary w-full py-2.5">Sign In to Developer Control Center</button>
           </form>
         </div>
       </div>

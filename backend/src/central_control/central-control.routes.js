@@ -5,6 +5,7 @@ const identityRoutes = require('./identity/cde-identity.routes');
 const verificationRoutes = require('./verification/cde-verification.routes');
 const governanceRoutes = require('./governance/cde-governance.routes');
 const registryRoutes = require('./registry/cde-registry.routes');
+const globalTenantsRoutes = require('./tenants/cde-global-tenants.routes');
 
 const router = express.Router();
 
@@ -13,5 +14,6 @@ router.use('/identity', identityRoutes);
 router.use('/verification', verificationRoutes);
 router.use('/governance', governanceRoutes);
 router.use('/registry', registryRoutes);
+router.use('/tenants', globalTenantsRoutes);
 
 module.exports = router;
