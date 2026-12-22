@@ -12,6 +12,7 @@ import FleetHistoryPanel from '../../components/FleetHistoryPanel';
 import AiMediaDiagnosticsPanel from '../../components/AiMediaDiagnosticsPanel';
 import EmptyState from '../../components/EmptyState';
 import { useListState } from '../../hooks/useListState';
+import { useDashboardModuleRoute } from '../../hooks/useDashboardModuleRoute';
 import { apiRequest } from '../../services/api';
 import { connectNamespace } from '../../services/socket';
 
@@ -29,9 +30,12 @@ const NAV = [
 ];
 
 export default function AdminDashboard() {
-  const { getParam, setParam, currentUrl } = useListState({ tab: 'overview', role: '' });
-  const tab = getParam('tab') || 'overview';
-  const setTab = (nextTab) => setParam('tab', nextTab);
+  const { tab, setTab, homePath, homeTab, currentUrl } = useDashboardModuleRoute({
+    basePath: '/dashboard/admin',
+    homeTab: 'overview',
+    navItems: NAV
+  });
+  const { getParam, setParam } = useListState({ role: '' });
   const selectedRoleDrop = getParam('role') || '';
   const setSelectedRoleDrop = (nextRole) => setParam('role', nextRole);
   const [roleCounts, setRoleCounts] = useState(null);
@@ -133,6 +137,8 @@ export default function AdminDashboard() {
       navItems={NAV}
       activeTab={tab}
       onTabChange={setTab}
+      homeTabId={homeTab}
+      homePath={homePath}
       machines={machines}
     >
       {msg && <div className="p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-200">{msg}</div>}

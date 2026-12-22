@@ -11,7 +11,7 @@ import EngineeringExpansionPanel from '../../components/EngineeringExpansionPane
 import AiMediaDiagnosticsPanel from '../../components/AiMediaDiagnosticsPanel';
 import EmptyState from '../../components/EmptyState';
 import { useLiveQuery } from '../../hooks/useLiveQuery';
-import { useListState } from '../../hooks/useListState';
+import { useDashboardModuleRoute } from '../../hooks/useDashboardModuleRoute';
 import { apiRequest } from '../../services/api';
 
 const NAV = [
@@ -25,9 +25,11 @@ const NAV = [
 ];
 
 export default function MechanicDashboard() {
-  const { getParam, setParam, currentUrl } = useListState({ tab: 'home' });
-  const tab = getParam('tab') || 'home';
-  const setTab = (nextTab) => setParam('tab', nextTab);
+  const { tab, setTab, homePath, homeTab, currentUrl } = useDashboardModuleRoute({
+    basePath: '/dashboard/mechanic',
+    homeTab: 'home',
+    navItems: NAV
+  });
   const [selectedMachineId, setSelectedMachineId] = useState('');
   const [faults, setFaults] = useState([]);
   const [notifications, setNotifications] = useState([]);
@@ -65,6 +67,8 @@ export default function MechanicDashboard() {
       navItems={NAV}
       activeTab={tab}
       onTabChange={setTab}
+      homeTabId={homeTab}
+      homePath={homePath}
       machines={machines}
     >
       {tab === 'home' && (

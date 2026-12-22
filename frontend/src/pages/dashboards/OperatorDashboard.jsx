@@ -8,7 +8,7 @@ import HeavyDutyPanel from '../../components/HeavyDutyPanel';
 import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
 import AiMediaDiagnosticsPanel from '../../components/AiMediaDiagnosticsPanel';
 import EmptyState from '../../components/EmptyState';
-import { useListState } from '../../hooks/useListState';
+import { useDashboardModuleRoute } from '../../hooks/useDashboardModuleRoute';
 import { apiRequest } from '../../services/api';
 
 const NAV = [
@@ -20,9 +20,11 @@ const NAV = [
 ];
 
 export default function OperatorDashboard() {
-  const { getParam, setParam, currentUrl } = useListState({ tab: 'safety' });
-  const tab = getParam('tab') || 'safety';
-  const setTab = (nextTab) => setParam('tab', nextTab);
+  const { tab, setTab, homePath, homeTab, currentUrl } = useDashboardModuleRoute({
+    basePath: '/dashboard/operator',
+    homeTab: 'safety',
+    navItems: NAV
+  });
   const [machines, setMachines] = useState([]);
   const [selectedMachineId, setSelectedMachineId] = useState('');
   const [faults, setFaults] = useState([]);
@@ -62,6 +64,8 @@ export default function OperatorDashboard() {
       navItems={NAV}
       activeTab={tab}
       onTabChange={setTab}
+      homeTabId={homeTab}
+      homePath={homePath}
       machines={machines}
     >
       {tab === 'safety' && (

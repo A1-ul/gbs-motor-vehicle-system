@@ -163,9 +163,17 @@ export default function App() {
             )}
           />
 
-          {/* Role Dashboards */}
+          {/* Role Dashboards & Dedicated Per-Module Page Routes (CP-070 — Excludes Developer Portal) */}
           <Route
             path="/dashboard/admin"
+            element={(
+              <ProtectedRoleRoute allowedRoles={['TENANT_ADMIN']}>
+                <AdminDashboard />
+              </ProtectedRoleRoute>
+            )}
+          />
+          <Route
+            path="/dashboard/admin/:moduleId"
             element={(
               <ProtectedRoleRoute allowedRoles={['TENANT_ADMIN']}>
                 <AdminDashboard />
@@ -181,7 +189,23 @@ export default function App() {
             )}
           />
           <Route
+            path="/dashboard/engineer/:moduleId"
+            element={(
+              <ProtectedRoleRoute allowedRoles={['ENGINEER']}>
+                <EngineerDashboard />
+              </ProtectedRoleRoute>
+            )}
+          />
+          <Route
             path="/dashboard/mechanic"
+            element={(
+              <ProtectedRoleRoute allowedRoles={['MECHANIC']}>
+                <MechanicDashboard />
+              </ProtectedRoleRoute>
+            )}
+          />
+          <Route
+            path="/dashboard/mechanic/:moduleId"
             element={(
               <ProtectedRoleRoute allowedRoles={['MECHANIC']}>
                 <MechanicDashboard />
@@ -197,6 +221,14 @@ export default function App() {
             )}
           />
           <Route
+            path="/dashboard/oem-tech/:moduleId"
+            element={(
+              <ProtectedRoleRoute allowedRoles={['MANUFACTURER_TECH']}>
+                <ManufacturerTechDashboard />
+              </ProtectedRoleRoute>
+            )}
+          />
+          <Route
             path="/dashboard/operator"
             element={(
               <ProtectedRoleRoute allowedRoles={['OPERATOR']}>
@@ -205,7 +237,23 @@ export default function App() {
             )}
           />
           <Route
+            path="/dashboard/operator/:moduleId"
+            element={(
+              <ProtectedRoleRoute allowedRoles={['OPERATOR']}>
+                <OperatorDashboard />
+              </ProtectedRoleRoute>
+            )}
+          />
+          <Route
             path="/dashboard/owner"
+            element={(
+              <ProtectedRoleRoute allowedRoles={['VEHICLE_OWNER']}>
+                <VehicleOwnerDashboard />
+              </ProtectedRoleRoute>
+            )}
+          />
+          <Route
+            path="/dashboard/owner/:moduleId"
             element={(
               <ProtectedRoleRoute allowedRoles={['VEHICLE_OWNER']}>
                 <VehicleOwnerDashboard />

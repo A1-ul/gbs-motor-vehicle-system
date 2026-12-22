@@ -1,6 +1,6 @@
 {
   "schemaVersion": "2.0.0",
-  "generatedAt": "2026-12-22T21:19:39.602Z",
+  "generatedAt": "2026-12-22T21:36:33.225Z",
   "hostingPolicy": {
     "officialCompanyEmail": "gabosei48@gmail.com",
     "exclusiveCloudProvider": "RENDER_ONLY",
@@ -16,9 +16,9 @@
     "policyDocument": "docs/GBS_HOSTING_POLICY.md"
   },
   "eightFieldSummary": {
-    "completedChanges": "fix(tests): close demo pool, redis & keep-alive sockets in phase67 for clean CI exit",
+    "completedChanges": "refactor(nav-phase1): pass excludedPrefixes via App.jsx for strict REQ-080 compliance",
     "githubPushStatus": "COMMITTED_ON_MAIN",
-    "commitId": "4b30f57 (4b30f57fcca004fb611d8b1de05ffd1468f4a791)",
+    "commitId": "908a28e (908a28e75d1d48ee1e084deb7dc1086a723e5711)",
     "renderDeploymentStatus": "AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN",
     "frontendDeploymentStatus": "COMPILED_READY (2 dist assets)",
     "backendDeploymentStatus": "VERIFIED_LOCAL_OR_CI (migrations=26, pairedRollbacks=26)",
@@ -34,12 +34,15 @@
     "plan": "Render Free Web Service + Neon Free PostgreSQL"
   },
   "release": {
-    "commit": "4b30f57fcca004fb611d8b1de05ffd1468f4a791",
-    "shortSha": "4b30f57",
+    "commit": "908a28e75d1d48ee1e084deb7dc1086a723e5711",
+    "shortSha": "908a28e",
     "branch": "main",
-    "commitSubject": "fix(tests): close demo pool, redis & keep-alive sockets in phase67 for clean CI exit",
+    "commitSubject": "refactor(nav-phase1): pass excludedPrefixes via App.jsx for strict REQ-080 compliance",
     "recentFilesChanged": [
-      "backend/src/tests/phase67-cde-security-penetration-performance.test.js"
+      "backend/src/tests/phase69-page-navigation-engine-phase1.test.js",
+      "frontend/src/App.jsx",
+      "frontend/src/components/GlobalScrollRestorationManager.jsx",
+      "frontend/src/components/ScrollNavControls.jsx"
     ],
     "nodeVersion": "v24.15.0",
     "ciRunId": null,
@@ -49,7 +52,7 @@
     "compiled": true,
     "status": "COMPILED_READY",
     "assetCount": 2,
-    "totalAssetBytes": 1504714
+    "totalAssetBytes": 1508220
   },
   "migrations": {
     "upCount": 26,
@@ -86,7 +89,7 @@
     ]
   },
   "qualityAndTraceability": {
-    "completedPhases": 69,
+    "completedPhases": 70,
     "totalPhases": 72,
     "requirementsTotal": 93,
     "requirementsComplete": 93,

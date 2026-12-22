@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   BookOpen,
   ArrowUp,
+  ArrowRight,
   Sun,
   Moon,
   Calendar,
@@ -27,6 +28,7 @@ import { useTheme } from '../context/ThemeContext';
 import { apiRequest } from '../services/api';
 import { connectNamespace } from '../services/socket';
 import GbsSystemLogo from './GbsSystemLogo';
+import BackButton from './BackButton';
 import GuideAndVoiceDrawer from './GuideAndVoiceDrawer';
 import OfflineSyncBar from './OfflineSyncBar';
 
@@ -37,6 +39,8 @@ export default function AppShell({
   navItems = [],
   activeTab,
   onTabChange,
+  homeTabId = null,
+  homePath = null,
   machines = [],
   children
 }) {
@@ -112,6 +116,10 @@ export default function AppShell({
   const roleInfo = ROLE_META[user?.roleCode] || { label: user?.roleCode || 'User', image: '/assets/images/login-engineer.png' };
   const dateDisplay = nowClock.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
   const timeDisplay = nowClock.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const resolvedHomeTab = homeTabId || navItems[0]?.id || null;
+  const resolvedHomePath = homePath || ROLE_ROUTE_MAP[user?.roleCode] || '/login';
+  const isDedicatedModulePage = Boolean(resolvedHomeTab && activeTab && activeTab !== resolvedHomeTab);
+  const activeNavMeta = navItems.find((item) => item.id === activeTab) || null;
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row" style={{ backgroundColor: 'var(--gbs-canvas)', color: 'var(--gbs-text)' }}>
@@ -153,8 +161,8 @@ export default function AppShell({
           <span>All diagnostic &amp; repair methods active with live safety guidance.</span>
         </div>
 
-        {/* Orderly Tab Navigation */}
-        <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+        {/* Orderly Tab Navigation (Each item opens its own dedicated page route) */}
+        <nav data-scroll-container="gbs-sidebar-nav" className="flex-1 overflow-y-auto p-3 space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -480,6 +488,49 @@ export default function AppShell({
 
         {/* Main Workspace Canvas */}
         <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+          {isDedicatedModulePage && activeNavMeta && (
+            <div
+              className="gbs-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-[#D49A2A]"
+              aria-label="Dedicated Module Page Navigation Bar"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <BackButton fallbackTo={resolvedHomePath} label="Back" />
+                <button
+                  type="button"
+                  onClick={() => navigate(1)}
+                  aria-label="Forward"
+                  title="Go Forward"
+                  className="inline-flex items-center justify-center p-2 rounded-lg border border-[#D49A2A]/50 hover:bg-[#D49A2A]/15 transition shrink-0"
+                >
+                  <ArrowRight className="w-4 h-4 text-[#8B1422] dark:text-[#F3CB6E]" />
+                </button>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-[11px] opacity-80">
+                    <Link to={resolvedHomePath} className="hover:underline font-semibold">
+                      {navItems[0]?.label || 'Dashboard Home'}
+                    </Link>
+                    <span>/</span>
+                    <span className="font-bold text-[#8B1422] dark:text-[#F3CB6E] truncate">{activeNavMeta.label}</span>
+                  </div>
+                  <h2 className="text-base sm:text-lg font-black truncate" style={{ color: isDark ? '#FAF4EB' : '#48060E' }}>
+                    {activeNavMeta.label}
+                  </h2>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Link to={resolvedHomePath} className="gbs-btn-secondary py-1.5 px-3 text-xs">
+                  Dashboard Home
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })}
+                  className="gbs-btn-secondary py-1.5 px-2.5 text-xs"
+                >
+                  Scroll Down
+                </button>
+              </div>
+            </div>
+          )}
           {children}
         </main>
 

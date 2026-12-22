@@ -7,7 +7,7 @@ import RepairAndVerificationPanel from '../../components/RepairAndVerificationPa
 import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
 import AiMediaDiagnosticsPanel from '../../components/AiMediaDiagnosticsPanel';
 import EmptyState from '../../components/EmptyState';
-import { useListState } from '../../hooks/useListState';
+import { useDashboardModuleRoute } from '../../hooks/useDashboardModuleRoute';
 import { apiRequest, downloadProtectedFile } from '../../services/api';
 
 const NAV = [
@@ -19,9 +19,11 @@ const NAV = [
 ];
 
 export default function VehicleOwnerDashboard() {
-  const { getParam, setParam, currentUrl } = useListState({ tab: 'summary' });
-  const tab = getParam('tab') || 'summary';
-  const setTab = (nextTab) => setParam('tab', nextTab);
+  const { tab, setTab, homePath, homeTab, currentUrl } = useDashboardModuleRoute({
+    basePath: '/dashboard/owner',
+    homeTab: 'summary',
+    navItems: NAV
+  });
   const [machines, setMachines] = useState([]);
   const [selectedMachineId, setSelectedMachineId] = useState('');
   const [faults, setFaults] = useState([]);
@@ -64,6 +66,8 @@ export default function VehicleOwnerDashboard() {
       navItems={NAV}
       activeTab={tab}
       onTabChange={setTab}
+      homeTabId={homeTab}
+      homePath={homePath}
       machines={machines}
     >
       {tab === 'summary' && (

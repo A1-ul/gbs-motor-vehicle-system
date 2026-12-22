@@ -833,8 +833,14 @@
       "procedure": 69,
       "timestamp": "2026-12-22T21:19:00.000Z",
       "summary": "Page Navigation Engine Phase 1 + Permanent Developer Login Production Fix: One-way salted bcrypt hash sync across Layer A/B (zero plaintext password in Git), GlobalScrollRestorationManager (windowX/Y + nested containers + MutationObserver POP restore, excluding Developer Dashboard), history-consistent BackButton, DetailPageLayout POP preservation, floating ScrollNavControls & GlobalImagePreviewProvider click-to-preview zoom lightbox"
+    },
+    {
+      "id": "CP-070",
+      "procedure": 70,
+      "timestamp": "2026-12-22T21:36:30.000Z",
+      "summary": "Page Navigation Engine Phase 2: Dedicated :moduleId internal page routes across all 6 institutional dashboards (useDashboardModuleRoute PUSH history + AppShell Dedicated Module Page Navigation Bar with Back, Forward, Breadcrumb & Scroll Down; Developer Dashboard 100% excluded)"
     }
   ],
-  "latestCheckpoint": "CP-069",
-  "lastCheckpoint": "CP-069"
+  "latestCheckpoint": "CP-070",
+  "lastCheckpoint": "CP-070"
 }

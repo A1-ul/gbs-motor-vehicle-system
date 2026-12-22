@@ -1,14 +1,14 @@
 # GBS UIMDES — Automated Deployment Verification Report
 
-> Generated automatically at `2026-12-22T21:19:39.602Z` by `scripts/deploy-report.js` (REQ-070 & Second Command Section 5.5).
+> Generated automatically at `2026-12-22T21:36:33.225Z` by `scripts/deploy-report.js` (REQ-070 & Second Command Section 5.5).
 
 ## 1. Mandatory 8-Field Automatic Deployment Report
 
 | # | Required Field | Verified Value |
 |---|---|---|
-| 1 | **Completed Changes** | fix(tests): close demo pool, redis & keep-alive sockets in phase67 for clean CI exit |
+| 1 | **Completed Changes** | refactor(nav-phase1): pass excludedPrefixes via App.jsx for strict REQ-080 compliance |
 | 2 | **GitHub Push Status** | `COMMITTED_ON_MAIN` |
-| 3 | **Commit ID** | `4b30f57 (4b30f57fcca004fb611d8b1de05ffd1468f4a791)` on `main` |
+| 3 | **Commit ID** | `908a28e (908a28e75d1d48ee1e084deb7dc1086a723e5711)` on `main` |
 | 4 | **Render Deployment Status** | `AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN` (`gbs-motor-vehicle-system` / `srv-dchiillg1s2s73ert8ug`) |
 | 5 | **Frontend Deployment Status** | `COMPILED_READY (2 dist assets)` |
 | 6 | **Backend Deployment Status** | `VERIFIED_LOCAL_OR_CI (migrations=26, pairedRollbacks=26)` |
@@ -28,7 +28,7 @@
 
 - **Forward Migrations:** `26` (latest: `026_cde_backup_dr_deployments.sql`)
 - **Paired Rollback Scripts (`database/rollbacks/*_down.sql`):** `26` (all paired: `true`)
-- **Build Phases Completed:** `69 / 72`
+- **Build Phases Completed:** `70 / 72`
 - **Core Requirements Complete:** `93 / 93` (Pending: `0`)
 
 ## 4. Live Production Probe Details
