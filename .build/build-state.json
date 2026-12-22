@@ -1,8 +1,8 @@
 {
   "system": "GBS_MOTOR_VEHICLE_SYSTEM",
-  "status": "LOGIN_BLUEPRINT_PHASE_1_COMPLETE_CP048",
-  "currentPhase": 48,
-  "currentProcedure": 48,
+  "status": "LOGIN_BLUEPRINT_PHASE_2_COMPLETE_CP049",
+  "currentPhase": 49,
+  "currentProcedure": 49,
   "moduleSystemBackend": "CommonJS",
   "databaseEngine": "PostgreSQL 18 (123 domain tables + schema_migrations, 15 migrations)",
   "apiChanges": [
@@ -61,7 +61,8 @@
     "UI/UX Engine Phase 3 (HiddenDeveloperPortal.jsx & all 22 DetailPageLayout pages): upgraded Developer Control Center with Royal Crimson & Gold sidebar, GbsSystemLogo, Light/Dark toggles, live clock, Fullscreen toggle, executive KpiStatGrid, all 8 orderly Developer tabs & strict Sign Out -> /login; all Dashboards UI & UX are now 100% complete and ready for Main Login Page redesign",
     "UI/UX Engine Phase 4 (MainLoginPage.jsx, RoleAuthPage.jsx, PublicPortalPage.jsx): redesigned Main Login Page (/login) matching MAIN PAGE LOGIN UI and UX.PNG using the actual GBS UIMDES system crest (GbsSystemLogo, NOT blueprint globe), 4-pillar trust bar, Remember Me, password show/hide toggle, crimson/gold footer & harmonized RoleAuthPage/PublicPortalPage with Light/Dark controls and zero hidden-portal exposure",
     "UI/UX Engine Phase 5 FINAL (DetailPageLayout.jsx GbsSystemLogo crest, phase47-ui-ux-final-certification.test.js, docs/UI_UX_ENGINE_CERTIFICATION.md): certified Royal Crimson/Gold Light/Dark uniformity, authentic GbsSystemLogo crest across Main Login, Public Portal, Role Auth, 6 Role Dashboards, Hidden Developer Control Center (8 tabs) & all 22 Detail Pages, strict Sign Out -> /login everywhere, zero mock data, zero hidden-portal leaks & 47/47 Jest suites (145/145 tests PASSED)",
-    "Main Login Blueprint Phase 1 (login-hero-headquarters.jpg, MainLoginPage.jsx full-bleed architectural hero backdrop, sweeping metallic silver/gold/crimson S-curve SVG ribbons, translucent golden-amber 4-pillar Trust Bar, twin gold medallion hairlines & authentic GbsSystemLogo crest): 48/48 Jest suites (147/147 tests PASSED)"
+    "Main Login Blueprint Phase 1 (login-hero-headquarters.jpg, MainLoginPage.jsx full-bleed architectural hero backdrop, sweeping metallic silver/gold/crimson S-curve SVG ribbons, translucent golden-amber 4-pillar Trust Bar, twin gold medallion hairlines & authentic GbsSystemLogo crest): 48/48 Jest suites (147/147 tests PASSED)",
+    "Main Login Blueprint Phase 2 (MainLoginPage.jsx formatLoginError plain-English approval/role/tenant/lockout feedback, per-role ROLE_GUIDANCE hints, Escape-dismissible Forgot Password recovery modal, diagonal burnished-gold footer ribbon & Option B strictly hidden Developer Portal): 49/49 Jest suites (149/149 tests PASSED)"
   ],
   "errorsDiscovered": [
     "Chrome DevTools Live UI Audit caught 403 CORS block on Vite <script crossorigin> / <link crossorigin> asset requests when serving on non-default local ports (e.g. 127.0.0.1:5055) or cloud origins",
@@ -76,9 +77,9 @@
     "database.js normalizes sslmode/channel_binding params with explicit TLS (rejectUnauthorized: false) and 10s connect timeout; env.js auto-enables SSL for neon.tech/supabase hosts"
   ],
   "unresolvedErrors": [],
-  "lastCompletedTask": "Main Login Blueprint Phase 1 (Procedure 48 / CP-048): Full-bleed sunlit GBS headquarters architectural hero backdrop (login-hero-headquarters.jpg), sweeping silver/gold/crimson S-curve SVG ribbons, translucent golden-amber 4-pillar Trust Bar & authentic GbsSystemLogo crest; 48/48 Jest suites (147/147 tests) PASSED + Vite COMPILED_READY",
-  "exactNextTask": "Await owner approval & Developer Access choice (Option A vs Option B) to begin Main Login Blueprint Phase 2 (Procedure 49): Exact Blueprint Sign-In Card interactive flows, Forgot Password guided recovery & Developer Access preference.",
-  "lastUpdated": "2026-12-22T12:09:00.000Z",
+  "lastCompletedTask": "Main Login Blueprint Phase 2 (Procedure 49 / CP-049): Plain-English login error guidance, per-role scope hints, accessible Forgot Password recovery modal, diagonal gold footer ribbon & Option B hidden portal preserved; 49/49 Jest suites (149/149 tests) PASSED + Vite COMPILED_READY",
+  "exactNextTask": "Await owner approval to begin Main Login Blueprint Phase 3 (Procedure 50 — FINAL): Final responsive QA, full 50-suite regression, GitHub CI & live Render visual certification.",
+  "lastUpdated": "2026-12-22T12:20:45.000Z",
   "liveUrl": "https://gbs-motor-vehicle-system.onrender.com",
   "githubRepository": "https://github.com/A1-ul/gbs-motor-vehicle-system",
   "renderService": "gbs-motor-vehicle-system (srv-dchiillg1s2s73ert8ug, Free, Oregon, Blueprint exs-dchifm1ksfps7398kfu0)",

@@ -306,6 +306,12 @@
       "phase": 48,
       "summary": "Main Login Blueprint Phase 1 (Procedure 48): Generated & installed sunlit GBS headquarters architectural hero backdrop (login-hero-headquarters.jpg), upgraded MainLoginPage.jsx with full-bleed hero, sweeping silver/gold/crimson S-curve ribbons, translucent golden 4-pillar Trust Bar & authentic GbsSystemLogo crest (48/48 suites, 147/147 tests PASSED).",
       "timestamp": "2026-12-22T12:09:00.000Z"
+    },
+    {
+      "checkpoint": "CP-049",
+      "phase": 49,
+      "summary": "Main Login Blueprint Phase 2 (Procedure 49): Added plain-English formatLoginError guidance, per-role ROLE_GUIDANCE hints, Escape-dismissible Forgot Password recovery modal & diagonal gold footer ribbon on MainLoginPage.jsx (49/49 suites, 149/149 tests PASSED).",
+      "timestamp": "2026-12-22T12:20:45.000Z"
     }
   ]
 }

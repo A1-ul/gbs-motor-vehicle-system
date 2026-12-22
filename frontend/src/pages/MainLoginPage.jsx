@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  AlertCircle,
   ArrowLeft,
   Building2,
   CheckCircle2,
@@ -10,6 +11,7 @@ import {
   Headphones,
   Handshake,
   HelpCircle,
+  KeyRound,
   Lock,
   LogIn,
   Mail,
@@ -18,13 +20,61 @@ import {
   TrendingUp,
   User,
   UserPlus,
-  Users
+  Users,
+  X
 } from 'lucide-react';
 import { useAuth, ROLE_META, ROLE_ROUTE_MAP } from '../context/AuthContext';
 import GbsSystemLogo from '../components/GbsSystemLogo';
 
 const ROLE_OPTIONS = Object.entries(ROLE_META);
 const REMEMBER_KEY = 'gbs_login_remember_v1';
+
+const ROLE_GUIDANCE = {
+  TENANT_ADMIN: 'Manage staff approvals, fleet records, billing & organization settings.',
+  ENGINEER: 'Run full diagnostics, 3D digital twins, AI analysis & repair workflows.',
+  MECHANIC: 'Follow step-by-step disassembly, torque specs & repair verification.',
+  MANUFACTURER_TECH: 'Access OEM blueprints, firmware checks & compatibility matrices.',
+  OPERATOR: 'Monitor live machine alerts, pre-shift checks & field safety status.',
+  VEHICLE_OWNER: 'View vehicle health summaries, service history & PDF reports.'
+};
+
+function formatLoginError(rawMessage) {
+  const msg = String(rawMessage || 'Unable to sign in right now. Please check your credentials.');
+  const lower = msg.toLowerCase();
+  if (lower.includes('pending') || lower.includes('approv')) {
+    return {
+      title: 'Account Awaiting Approval',
+      detail: msg,
+      hint: 'Your Organization Administrator must approve your staff account before your first sign-in.'
+    };
+  }
+  if (lower.includes('role')) {
+    return {
+      title: 'Selected Role Does Not Match',
+      detail: msg,
+      hint: 'Choose the exact role assigned to your account in the "Select Your Role" dropdown above.'
+    };
+  }
+  if (lower.includes('tenant') || lower.includes('organization')) {
+    return {
+      title: 'Organization Tenant Code Not Recognized',
+      detail: msg,
+      hint: 'Check your Organization Tenant Code (for example: GBS-ACM-0001) or track your onboarding status.'
+    };
+  }
+  if (lower.includes('lock') || lower.includes('expired') || lower.includes('suspend')) {
+    return {
+      title: 'Organization Access Restricted',
+      detail: msg,
+      hint: 'Your organization term may have ended. All records remain safely preserved — sign in as Organization Administrator or contact GBS Support to renew.'
+    };
+  }
+  return {
+    title: 'Sign-In Could Not Be Completed',
+    detail: msg,
+    hint: 'Double-check your Tenant Code, work email, password, and selected role, or click "Forgot Password?" below.'
+  };
+}
 
 export default function MainLoginPage() {
   const { login, launchDemoSandbox, loading } = useAuth();
@@ -36,8 +86,8 @@ export default function MainLoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
-  const [showHelp, setShowHelp] = useState(false);
-  const [err, setErr] = useState('');
+  const [showRecoveryModal, setShowRecoveryModal] = useState(false);
+  const [errInfo, setErrInfo] = useState(null);
 
   useEffect(() => {
     try {
@@ -50,11 +100,21 @@ export default function MainLoginPage() {
     } catch (_) {}
   }, []);
 
+  useEffect(() => {
+    if (!showRecoveryModal) return undefined;
+    const onKeyDown = (ev) => {
+      if (ev.key === 'Escape') setShowRecoveryModal(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showRecoveryModal]);
+
   const roleMeta = ROLE_META[roleCode] || ROLE_META.ENGINEER;
+  const roleHint = ROLE_GUIDANCE[roleCode] || 'Role-verified workspace with live database records.';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setErr('');
+    setErrInfo(null);
     try {
       if (rememberMe) {
         try {
@@ -72,17 +132,17 @@ export default function MainLoginPage() {
       const res = await login({ tenantCode: tenantCode.trim(), roleCode, email: email.trim(), password });
       navigate(ROLE_ROUTE_MAP[res.user.roleCode] || '/login', { replace: true });
     } catch (error) {
-      setErr(error.message);
+      setErrInfo(formatLoginError(error.message));
     }
   };
 
   const handleLaunchDemo = async () => {
-    setErr('');
+    setErrInfo(null);
     try {
       const { user } = await launchDemoSandbox();
       navigate(ROLE_ROUTE_MAP[user.roleCode] || '/dashboard/engineer');
     } catch (error) {
-      setErr(error.message);
+      setErrInfo(formatLoginError(error.message));
     }
   };
 
@@ -136,29 +196,24 @@ export default function MainLoginPage() {
             </linearGradient>
           </defs>
 
-          {/* Outer sweeping silver metallic ribbon backdrop on right & bottom-left curve */}
           <path
             d="M 1030,0 C 900,150 960,440 855,610 C 740,795 450,860 0,770 L 0,900 L 1600,900 L 1600,0 Z"
             fill="url(#gbsLoginSilverWave)"
             opacity="0.92"
           />
-          {/* Burnished Gold sweeping S-ribbon */}
           <path
             d="M 1080,0 C 920,160 990,465 875,640 C 755,825 460,885 0,805 L 0,900 L 1600,900 L 1600,0 Z"
             fill="url(#gbsLoginGoldWave)"
           />
-          {/* Deep Royal Crimson inner sweeping S-curve */}
           <path
             d="M 1118,0 C 950,170 1015,478 898,658 C 778,842 478,895 0,838 L 0,900 L 1600,900 L 1600,0 Z"
             fill="url(#gbsLoginCrimsonWave)"
           />
-          {/* Upper-right silver-gold accent swoosh behind card */}
           <path
             d="M 1175,0 C 1035,140 1085,375 1010,565 C 945,730 1160,860 1600,790 L 1600,0 Z"
             fill="url(#gbsLoginSilverWave)"
             opacity="0.28"
           />
-          {/* Bottom-right radiant gold highlight flare */}
           <path
             d="M 960,900 C 1180,825 1420,760 1600,710 L 1600,900 Z"
             fill="url(#gbsLoginGoldWave)"
@@ -221,7 +276,8 @@ export default function MainLoginPage() {
               <div
                 className="inline-flex flex-wrap items-center gap-4 px-5 py-2.5 rounded-full border border-[#F3CB6E]/75 shadow-lg backdrop-blur-md"
                 style={{
-                  background: 'linear-gradient(90deg, rgba(64,34,12,0.82) 0%, rgba(92,50,14,0.78) 55%, rgba(56,28,12,0.84) 100%)'
+                  background:
+                    'linear-gradient(90deg, rgba(64,34,12,0.82) 0%, rgba(92,50,14,0.78) 55%, rgba(56,28,12,0.84) 100%)'
                 }}
               >
                 {['Secure', 'Reliable', 'Innovative'].map((pill) => (
@@ -270,7 +326,7 @@ export default function MainLoginPage() {
 
         {/* RIGHT FLOATING ELEVATED WHITE & GOLD SIGN-IN CARD */}
         <section className="lg:col-span-5 flex justify-center lg:justify-end">
-          <div className="w-full max-w-[440px] bg-white/98 rounded-[28px] border-2 border-[#D49A2A] shadow-[0_24px_60px_-12px_rgba(59,4,11,0.48)] px-6 sm:px-7 pb-6 pt-5 relative mt-8 lg:mt-4">
+          <div className="w-full max-w-[445px] bg-white/98 rounded-[28px] border-2 border-[#D49A2A] shadow-[0_24px_60px_-12px_rgba(59,4,11,0.48)] px-6 sm:px-7 pb-6 pt-5 relative mt-8 lg:mt-4">
             {/* Overhanging Actual System Crest Medallion with Twin Gold Accent Hairlines */}
             <div className="flex items-center justify-center gap-3 -mt-14 mb-3">
               <span className="flex-1 h-[2px] bg-gradient-to-r from-transparent to-[#D49A2A] mt-6" />
@@ -280,16 +336,24 @@ export default function MainLoginPage() {
               <span className="flex-1 h-[2px] bg-gradient-to-l from-transparent to-[#D49A2A] mt-6" />
             </div>
 
-            <div className="text-center space-y-1 mb-5">
+            <div className="text-center space-y-1 mb-4">
               <h2 className="text-2xl font-black text-[#7C101E]">Sign In to Your Account</h2>
               <p className="text-xs text-[#6E595D] font-medium">
                 Select your role and enter your credentials to continue
               </p>
             </div>
 
-            {err && (
-              <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-300 text-xs text-red-800 font-semibold">
-                {err}
+            {errInfo && (
+              <div
+                role="alert"
+                className="mb-4 p-3 rounded-xl bg-red-50 border border-red-300 text-xs text-red-900 space-y-1"
+              >
+                <div className="flex items-center gap-1.5 font-extrabold text-red-800">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{errInfo.title}</span>
+                </div>
+                <p className="font-medium text-red-800">{errInfo.detail}</p>
+                <p className="text-[11px] text-red-700/90">{errInfo.hint}</p>
               </div>
             )}
 
@@ -317,6 +381,7 @@ export default function MainLoginPage() {
                     ))}
                   </select>
                 </div>
+                <p className="text-[11px] text-[#6E595D] mt-1.5 leading-snug">{roleHint}</p>
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {ROLE_OPTIONS.map(([code, meta]) => (
                     <button
@@ -340,6 +405,7 @@ export default function MainLoginPage() {
                 <Building2 className="w-4 h-4 text-[#4A252A] absolute left-3.5 top-3.5" />
                 <input
                   required
+                  autoComplete="organization"
                   aria-label="Organization Tenant Code"
                   value={tenantCode}
                   onChange={(e) => setTenantCode(e.target.value)}
@@ -354,6 +420,7 @@ export default function MainLoginPage() {
                 <input
                   required
                   type="email"
+                  autoComplete="username"
                   aria-label="Work Email Address"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -368,6 +435,7 @@ export default function MainLoginPage() {
                 <input
                   required
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
                   aria-label="Password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -397,23 +465,12 @@ export default function MainLoginPage() {
                 </label>
                 <button
                   type="button"
-                  onClick={() => setShowHelp((v) => !v)}
+                  onClick={() => setShowRecoveryModal(true)}
                   className="inline-flex items-center gap-1 font-bold text-[#7C101E] hover:underline"
                 >
                   <HelpCircle className="w-3.5 h-3.5" /> Forgot Password?
                 </button>
               </div>
-
-              {showHelp && (
-                <div className="p-3 rounded-xl bg-[#FDF6EA] border border-[#D49A2A]/60 text-[11px] text-[#3D282C] space-y-1">
-                  <div>
-                    <strong>Forgot Password or Tenant Code?</strong> Contact your Organization Administrator to verify your account status and reset access.
-                  </div>
-                  <div>
-                    <strong>New Staff Member?</strong> Use <em>Staff Role Sign-Up</em> below with your organization Tenant Code.
-                  </div>
-                </div>
-              )}
 
               {/* Primary Glossy Royal Crimson Login Button */}
               <button
@@ -477,8 +534,8 @@ export default function MainLoginPage() {
 
       {/* BOTTOM ROYAL CRIMSON & DIAGONAL BURNISHED GOLD FOOTER BAR (Exact Blueprint Footer) */}
       <footer className="relative z-10 border-t-2 border-[#D49A2A] bg-[#5B0812] text-[#FFF7E8] overflow-hidden">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex flex-wrap items-center gap-5">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-8 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-5 py-3">
             <span className="inline-flex items-center gap-1.5 font-medium">
               <Globe className="w-4 h-4 text-[#FCE18D]" /> www.gbscompany.com
             </span>
@@ -492,13 +549,86 @@ export default function MainLoginPage() {
             </span>
           </div>
           <div
-            className="px-5 py-1.5 rounded-full font-extrabold italic text-[#28050A] shadow"
-            style={{ background: 'linear-gradient(90deg, #FCE18D 0%, #D49A2A 100%)' }}
+            className="py-3 px-6 sm:pl-10 sm:pr-7 font-extrabold italic text-[#28050A] shadow-md rounded-full sm:rounded-none mb-2 sm:mb-0"
+            style={{
+              background: 'linear-gradient(90deg, #FCE18D 0%, #D49A2A 100%)',
+              clipPath: 'polygon(14px 0, 100% 0, 100% 100%, 0 100%)'
+            }}
           >
             Build a Smarter Future Together
           </div>
         </div>
       </footer>
+
+      {/* GUIDED ACCOUNT & PASSWORD RECOVERY MODAL */}
+      {showRecoveryModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="recovery-modal-title"
+          onClick={() => setShowRecoveryModal(false)}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-white rounded-2xl border-2 border-[#D49A2A] shadow-2xl overflow-hidden"
+          >
+            <div className="px-5 py-4 bg-gradient-to-r from-[#5B0812] to-[#7A1220] text-white flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <KeyRound className="w-5 h-5 text-[#FCE18D]" />
+                <h3 id="recovery-modal-title" className="text-sm font-black">
+                  Account &amp; Password Recovery Guide
+                </h3>
+              </div>
+              <button
+                type="button"
+                aria-label="Close Recovery Guide"
+                onClick={() => setShowRecoveryModal(false)}
+                className="p-1 rounded-lg hover:bg-white/15 text-amber-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-3.5 text-xs text-[#3D282C]">
+              <div className="p-3 rounded-xl bg-[#FDF6EA] border border-[#E6D5BC] space-y-1">
+                <div className="font-extrabold text-[#6B0D18]">1. Staff Member (Engineer, Mechanic, Operator, Owner)</div>
+                <p>
+                  Ask your <strong>Organization Administrator</strong> to verify your approved status, confirm your Organization Tenant Code, or issue a credential reset.
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#FDF6EA] border border-[#E6D5BC] space-y-1">
+                <div className="font-extrabold text-[#6B0D18]">2. Organization Administrator</div>
+                <p>
+                  Contact GBS Support at <strong>support@gbscompany.com</strong> with your registered institution name and application reference code for verified reset assistance.
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#FDF6EA] border border-[#E6D5BC] space-y-1">
+                <div className="font-extrabold text-[#6B0D18]">3. Waiting on New Organization Approval?</div>
+                <p>
+                  Use the live Onboarding Application Tracker to check your approval status or submit any requested corrections.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                <Link
+                  to="/onboarding/track"
+                  className="px-4 py-2 rounded-xl font-extrabold text-white bg-[#6B0D18] hover:bg-[#8B1422] transition"
+                >
+                  Track Onboarding Status
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setShowRecoveryModal(false)}
+                  className="px-4 py-2 rounded-xl font-bold border border-[#D6C3A8] text-[#5B0812] hover:bg-[#FDF6EA] transition"
+                >
+                  Return to Sign In
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
