@@ -228,6 +228,12 @@
       "phase": 35,
       "action": "PHASE_35_OFFLINE_CENTRAL_ENGINE_PHASE2_COMPLETED",
       "details": "Expanded POST /api/v1/engineering/offline-sync for DIAGNOSTIC_NOTE & FIELD_INSPECTION with idempotent deduplication and CLOUD-SYNC cloud backup receipts; upgraded offlineQueue.js & OfflineSyncBar.jsx with local JSON backup export, inline Offline Note saver & auto-backup on Central Engine recovery; added dedicated 8-field Central Engine Connection & Health Monitor panel to DeveloperSystemOpsSection.jsx; rebuilt frontend (1678 modules) and passed phase35 (2/2), phase34 (3/3) & pwa-offline-sync (2/2)."
+    },
+    {
+      "timestamp": "2026-12-22T00:06:00.000Z",
+      "phase": 36,
+      "action": "PHASE_36_OFFLINE_CENTRAL_ENGINE_FINAL_CERTIFIED",
+      "details": "Created phase36-offline-central-engine.test.js certifying server restart recovery, truthful ONLINE->DEGRADED->ONLINE outage transitions, and authenticated tenant-isolated offline-to-cloud backup sync. Executed full 36-suite Jest regression: 36/36 suites, 116/116 tests PASSED (0 failures) + startup:verify VERIFIED_READY."
     }
   ]
 }
