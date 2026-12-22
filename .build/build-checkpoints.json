@@ -609,7 +609,17 @@
       "suitesPassed": 41,
       "migrationsApplied": 15,
       "timestamp": "2026-12-22T10:27:57.376Z"
+    },
+    {
+      "id": "CP-042",
+      "phase": 42,
+      "procedure": "Procedure 42 (Onboarding Engine Phase 6 — FINAL)",
+      "status": "PASSED",
+      "testsPassed": 132,
+      "suitesPassed": 42,
+      "migrationsApplied": 15,
+      "timestamp": "2026-12-22T10:46:17.640Z"
     }
   ],
-  "latestCheckpoint": "CP-041"
+  "latestCheckpoint": "CP-042"
 }
