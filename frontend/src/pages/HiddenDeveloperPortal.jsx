@@ -2,12 +2,16 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Shield, Building2, Users, Clock, MapPin, Activity, HardDrive, Database,
-  Power, Lock, RefreshCw, CheckCircle2, AlertCircle, Layers
+  Power, Lock, RefreshCw, CheckCircle2, AlertCircle, Layers, Menu, X,
+  Sun, Moon, Calendar, Maximize2, Minimize2, ChevronRight, Globe, ArrowUp
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { useListState } from '../hooks/useListState';
 import { apiRequest } from '../services/api';
 import { connectNamespace } from '../services/socket';
+import GbsSystemLogo from '../components/GbsSystemLogo';
+import { KpiStatGrid } from '../components/DashboardOverviewWidgets';
 import EmptyState from '../components/EmptyState';
 import DeveloperTenantsSection from './developer/DeveloperTenantsSection';
 import DeveloperUsersSection from './developer/DeveloperUsersSection';
@@ -31,11 +35,9 @@ const DEV_TABS = [
 
 export default function HiddenDeveloperPortal() {
   const { devSession, loginDeveloper, verifyDeveloperDevice, logoutDeveloper } = useAuth();
+  const { isDark, setTheme } = useTheme();
   const navigate = useNavigate();
-  const handleDeveloperSignOut = () => {
-    logoutDeveloper();
-    navigate('/login', { replace: true });
-  };
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [totpCode, setTotpCode] = useState('');
@@ -43,9 +45,16 @@ export default function HiddenDeveloperPortal() {
   const [needsDeviceVerify, setNeedsDeviceVerify] = useState(false);
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [nowClock, setNowClock] = useState(() => new Date());
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
   const { getParam, setParam } = useListState({ tab: 'tenants' });
   const activeTab = getParam('tab') || 'tenants';
-  const setActiveTab = (nextTab) => setParam('tab', nextTab);
+  const setActiveTab = (nextTab) => {
+    setParam('tab', nextTab);
+    setSidebarOpen(false);
+  };
   const [loadingData, setLoadingData] = useState(false);
 
   const [envInfo, setEnvInfo] = useState(null);
@@ -62,6 +71,17 @@ export default function HiddenDeveloperPortal() {
   const [dataAudit, setDataAudit] = useState(null);
   const [auditLogs, setAuditLogs] = useState([]);
   const [devices, setDevices] = useState([]);
+
+  // MANDATORY SIGN-OUT RULE: Always return strictly to the Main Login Page (/login).
+  const handleDeveloperSignOut = () => {
+    logoutDeveloper();
+    navigate('/login', { replace: true });
+  };
+
+  useEffect(() => {
+    const t = setInterval(() => setNowClock(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
 
   const loadDeveloperData = useCallback(async () => {
     setLoadingData(true);
@@ -157,25 +177,42 @@ export default function HiddenDeveloperPortal() {
     }
   };
 
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().then(() => setIsFullscreen(true)).catch(() => {});
+    } else {
+      document.exitFullscreen?.().then(() => setIsFullscreen(false)).catch(() => {});
+    }
+  };
+
   if (!devSession) {
     return (
-      <div className="min-h-screen bg-gbs-950 text-slate-100 grid lg:grid-cols-2">
+      <div className="min-h-screen grid lg:grid-cols-2" style={{ backgroundColor: 'var(--gbs-canvas)', color: 'var(--gbs-text)' }}>
         <div className="relative hidden lg:block">
           <img src="/assets/images/login-developer-vault.png" alt="Developer Control Vault" className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-gbs-950 via-gbs-950/60 to-transparent flex flex-col justify-end p-10">
-            <span className="text-xs font-mono text-sky-400">RESTRICTED PLATFORM COMMAND CENTER</span>
-            <h1 className="text-3xl font-extrabold text-white mt-1">GBS UIMDES Developer Vault</h1>
-            <p className="text-xs text-slate-300 mt-1">Requires verified permanent Developer account, hardware device fingerprint &amp; rotating TOTP MFA.</p>
+          <div className="absolute inset-0 bg-gradient-to-t from-[#3A040A] via-[#580712]/70 to-transparent flex flex-col justify-between p-10">
+            <GbsSystemLogo size={62} showWordmark lightText />
+            <div>
+              <span className="text-xs font-mono text-[#F3CB6E] uppercase tracking-widest">RESTRICTED PLATFORM COMMAND CENTER</span>
+              <h1 className="text-3xl font-extrabold text-white mt-1">GBS UIMDES Developer Vault</h1>
+              <p className="text-xs text-[#FCE8B2] mt-1">Requires verified permanent Developer account, hardware device fingerprint &amp; rotating TOTP MFA.</p>
+            </div>
           </div>
         </div>
 
         <div className="flex items-center justify-center p-6">
           <form onSubmit={handleLogin} className="gbs-panel p-6 max-w-md w-full space-y-4">
-            <div className="flex items-center gap-2 text-sky-400 font-bold">
-              <Lock className="w-5 h-5" />
-              <h2>Developer Control Center Authentication</h2>
+            <div className="flex items-center gap-3 pb-2 border-b" style={{ borderColor: 'var(--gbs-border)' }}>
+              <GbsSystemLogo size={42} />
+              <div>
+                <div className="flex items-center gap-1.5 font-extrabold text-sm" style={{ color: isDark ? '#F3CB6E' : '#6B0D18' }}>
+                  <Lock className="w-4 h-4" />
+                  <span>Developer Control Center Vault</span>
+                </div>
+                <p className="text-[11px] opacity-75">MFA + Trusted Workstation Verification</p>
+              </div>
             </div>
-            {err && <div className="p-2.5 rounded bg-red-500/15 border border-red-500/40 text-xs text-red-200">{err}</div>}
+            {err && <div className="p-2.5 rounded bg-red-500/15 border border-red-500/40 text-xs text-red-700 dark:text-red-200">{err}</div>}
             <div><label className="gbs-label" htmlFor="dev-email">Developer Email</label><input id="dev-email" name="email" autoComplete="username" required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="developer@organization.com" className="gbs-input" /></div>
             <div><label className="gbs-label" htmlFor="dev-pass">Password</label><input id="dev-pass" name="password" autoComplete="current-password" required type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="gbs-input" /></div>
             <div className="grid grid-cols-2 gap-3">
@@ -187,7 +224,7 @@ export default function HiddenDeveloperPortal() {
               <button
                 type="button"
                 onClick={handleVerifyDeviceAndRetry}
-                className="gbs-btn-secondary w-full py-2 text-amber-300 border-amber-500/40"
+                className="gbs-btn-gold w-full py-2 text-xs"
               >
                 Trust &amp; Verify Workstation Device with MFA
               </button>
@@ -199,151 +236,315 @@ export default function HiddenDeveloperPortal() {
   }
 
   const isProd = envInfo?.appEnvironment === 'PRODUCTION';
+  const dateDisplay = nowClock.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  const timeDisplay = nowClock.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const activeTabMeta = DEV_TABS.find((t) => t.id === activeTab) || DEV_TABS[0];
 
   return (
-    <div className="min-h-screen bg-gbs-950 text-slate-100 p-4 sm:p-6 space-y-5">
-      {/* REQ-061: Prominent Active Environment & Database Identity Header */}
-      <div className={`rounded-xl px-4 py-2.5 border flex flex-wrap items-center justify-between gap-2 text-xs ${
-        isProd ? 'bg-rose-950/70 border-rose-500/50 text-rose-100' : 'bg-amber-950/60 border-amber-500/40 text-amber-100'
-      }`}>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={`px-2 py-0.5 rounded font-mono font-extrabold uppercase ${isProd ? 'bg-rose-600 text-white' : 'bg-amber-500 text-slate-950'}`}>
-            ENV: {envInfo?.appEnvironment || 'LOADING'}
-          </span>
-          <span className="font-mono">
-            DB Stamp: <strong>{envInfo?.databaseEnvironment || '—'}</strong> · DB: <strong>{envInfo?.databaseName || '—'}</strong> · Host#: <strong>{envInfo?.hostFingerprint || '—'}</strong> · Matched: <strong>{String(Boolean(envInfo?.matched))}</strong>
-          </span>
-        </div>
-        <span className="font-mono text-[11px] opacity-90">
-          {envInfo?.serverVersion || 'PostgreSQL'}
-        </span>
-      </div>
+    <div className="min-h-screen flex flex-col lg:flex-row" style={{ backgroundColor: 'var(--gbs-canvas)', color: 'var(--gbs-text)' }}>
+      {/* Mobile Backdrop */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 bg-black/70 z-30 lg:hidden" onClick={() => setSidebarOpen(false)} />
+      )}
 
-      <header className="gbs-panel p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-sky-400 font-bold">
-          <Shield className="w-5 h-5" />
-          <span>GBS Developer Control Center ({devSession.developer?.email})</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <button onClick={loadDeveloperData} disabled={loadingData} className="gbs-btn-secondary text-xs">
-            <RefreshCw className={`w-3.5 h-3.5 ${loadingData ? 'animate-spin' : ''}`} /> {loadingData ? 'Syncing...' : 'Refresh Live DB'}
+      {/* Left Royal Maroon & Burnished Gold Sidebar */}
+      <aside
+        className={`gbs-sidebar fixed lg:static inset-y-0 left-0 z-40 w-72 flex flex-col transform transition-transform duration-200 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        }`}
+      >
+        <div className="p-4 border-b border-[#D49A2A]/35 flex flex-col items-center text-center relative">
+          <button onClick={() => setSidebarOpen(false)} className="lg:hidden absolute top-3 right-3 text-[#F6D78B]">
+            <X className="w-5 h-5" />
           </button>
-          <button onClick={handleDeveloperSignOut} className="gbs-btn-secondary text-xs">
-            <Power className="w-3.5 h-3.5" /> Sign Out to Main Login
-          </button>
+          <GbsSystemLogo size={56} />
+          <div className="mt-2 font-black text-lg tracking-wider text-white">GBS DEVELOPER</div>
+          <div className="text-[10px] font-bold tracking-[0.16em] text-[#F3CB6E] uppercase">
+            INTELLIGENCE TALKS TO WISDOM
+          </div>
+          <span className="mt-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#D49A2A]/25 border border-[#D49A2A]/50 text-[#FCE18D]">
+            Landlord Control Authority
+          </span>
         </div>
-      </header>
 
-      {/* Command Tabs */}
-      <nav className="flex flex-wrap gap-2">
-        {DEV_TABS.map((t) => {
-          const Icon = t.icon;
-          const active = activeTab === t.id;
-          return (
+        {/* Orderly 8-Tab Developer Navigation */}
+        <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+          {DEV_TABS.map((t) => {
+            const Icon = t.icon;
+            const active = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                onClick={() => setActiveTab(t.id)}
+                className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition ${
+                  active
+                    ? 'bg-gradient-to-r from-[#D49A2A] to-[#B57B16] text-[#28050A] shadow-md'
+                    : 'text-[#FBEFE0] hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#28050A]' : 'text-[#F3CB6E]'}`} />
+                  <span className="truncate">{t.label}</span>
+                </span>
+                <ChevronRight className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-[#28050A]' : 'text-[#F3CB6E]/60'}`} />
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* System Controls: Light Mode / Dark Mode */}
+        <div className="px-4 py-3 border-t border-[#D49A2A]/30 space-y-2.5">
+          <div className="text-[11px] font-bold uppercase tracking-widest text-[#F3CB6E]">System Controls</div>
+          <div className="flex items-center justify-between text-xs text-[#FBEFE0]">
+            <span className="inline-flex items-center gap-2"><Sun className="w-4 h-4 text-[#F3CB6E]" /> Light Mode</span>
             <button
-              key={t.id}
-              onClick={() => setActiveTab(t.id)}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold border transition ${
-                active
-                  ? 'bg-sky-500/20 border-sky-400 text-sky-200'
-                  : 'bg-slate-900/70 border-slate-800 text-slate-300 hover:border-slate-700 hover:text-white'
-              }`}
+              type="button"
+              role="switch"
+              aria-checked={!isDark}
+              onClick={() => setTheme('light')}
+              className={`w-10 h-5 rounded-full p-0.5 transition ${!isDark ? 'bg-[#D49A2A]' : 'bg-white/20'}`}
             >
-              <Icon className="w-4 h-4" />
-              <span>{t.label}</span>
+              <span className={`block w-4 h-4 rounded-full bg-white shadow transform transition ${!isDark ? 'translate-x-5' : 'translate-x-0'}`} />
             </button>
-          );
-        })}
-      </nav>
-
-      {/* Instant Verified Feedback Banners */}
-      {msg && (
-        <div className="p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-200 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-          <span>{msg}</span>
+          </div>
+          <div className="flex items-center justify-between text-xs text-[#FBEFE0]">
+            <span className="inline-flex items-center gap-2"><Moon className="w-4 h-4 text-[#F3CB6E]" /> Dark Mode</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isDark}
+              onClick={() => setTheme('dark')}
+              className={`w-10 h-5 rounded-full p-0.5 transition ${isDark ? 'bg-[#D49A2A]' : 'bg-white/20'}`}
+            >
+              <span className={`block w-4 h-4 rounded-full bg-white shadow transform transition ${isDark ? 'translate-x-5' : 'translate-x-0'}`} />
+            </button>
+          </div>
         </div>
-      )}
-      {err && (
-        <div className="p-3 rounded-lg bg-red-500/15 border border-red-500/40 text-xs text-red-200 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
-          <span>{err}</span>
+
+        {/* Bottom Sign Out -> /login & Powered By */}
+        <div className="p-3.5 border-t border-[#D49A2A]/30 text-xs space-y-2.5 bg-black/25">
+          <div className="truncate font-semibold text-white">{devSession.developer?.email}</div>
+          <button
+            onClick={handleDeveloperSignOut}
+            className="w-full py-2 px-3 rounded-lg bg-white/10 hover:bg-white/20 border border-[#D49A2A]/45 text-white font-bold inline-flex items-center justify-center gap-2"
+          >
+            <Power className="w-3.5 h-3.5 text-[#F3CB6E]" />
+            <span>Sign Out to Main Login</span>
+          </button>
+          <div className="flex items-center gap-2 pt-1 text-[10px] text-[#F3CB6E]/90">
+            <Globe className="w-4 h-4 shrink-0 text-[#F3CB6E]" />
+            <span>Powered by <strong>GBS Company of Management System</strong></span>
+          </div>
         </div>
-      )}
+      </aside>
 
-      {!consoleData && !loadingData && (
-        <EmptyState title="No records available" description="Unable to load live Developer Control Center data." />
-      )}
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0 gbs-main-canvas">
+        {/* REQ-061: Prominent Active Environment & Database Identity Header */}
+        <div className={`px-4 py-2 border-b flex flex-wrap items-center justify-between gap-2 text-xs ${
+          isProd ? 'bg-[#6B0D18] border-[#D49A2A]/50 text-white' : 'bg-amber-900 border-amber-500/50 text-amber-50'
+        }`}>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`px-2 py-0.5 rounded font-mono font-extrabold uppercase ${isProd ? 'bg-[#D49A2A] text-[#28050A]' : 'bg-amber-400 text-slate-950'}`}>
+              ENV: {envInfo?.appEnvironment || 'LOADING'}
+            </span>
+            <span className="font-mono gbs-keep-white text-white">
+              DB Stamp: <strong>{envInfo?.databaseEnvironment || '—'}</strong> · DB: <strong>{envInfo?.databaseName || '—'}</strong> · Host#: <strong>{envInfo?.hostFingerprint || '—'}</strong> · Matched: <strong>{String(Boolean(envInfo?.matched))}</strong>
+            </span>
+          </div>
+          <span className="font-mono text-[11px] gbs-keep-white text-[#FCE8B2]">
+            {envInfo?.serverVersion || 'PostgreSQL'}
+          </span>
+        </div>
 
-      {activeTab === 'tenants' && (
-        <DeveloperTenantsSection
-          summary={consoleData?.summary}
-          tenants={consoleData?.tenants || []}
-          onRefresh={loadDeveloperData}
-          onFeedback={setMsg}
-          onError={setErr}
-        />
-      )}
+        {/* Modern Top Header Bar */}
+        <header
+          className="sticky top-0 z-20 backdrop-blur border-b px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3"
+          style={{ backgroundColor: 'var(--gbs-surface)', borderColor: 'var(--gbs-border)' }}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 rounded-lg bg-[#6B0D18] text-white">
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-lg font-black truncate flex items-center gap-2" style={{ color: isDark ? '#FAF4EB' : '#48060E' }}>
+                <Shield className="w-5 h-5 text-[#8B1422] dark:text-[#F3CB6E] shrink-0" />
+                <span>GBS Developer Control Center — {activeTabMeta.label}</span>
+              </h2>
+              <p className="text-xs italic truncate" style={{ color: isDark ? '#F3CB6E' : '#8B1422' }}>
+                Build • Manage • Innovate — Centralized Landlord Oversight
+              </p>
+            </div>
+          </div>
 
-      {activeTab === 'onboarding' && (
-        <DeveloperOnboardingSection setMsg={setMsg} setErr={setErr} />
-      )}
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold" style={{ backgroundColor: 'var(--gbs-surface-soft)', borderColor: 'var(--gbs-border)' }}>
+              <Calendar className="w-3.5 h-3.5 text-[#8B1422] dark:text-[#F3CB6E]" />
+              <span>{dateDisplay}</span>
+            </div>
+            <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-mono font-bold" style={{ backgroundColor: 'var(--gbs-surface-soft)', borderColor: 'var(--gbs-border)' }}>
+              <Clock className="w-3.5 h-3.5 text-[#8B1422] dark:text-[#F3CB6E]" />
+              <span>{timeDisplay}</span>
+            </div>
+            <button onClick={loadDeveloperData} disabled={loadingData} className="gbs-btn-secondary py-1.5 px-3 text-xs">
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingData ? 'animate-spin' : ''}`} /> {loadingData ? 'Syncing...' : 'Refresh Live DB'}
+            </button>
+            <button type="button" onClick={toggleFullscreen} className="hidden sm:inline-flex p-2 rounded-xl border" style={{ backgroundColor: 'var(--gbs-surface-soft)', borderColor: 'var(--gbs-border)' }}>
+              {isFullscreen ? <Minimize2 className="w-4 h-4 text-[#6B0D18] dark:text-[#F3CB6E]" /> : <Maximize2 className="w-4 h-4 text-[#6B0D18] dark:text-[#F3CB6E]" />}
+            </button>
+            <button onClick={handleDeveloperSignOut} className="gbs-btn-primary py-1.5 px-3 text-xs">
+              <Power className="w-3.5 h-3.5 text-[#F3CB6E]" /> Sign Out
+            </button>
+          </div>
+        </header>
 
-      {activeTab === 'users' && (
-        <DeveloperUsersSection users={systemUsers} />
-      )}
+        {/* Main Workspace Canvas */}
+        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-5">
+          {/* Executive Live DB KPI Row */}
+          <KpiStatGrid
+            items={[
+              {
+                label: 'Total Organizations',
+                value: consoleData?.tenants?.length ?? 0,
+                sub: `${consoleData?.summary?.activeTenants ?? 0} Active · ${consoleData?.summary?.pendingApproval ?? 0} Pending`,
+                icon: Building2,
+                accent: 'maroon',
+                onClick: () => setActiveTab('tenants')
+              },
+              {
+                label: 'System Users',
+                value: systemUsers.length,
+                sub: 'Verified Across Tenants',
+                icon: Users,
+                accent: 'gold',
+                onClick: () => setActiveTab('users')
+              },
+              {
+                label: 'Encrypted Backups',
+                value: backups.length,
+                sub: 'PostgreSQL V2 Snapshots',
+                icon: HardDrive,
+                accent: 'maroon',
+                onClick: () => setActiveTab('backups')
+              },
+              {
+                label: '5-Channel Audit Logs',
+                value: auditLogs.length,
+                sub: `${crashReports.length} Crash Reports Logged`,
+                icon: Activity,
+                accent: 'gold',
+                onClick: () => setActiveTab('audit')
+              }
+            ]}
+          />
 
-      {activeTab === 'countdowns' && (
-        <DeveloperCountdownsSection
-          countdowns={countdowns}
-          analytics={analytics}
-          onRefresh={loadDeveloperData}
-          onFeedback={setMsg}
-          onError={setErr}
-        />
-      )}
+          {/* Instant Verified Feedback Banners */}
+          {msg && (
+            <div className="p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span>{msg}</span>
+            </div>
+          )}
+          {err && (
+            <div className="p-3 rounded-lg bg-red-500/15 border border-red-500/40 text-xs text-red-800 dark:text-red-200 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
+              <span>{err}</span>
+            </div>
+          )}
 
-      {activeTab === 'map' && (
-        <DeveloperMapSection
-          locationsData={locationsData}
-          tenants={consoleData?.tenants || []}
-          onRefresh={loadDeveloperData}
-          onFeedback={setMsg}
-          onError={setErr}
-        />
-      )}
+          {!consoleData && !loadingData && (
+            <EmptyState title="No records available" description="Unable to load live Developer Control Center data." />
+          )}
 
-      {activeTab === 'ops' && (
-        <DeveloperSystemOpsSection
-          telemetry={telemetry}
-          maintenanceMode={maintenanceMode}
-          crashReports={crashReports}
-          deployments={deployments}
-          onRefresh={loadDeveloperData}
-          onFeedback={setMsg}
-          onError={setErr}
-        />
-      )}
+          {activeTab === 'tenants' && (
+            <DeveloperTenantsSection
+              summary={consoleData?.summary}
+              tenants={consoleData?.tenants || []}
+              onRefresh={loadDeveloperData}
+              onFeedback={setMsg}
+              onError={setErr}
+            />
+          )}
 
-      {activeTab === 'backups' && (
-        <DeveloperBackupsSection
-          backups={backups}
-          restoreOperations={deployments?.restoreOperations || []}
-          onRefresh={loadDeveloperData}
-          onFeedback={setMsg}
-          onError={setErr}
-        />
-      )}
+          {activeTab === 'onboarding' && (
+            <DeveloperOnboardingSection setMsg={setMsg} setErr={setErr} />
+          )}
 
-      {activeTab === 'audit' && (
-        <DeveloperDataAuditSection
-          dataAudit={dataAudit}
-          auditLogs={auditLogs}
-          devices={devices}
-          onRefresh={loadDeveloperData}
-          onFeedback={setMsg}
-          onError={setErr}
-        />
-      )}
+          {activeTab === 'users' && (
+            <DeveloperUsersSection users={systemUsers} />
+          )}
+
+          {activeTab === 'countdowns' && (
+            <DeveloperCountdownsSection
+              countdowns={countdowns}
+              analytics={analytics}
+              onRefresh={loadDeveloperData}
+              onFeedback={setMsg}
+              onError={setErr}
+            />
+          )}
+
+          {activeTab === 'map' && (
+            <DeveloperMapSection
+              locationsData={locationsData}
+              tenants={consoleData?.tenants || []}
+              onRefresh={loadDeveloperData}
+              onFeedback={setMsg}
+              onError={setErr}
+            />
+          )}
+
+          {activeTab === 'ops' && (
+            <DeveloperSystemOpsSection
+              telemetry={telemetry}
+              maintenanceMode={maintenanceMode}
+              crashReports={crashReports}
+              deployments={deployments}
+              onRefresh={loadDeveloperData}
+              onFeedback={setMsg}
+              onError={setErr}
+            />
+          )}
+
+          {activeTab === 'backups' && (
+            <DeveloperBackupsSection
+              backups={backups}
+              restoreOperations={deployments?.restoreOperations || []}
+              onRefresh={loadDeveloperData}
+              onFeedback={setMsg}
+              onError={setErr}
+            />
+          )}
+
+          {activeTab === 'audit' && (
+            <DeveloperDataAuditSection
+              dataAudit={dataAudit}
+              auditLogs={auditLogs}
+              devices={devices}
+              onRefresh={loadDeveloperData}
+              onFeedback={setMsg}
+              onError={setErr}
+            />
+          )}
+        </main>
+
+        {/* Signature GBS Footer */}
+        <footer className="border-t-2 border-[#D49A2A] py-3 px-4 sm:px-6" style={{ backgroundColor: 'var(--gbs-surface)' }}>
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="opacity-85">© 2026 GBS Company of Management System. All Rights Reserved.</span>
+            <span className="font-extrabold italic" style={{ color: isDark ? '#F3CB6E' : '#6B0D18' }}>
+              “INTELLIGENCE TALKS TO WISDOM”
+            </span>
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="inline-flex items-center gap-1 hover:underline"
+            >
+              <ArrowUp className="w-3.5 h-3.5" /> Back to Top
+            </button>
+          </div>
+        </footer>
+      </div>
     </div>
   );
 }
