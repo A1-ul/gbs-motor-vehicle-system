@@ -18,6 +18,7 @@
     "migrate:status": "node scripts/run-migrations.js status",
     "audit:data": "node scripts/production-data-audit.js",
     "deploy:report": "node scripts/deploy-report.js",
+    "bridge:start": "node workshop-bridge/gbs-vci-bridge.js",
     "build:frontend": "npm --prefix frontend run build",
     "build": "npm --prefix frontend install --include=dev && npm --prefix frontend run build"
   },

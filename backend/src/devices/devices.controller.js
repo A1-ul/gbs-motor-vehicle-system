@@ -1,6 +1,7 @@
 'use strict';
 
 const devicesService = require('./devices.service');
+const vciBridgeService = require('./vci-bridge.service');
 
 async function getCables(req, res, next) {
   try {
@@ -160,6 +161,15 @@ async function getSignalCaptures(req, res, next) {
   }
 }
 
+async function ingestVciBridgeScan(req, res, next) {
+  try {
+    const out = await vciBridgeService.ingestLiveVciHardwareScan(req.tenantId, req.user, req.body);
+    res.status(201).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   getCables,
   matchCable,
@@ -177,5 +187,6 @@ module.exports = {
   postMotherboardReading,
   getMotherboardReadings,
   postSignalCapture,
-  getSignalCaptures
+  getSignalCaptures,
+  ingestVciBridgeScan
 };

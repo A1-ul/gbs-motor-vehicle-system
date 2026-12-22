@@ -17,8 +17,8 @@ const {
 function demoContextMiddleware(req, res, next) {
   const relPath = req.path || '';
 
-  // 1. Developer Control Center is strictly primary-database only
-  if (relPath.startsWith('/dev-control')) {
+  // 1. Developer Control Center & Central Control Plane are strictly primary-database only
+  if (relPath.startsWith('/dev-control') || relPath.startsWith('/central-control')) {
     req.isDemoContext = false;
     res.setHeader('X-GBS-Data-Scope', 'DEVELOPER_PRIMARY');
     return runWithPrimaryDatabase(() => next());

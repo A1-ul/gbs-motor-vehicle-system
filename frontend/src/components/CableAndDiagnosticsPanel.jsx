@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Cable, Cpu, Activity, ShieldAlert, Play, CheckCircle2, AlertTriangle, ArrowRight } from 'lucide-react';
 import { apiRequest } from '../services/api';
+import WorkshopVciBridgePanel from './WorkshopVciBridgePanel';
 
 export default function CableAndDiagnosticsPanel({ machines = [], selectedMachineId, onSelectMachine }) {
   const location = useLocation();
@@ -151,6 +152,14 @@ export default function CableAndDiagnosticsPanel({ machines = [], selectedMachin
 
       {statusMsg && <div className="p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-200">{statusMsg}</div>}
       {errMsg && <div className="p-3 rounded-lg bg-red-500/15 border border-red-500/40 text-xs text-red-200">{errMsg}</div>}
+
+      <WorkshopVciBridgePanel
+        selectedMachineId={selectedMachineId}
+        onScanIngested={(ingested) => {
+          setScanResult(ingested);
+          loadMachineDiagnostics(selectedMachineId);
+        }}
+      />
 
       <div className="gbs-panel p-4 space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-2">

@@ -111,6 +111,37 @@ const signalSchema = z.object({
   anomalyDetected: z.boolean().optional()
 });
 
+const vciBridgeScanSchema = z.object({
+  machineId: z.string().uuid(),
+  connectionId: z.string().uuid().optional().nullable(),
+  transportType: z.enum([
+    'WEBSERIAL_USB',
+    'WEBBLUETOOTH_BLE',
+    'LOCAL_BRIDGE_WIFI',
+    'LOCAL_BRIDGE_J2534',
+    'LOCAL_BRIDGE_SERIAL'
+  ]),
+  adapterName: z.string().min(2).max(160),
+  protocolDetected: z.string().max(80).optional(),
+  busVoltageV: z.number().nullable().optional(),
+  vinDetected: z.string().max(32).nullable().optional(),
+  activeDtcs: z.array(z.union([z.string().min(4).max(12), z.object({ dtcCode: z.string().min(4).max(12) }).passthrough()])).optional(),
+  pendingDtcs: z.array(z.union([z.string().min(4).max(12), z.object({ dtcCode: z.string().min(4).max(12) }).passthrough()])).optional(),
+  liveSensors: z.array(z.object({
+    pid: z.string().max(16).optional(),
+    sensorName: z.string().min(1).max(120),
+    value: z.number(),
+    unit: z.string().max(24).optional(),
+    minNormal: z.number().optional(),
+    maxNormal: z.number().optional()
+  })).optional(),
+  rawDtcHex: z.object({
+    mode03: z.string().max(2000).optional(),
+    mode07: z.string().max(2000).optional()
+  }).optional(),
+  rawPidResponses: z.record(z.string().max(500)).optional()
+});
+
 router.use(authenticate, enforceTenantIsolation);
 
 // Visual Diagnostic Cable & Port Identification (M01 / REQ-014)
@@ -145,5 +176,8 @@ router.post('/motherboard/readings', requirePermission('diagnostics:full_scan'),
 router.get('/motherboard/:machineId/readings', requirePermission('diagnostics:full_scan'), controller.getMotherboardReadings);
 router.post('/signals/captures', requirePermission('diagnostics:full_scan'), validateRequest(signalSchema), controller.postSignalCapture);
 router.get('/signals/:machineId/captures', requirePermission('diagnostics:full_scan'), controller.getSignalCaptures);
+
+// Local Workshop VCI Hardware Bridge Live Scan Ingestion (WebSerial / WebBluetooth / Local J2534 & Wi-Fi Agent)
+router.post('/vci-bridge/ingest-scan', requirePermission('diagnostics:full_scan'), validateRequest(vciBridgeScanSchema), controller.ingestVciBridgeScan);
 
 module.exports = router;
