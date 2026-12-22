@@ -15,12 +15,12 @@ describe('Phase 2 — Enterprise PostgreSQL Schema, Migrations (001-008), Rollba
     await closePool();
   });
 
-  test('All 21 versioned migrations apply cleanly with checksum tracking', async () => {
+  test('All 22 versioned migrations apply cleanly with checksum tracking', async () => {
     const status = await migrationStatus();
     expect(status.pending).toHaveLength(0);
-    expect(status.applied).toHaveLength(21);
+    expect(status.applied).toHaveLength(22);
     expect(status.applied.map((r) => r.version)).toEqual([
-      '001', '002', '003', '004', '005', '006', '007', '008', '009', '010', '011', '012', '013', '014', '015', '016', '017', '018', '019', '020', '021'
+      '001', '002', '003', '004', '005', '006', '007', '008', '009', '010', '011', '012', '013', '014', '015', '016', '017', '018', '019', '020', '021', '022'
     ]);
   });
 
@@ -99,9 +99,9 @@ describe('Phase 2 — Enterprise PostgreSQL Schema, Migrations (001-008), Rollba
     await query('DELETE FROM tenants WHERE id = $1', [tenantId]);
   });
 
-  test('Full rollback (021_down -> 001_down) and clean re-apply succeeds cleanly', async () => {
+  test('Full rollback (022_down -> 001_down) and clean re-apply succeeds cleanly', async () => {
     const downRes = await migrateDown({ all: true, silent: true });
-    expect(downRes.rolledBack).toHaveLength(21);
+    expect(downRes.rolledBack).toHaveLength(22);
 
     const afterDown = await query(
       "SELECT COUNT(*)::int AS c FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name <> 'schema_migrations'"
@@ -109,7 +109,7 @@ describe('Phase 2 — Enterprise PostgreSQL Schema, Migrations (001-008), Rollba
     expect(afterDown.rows[0].c).toBe(0);
 
     const upRes = await migrateUp({ silent: true });
-    expect(upRes.applied).toHaveLength(21);
+    expect(upRes.applied).toHaveLength(22);
 
     await seedReferenceCatalogs({ silent: true });
   });

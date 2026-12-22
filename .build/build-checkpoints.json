@@ -779,8 +779,14 @@
       "procedure": 60,
       "timestamp": "2026-12-22T17:05:41.285Z",
       "summary": "CDE Phase 12: Migration 021 (5 tables), GHS/NGN/USD/GBP/EUR/CAD + custom currencies, append-only historical FX rates with immutable invoice audit, approved language packs, legal/financial auto-translation protection & regional formatting — 60/60 suites (179/179 tests) PASSED"
+    },
+    {
+      "id": "CP-061",
+      "procedure": 61,
+      "timestamp": "2026-12-22T17:34:43.645Z",
+      "summary": "CDE Phase 13: Migration 022 (2 tables), backend-only Google Maps/OSM mapping adapter, privacy-enforced location registration (no covert worker tracking, no IP-as-premises), cross-product clustering, verification, role-scoped contacts & update history — 61/61 suites (181/181 tests) PASSED"
     }
   ],
   "latestCheckpoint": "CP-055",
-  "lastCheckpoint": "CP-060"
+  "lastCheckpoint": "CP-061"
 }

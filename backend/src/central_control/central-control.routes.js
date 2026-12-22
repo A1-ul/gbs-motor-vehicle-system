@@ -11,6 +11,7 @@ const socRoutes = require('./soc/cde-soc.routes');
 const billingRoutes = require('./billing/cde-billing.routes');
 const licensingRoutes = require('./licensing/cde-licensing.routes');
 const localizationRoutes = require('./localization/cde-localization.routes');
+const mappingRoutes = require('./mapping/cde-mapping.routes');
 
 const router = express.Router();
 
@@ -25,5 +26,6 @@ router.use('/soc', socRoutes);
 router.use('/billing', billingRoutes);
 router.use('/licensing', licensingRoutes);
 router.use('/localization', localizationRoutes);
+router.use('/mapping', mappingRoutes);
 
 module.exports = router;

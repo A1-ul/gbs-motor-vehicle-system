@@ -1,17 +1,17 @@
 # GBS UIMDES — Automated Deployment Verification Report
 
-> Generated automatically at `2026-12-22T17:05:42.975Z` by `scripts/deploy-report.js` (REQ-070 & Second Command Section 5.5).
+> Generated automatically at `2026-12-22T17:34:47.019Z` by `scripts/deploy-report.js` (REQ-070 & Second Command Section 5.5).
 
 ## 1. Mandatory 8-Field Automatic Deployment Report
 
 | # | Required Field | Verified Value |
 |---|---|---|
-| 1 | **Completed Changes** | feat(phase59): CDE Phase 11 — Central Digital License Issuance/Verification & Developer-Approved Tenant Branding (Migration 020, anti-impersonation, mandatory GBS attribution) (59/59 suites, 177/177 tests) (CP-059) |
+| 1 | **Completed Changes** | feat(phase60): CDE Phase 12 — Global Currency Management (GHS/NGN/USD/GBP/EUR/CAD + historical FX & immutable invoices) & Multilingual Legal-Wording Protection (Migration 021) (60/60 suites, 179/179 tests) (CP-060) |
 | 2 | **GitHub Push Status** | `COMMITTED_ON_MAIN` |
-| 3 | **Commit ID** | `ce5a609 (ce5a609ac7e7d29db9c486f4e7ba1141a3bf0a5f)` on `main` |
+| 3 | **Commit ID** | `56adca7 (56adca7a74ef5b0e6006eaf5de9971a65e28a0cf)` on `main` |
 | 4 | **Render Deployment Status** | `AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN` (`gbs-motor-vehicle-system` / `srv-dchiillg1s2s73ert8ug`) |
 | 5 | **Frontend Deployment Status** | `COMPILED_READY (2 dist assets)` |
-| 6 | **Backend Deployment Status** | `VERIFIED_LOCAL_OR_CI (migrations=21, pairedRollbacks=21)` |
+| 6 | **Backend Deployment Status** | `VERIFIED_LOCAL_OR_CI (migrations=22, pairedRollbacks=22)` |
 | 7 | **Production Website URL** | https://gbs-motor-vehicle-system.onrender.com |
 | 8 | **Any Errors Encountered** | None |
 
@@ -26,9 +26,9 @@
 
 ## 3. Database Migration & Traceability Safety
 
-- **Forward Migrations:** `21` (latest: `021_cde_currency_multilingual.sql`)
-- **Paired Rollback Scripts (`database/rollbacks/*_down.sql`):** `21` (all paired: `true`)
-- **Build Phases Completed:** `60 / 68`
+- **Forward Migrations:** `22` (latest: `022_cde_tenant_locations_mapping.sql`)
+- **Paired Rollback Scripts (`database/rollbacks/*_down.sql`):** `22` (all paired: `true`)
+- **Build Phases Completed:** `61 / 68`
 - **Core Requirements Complete:** `93 / 93` (Pending: `0`)
 
 ## 4. Live Production Probe Details
