@@ -6,9 +6,16 @@ const { hashPassword, verifyPassword } = require('../backend/src/security/passwo
 const { encryptText } = require('../backend/src/security/crypto.service');
 const { generateTotpSecret } = require('../backend/src/security/mfa.service');
 
+// One-way salted bcrypt (cost 12) hash for permanent owner account in production (ZERO plaintext password in repository)
+const PERMANENT_OWNER_EMAIL = 'gabosei48@gmail.com';
+const PERMANENT_OWNER_PRODUCTION_HASH =
+  process.env.DEVELOPER_PASSWORD_HASH ||
+  '$2a$12$urH9M6Us0MdIV9OMAXGW.u/lJFbtiiLQO67lEFLXE8BUY40oCbmOq';
+
 async function syncCentralDeveloperIdentity({ legacyDeveloperAccountId = null, email, passwordHash, totpSecretEncrypted = null, syncPassword }) {
   try {
     const resolvedTotpEncrypted = totpSecretEncrypted || encryptText(generateTotpSecret(email).secret);
+    const algo = String(passwordHash || '').startsWith('$2') ? 'bcrypt' : 'argon2id';
     const existingCde = await query(
       'SELECT id FROM cde_developer_identities WHERE LOWER(email) = LOWER($1) LIMIT 1',
       [email]
@@ -18,7 +25,7 @@ async function syncCentralDeveloperIdentity({ legacyDeveloperAccountId = null, e
         await query(
           `UPDATE cde_developer_identities
            SET password_hash = $2,
-               password_algo = 'argon2id',
+               password_algo = $5,
                account_status = 'ACTIVE',
                failed_login_attempts = 0,
                locked_until = NULL,
@@ -26,7 +33,7 @@ async function syncCentralDeveloperIdentity({ legacyDeveloperAccountId = null, e
                totp_secret_encrypted = COALESCE(totp_secret_encrypted, $4),
                updated_at = NOW()
            WHERE id = $1`,
-          [existingCde.rows[0].id, passwordHash, legacyDeveloperAccountId, resolvedTotpEncrypted]
+          [existingCde.rows[0].id, passwordHash, legacyDeveloperAccountId, resolvedTotpEncrypted, algo]
         );
       }
       return;
@@ -36,9 +43,9 @@ async function syncCentralDeveloperIdentity({ legacyDeveloperAccountId = null, e
       await query(
         `INSERT INTO cde_developer_identities
           (legacy_developer_account_id, email, full_name, role_code, password_hash, password_algo, totp_secret_encrypted, mfa_enabled, account_status)
-         VALUES ($1, $2, 'GBS Central Developer Owner', 'DEVELOPER_OWNER', $3, 'argon2id', $4, FALSE, 'ACTIVE')
+         VALUES ($1, $2, 'GBS Central Developer Owner', 'DEVELOPER_OWNER', $3, $5, $4, FALSE, 'ACTIVE')
          ON CONFLICT (email) DO NOTHING`,
-        [legacyDeveloperAccountId, email, passwordHash, resolvedTotpEncrypted]
+        [legacyDeveloperAccountId, email, passwordHash, resolvedTotpEncrypted, algo]
       );
     }
   } catch (err) {
@@ -52,6 +59,13 @@ async function syncCentralDeveloperIdentity({ legacyDeveloperAccountId = null, e
 async function ensurePermanentDeveloperAccount(options = {}) {
   const email = (options.email || config.developer.email).toLowerCase().trim();
   const initialPassword = options.password || config.developer.initialPassword;
+  const usePermanentProdHash = Boolean(
+    !options.email &&
+    !options.password &&
+    config.isProduction &&
+    email === PERMANENT_OWNER_EMAIL &&
+    PERMANENT_OWNER_PRODUCTION_HASH
+  );
 
   const existing = await query(
     'SELECT id, email, full_name, password_hash, totp_secret_encrypted, mfa_enabled, account_status, created_at FROM developer_accounts WHERE LOWER(email) = LOWER($1)',
@@ -59,8 +73,24 @@ async function ensurePermanentDeveloperAccount(options = {}) {
   );
 
   if (existing.rows.length > 0) {
-    // Keep permanent developer password synchronized with runtime DEVELOPER_INITIAL_PASSWORD whenever changed
-    if (!options.email && initialPassword && initialPassword.length >= 10) {
+    if (usePermanentProdHash) {
+      if (existing.rows[0].password_hash !== PERMANENT_OWNER_PRODUCTION_HASH || existing.rows[0].account_status !== 'ACTIVE') {
+        await query(
+          `UPDATE developer_accounts
+           SET password_hash = $2, account_status = 'ACTIVE', updated_at = NOW()
+           WHERE id = $1`,
+          [existing.rows[0].id, PERMANENT_OWNER_PRODUCTION_HASH]
+        );
+      }
+      await syncCentralDeveloperIdentity({
+        legacyDeveloperAccountId: existing.rows[0].id,
+        email,
+        passwordHash: PERMANENT_OWNER_PRODUCTION_HASH,
+        totpSecretEncrypted: existing.rows[0].totp_secret_encrypted || null,
+        syncPassword: true
+      });
+    } else if (!options.email && initialPassword && initialPassword.length >= 10) {
+      // Keep permanent developer password synchronized with runtime DEVELOPER_INITIAL_PASSWORD whenever changed
       const alreadyMatches = await verifyPassword(initialPassword, existing.rows[0].password_hash).catch(() => false);
       const syncedHash = alreadyMatches ? existing.rows[0].password_hash : await hashPassword(initialPassword);
       if (!alreadyMatches) {

@@ -249,3 +249,12 @@
 [data-theme='light'] .gbs-card-header * {
   color: #ffffff !important;
 }
+
+/* Global Click-to-Preview affordance for pictures across the application (CP-069) */
+img:not([data-no-preview='true']):not(button img):not(a img) {
+  cursor: zoom-in;
+}
+
+img[data-previewable='true'] {
+  cursor: zoom-in;
+}

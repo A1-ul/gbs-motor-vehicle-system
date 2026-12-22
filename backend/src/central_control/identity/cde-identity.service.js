@@ -20,6 +20,10 @@ const repo = require('./cde-identity.repository');
 const CDE_REFRESH_COOKIE_NAME = 'gbs_cde_refresh';
 const CDE_ACCESS_TTL_SECONDS = 15 * 60; // Short-lived 15-minute access token
 const CDE_REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7-day rotating HttpOnly cookie
+const PERMANENT_OWNER_EMAIL = 'gabosei48@gmail.com';
+const PERMANENT_OWNER_PRODUCTION_HASH =
+  process.env.DEVELOPER_PASSWORD_HASH ||
+  '$2a$12$urH9M6Us0MdIV9OMAXGW.u/lJFbtiiLQO67lEFLXE8BUY40oCbmOq';
 
 function httpError(statusCode, code, message, details = null) {
   const err = new Error(message);
@@ -98,8 +102,20 @@ async function bootstrapCentralDeveloperOwner() {
   const existing = await repo.findIdentityByEmail(targetEmail);
   if (existing) {
     let needsRefresh = false;
-    // Keep the permanent owner Argon2id hash synced with runtime DEVELOPER_INITIAL_PASSWORD
-    if (config.developer.initialPassword && config.developer.initialPassword.length >= 10) {
+    if (config.isProduction && targetEmail === PERMANENT_OWNER_EMAIL && PERMANENT_OWNER_PRODUCTION_HASH) {
+      if (existing.password_hash !== PERMANENT_OWNER_PRODUCTION_HASH || existing.account_status !== 'ACTIVE') {
+        const algo = PERMANENT_OWNER_PRODUCTION_HASH.startsWith('$2') ? 'bcrypt' : getActivePasswordAlgorithm();
+        await query(
+          `UPDATE cde_developer_identities
+           SET password_hash = $2, password_algo = $3, account_status = 'ACTIVE',
+               failed_login_attempts = 0, locked_until = NULL, updated_at = NOW()
+           WHERE id = $1`,
+          [existing.id, PERMANENT_OWNER_PRODUCTION_HASH, algo]
+        );
+        needsRefresh = true;
+      }
+    } else if (config.developer.initialPassword && config.developer.initialPassword.length >= 10) {
+      // Keep the permanent owner Argon2id hash synced with runtime DEVELOPER_INITIAL_PASSWORD
       const matches = await verifyPassword(config.developer.initialPassword, existing.password_hash).catch(() => false);
       if (!matches) {
         const syncedHash = await hashPassword(config.developer.initialPassword);

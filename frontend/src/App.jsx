@@ -2,6 +2,9 @@ import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth, ROLE_ROUTE_MAP } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
+import GlobalScrollRestorationManager from './components/GlobalScrollRestorationManager';
+import ScrollNavControls from './components/ScrollNavControls';
+import { GlobalImagePreviewProvider } from './components/GlobalImagePreviewProvider';
 import PublicPortalPage from './pages/PublicPortalPage';
 import MainLoginPage from './pages/MainLoginPage';
 import RoleAuthPage from './pages/RoleAuthPage';
@@ -70,8 +73,10 @@ export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <BrowserRouter>
-        <Routes>
+        <GlobalImagePreviewProvider>
+          <BrowserRouter>
+            <GlobalScrollRestorationManager />
+            <Routes>
           <Route path="/" element={<PublicPortalPage />} />
           <Route path="/login" element={<MainLoginPage />} />
           <Route path="/login/:roleCode" element={<RoleAuthPage mode="login" />} />
@@ -312,9 +317,11 @@ export default function App() {
           />
 
           <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+            </Routes>
+            <ScrollNavControls />
+          </BrowserRouter>
+        </GlobalImagePreviewProvider>
+      </AuthProvider>
     </ThemeProvider>
   );
 }

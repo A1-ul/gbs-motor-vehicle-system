@@ -1,6 +1,6 @@
 {
   "schemaVersion": "2.0.0",
-  "generatedAt": "2026-12-22T20:47:46.326Z",
+  "generatedAt": "2026-12-22T21:19:39.602Z",
   "hostingPolicy": {
     "officialCompanyEmail": "gabosei48@gmail.com",
     "exclusiveCloudProvider": "RENDER_ONLY",
@@ -16,9 +16,9 @@
     "policyDocument": "docs/GBS_HOSTING_POLICY.md"
   },
   "eightFieldSummary": {
-    "completedChanges": "feat(cde-phase19): CP-067 OWASP CSP/SSRF/XSS hardening, penetration & load testing",
+    "completedChanges": "fix(tests): close demo pool, redis & keep-alive sockets in phase67 for clean CI exit",
     "githubPushStatus": "COMMITTED_ON_MAIN",
-    "commitId": "2655380 (2655380add7f22f525430092ba3d755a6512c65f)",
+    "commitId": "4b30f57 (4b30f57fcca004fb611d8b1de05ffd1468f4a791)",
     "renderDeploymentStatus": "AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN",
     "frontendDeploymentStatus": "COMPILED_READY (2 dist assets)",
     "backendDeploymentStatus": "VERIFIED_LOCAL_OR_CI (migrations=26, pairedRollbacks=26)",
@@ -34,21 +34,12 @@
     "plan": "Render Free Web Service + Neon Free PostgreSQL"
   },
   "release": {
-    "commit": "2655380add7f22f525430092ba3d755a6512c65f",
-    "shortSha": "2655380",
+    "commit": "4b30f57fcca004fb611d8b1de05ffd1468f4a791",
+    "shortSha": "4b30f57",
     "branch": "main",
-    "commitSubject": "feat(cde-phase19): CP-067 OWASP CSP/SSRF/XSS hardening, penetration & load testing",
+    "commitSubject": "fix(tests): close demo pool, redis & keep-alive sockets in phase67 for clean CI exit",
     "recentFilesChanged": [
-      ".build/build-checkpoints.json",
-      ".build/build-progress.json",
-      ".build/build-state.json",
-      ".build/last-deployment-report.json",
-      "backend/src/app.js",
-      "backend/src/central_control/registry/cde-registry.service.js",
-      "backend/src/middleware/security-hardening.middleware.js",
-      "backend/src/tests/developer-commands.test.js",
-      "backend/src/tests/phase67-cde-security-penetration-performance.test.js",
-      "docs/DEPLOYMENT_REPORT.md"
+      "backend/src/tests/phase67-cde-security-penetration-performance.test.js"
     ],
     "nodeVersion": "v24.15.0",
     "ciRunId": null,
@@ -58,7 +49,7 @@
     "compiled": true,
     "status": "COMPILED_READY",
     "assetCount": 2,
-    "totalAssetBytes": 1492564
+    "totalAssetBytes": 1504714
   },
   "migrations": {
     "upCount": 26,
@@ -95,8 +86,8 @@
     ]
   },
   "qualityAndTraceability": {
-    "completedPhases": 68,
-    "totalPhases": 68,
+    "completedPhases": 69,
+    "totalPhases": 72,
     "requirementsTotal": 93,
     "requirementsComplete": 93,
     "requirementsPending": 0,

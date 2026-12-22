@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { RefreshCw, LogOut, BookOpen, FlaskConical, ShieldCheck, ArrowUp, AlertCircle, Loader2, Sun, Moon } from 'lucide-react';
+import { Link, useNavigate, useNavigationType } from 'react-router-dom';
+import { RefreshCw, LogOut, BookOpen, FlaskConical, ShieldCheck, ArrowUp, ArrowRight, AlertCircle, Loader2, Sun, Moon } from 'lucide-react';
 import BackButton from '../components/BackButton';
 import EmptyState from '../components/EmptyState';
 import OfflineSyncBar from '../components/OfflineSyncBar';
@@ -32,10 +32,13 @@ export default function DetailPageLayout({
   const { user, demoSandbox, logout, logoutDeveloper } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const navigationType = useNavigationType();
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  }, []);
+    if (isDeveloper || navigationType !== 'POP') {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }, [isDeveloper, navigationType]);
 
   const computedFallback = fallbackTo
     || (isDeveloper ? '/gbs-dev-portal' : (ROLE_ROUTE_MAP[user?.roleCode] || '/login'));
@@ -84,7 +87,20 @@ export default function DetailPageLayout({
       >
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <BackButton fallbackTo={computedFallback} label={backLabel} />
+            <div className="flex items-center gap-1.5 shrink-0">
+              <BackButton fallbackTo={computedFallback} label={backLabel} />
+              {!isDeveloper && (
+                <button
+                  type="button"
+                  onClick={() => navigate(1)}
+                  aria-label="Forward"
+                  title="Forward"
+                  className="inline-flex items-center justify-center p-2 rounded-lg border border-[#D49A2A]/50 hover:bg-[#D49A2A]/15 transition"
+                >
+                  <ArrowRight className="w-4 h-4 text-[#8B1422] dark:text-[#F3CB6E]" />
+                </button>
+              )}
+            </div>
             <div className="hidden sm:block shrink-0">
               <GbsSystemLogo size={36} />
             </div>
