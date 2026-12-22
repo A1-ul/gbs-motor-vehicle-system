@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Cable, Wrench, Box, Video, ArrowRight, Gauge, Camera } from 'lucide-react';
+import { Home, Cable, Wrench, Box, Video, ArrowRight, Gauge, Camera, Truck, AlertTriangle, ShieldCheck } from 'lucide-react';
 import AppShell from '../../components/AppShell';
+import { KpiStatGrid, AnalyticsOverviewCard, QuickActionsCard, SystemStatusCard, BottomActivityRow } from '../../components/DashboardOverviewWidgets';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
 import RepairAndVerificationPanel from '../../components/RepairAndVerificationPanel';
 import Machine3DViewer from '../../components/Machine3DViewer';
@@ -14,19 +15,22 @@ import { useListState } from '../../hooks/useListState';
 import { apiRequest } from '../../services/api';
 
 const NAV = [
-  { id: 'cables', label: 'Visual Cable & Auto Scan', icon: Cable },
-  { id: 'engineering', label: 'Physical Tests, Instruments & Wiring', icon: Gauge },
-  { id: 'aiMedia', label: 'AI Visual & Audio Check', icon: Camera },
-  { id: 'repair', label: 'AI Guided Repair & Parts', icon: Wrench },
-  { id: 'anatomy', label: '3D Reference & Torque', icon: Box },
-  { id: 'consultation', label: 'Join Video Engineering Help', icon: Video }
+  { id: 'home', label: 'Home Overview', icon: Home },
+  { id: 'cables', label: 'Cable Match & Auto Scan', icon: Cable },
+  { id: 'engineering', label: 'Physical Tests & Wiring', icon: Gauge },
+  { id: 'aiMedia', label: 'Photo & Sound AI Check', icon: Camera },
+  { id: 'repair', label: 'Step-by-Step Repair & Parts', icon: Wrench },
+  { id: 'anatomy', label: '3D Guide & Torque Specs', icon: Box },
+  { id: 'consultation', label: 'Join Video Support', icon: Video }
 ];
 
 export default function MechanicDashboard() {
-  const { getParam, setParam, currentUrl } = useListState({ tab: 'cables' });
-  const tab = getParam('tab') || 'cables';
+  const { getParam, setParam, currentUrl } = useListState({ tab: 'home' });
+  const tab = getParam('tab') || 'home';
   const setTab = (nextTab) => setParam('tab', nextTab);
   const [selectedMachineId, setSelectedMachineId] = useState('');
+  const [faults, setFaults] = useState([]);
+  const [notifications, setNotifications] = useState([]);
   const { data: machinesRes } = useLiveQuery(() => apiRequest('/machines'), {
     socketNamespace: '/telemetry',
     socketEvents: ['tenant:machine-registered', 'telemetry:repair-verified'],
@@ -38,23 +42,101 @@ export default function MechanicDashboard() {
     if (machines[0] && !selectedMachineId) setSelectedMachineId(machines[0].id);
   }, [machines, selectedMachineId]);
 
+  useEffect(() => {
+    apiRequest('/notifications').then((r) => setNotifications(r.notifications || [])).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!selectedMachineId) {
+      setFaults([]);
+      return;
+    }
+    apiRequest(`/diagnostics/faults?machineId=${selectedMachineId}`).then((r) => setFaults(r.faults || [])).catch(() => setFaults([]));
+  }, [selectedMachineId]);
+
+  const openFaults = faults.filter((f) => f.status !== 'RESOLVED_VERIFIED');
+  const verifiedFixes = faults.filter((f) => f.status === 'RESOLVED_VERIFIED');
+
   return (
     <AppShell
-      title="Certified Mechanic Service Bay Dashboard"
-      subtitle="Zero-guess visual cable matching, step-by-step repair avoiding unnecessary dismantling, spare parts compatibility & verification"
+      title="Certified Mechanic Service Bay"
+      subtitle="Easy visual cable matching, clear step-by-step repairs, parts compatibility & live verification"
       heroImage="/assets/images/login-mechanic.png"
       navItems={NAV}
       activeTab={tab}
       onTabChange={setTab}
       machines={machines}
     >
-      {machines.length === 0 && (
+      {tab === 'home' && (
+        <div className="space-y-6">
+          <KpiStatGrid
+            items={[
+              { label: 'Service Bay Fleet', value: machines.length, sub: 'Assigned Vehicles & Equipment', icon: Truck, accent: 'maroon', onClick: () => setTab('cables') },
+              { label: 'Active Faults', value: openFaults.length, sub: 'Ready for Guided Repair', icon: AlertTriangle, accent: 'gold', onClick: () => setTab('repair') },
+              { label: 'Verified Repairs', value: verifiedFixes.length, sub: 'Post-Repair Confirmed', icon: ShieldCheck, accent: 'maroon', onClick: () => setTab('repair') },
+              { label: 'Bay Notifications', value: notifications.length, sub: 'Live Workshop Updates', icon: Wrench, accent: 'gold', onClick: () => setTab('consultation') }
+            ]}
+          />
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-5">
+              <AnalyticsOverviewCard
+                title="Workshop Bay Summary"
+                subtitle="Live Service Queue"
+                series={[
+                  { label: 'Vehicles', value: machines.length },
+                  { label: 'Open Faults', value: openFaults.length },
+                  { label: 'Verified Fixes', value: verifiedFixes.length },
+                  { label: 'Notices', value: notifications.length }
+                ]}
+              />
+            </div>
+            <div className="lg:col-span-4">
+              <QuickActionsCard
+                title="Quick Mechanic Actions"
+                actions={[
+                  { label: 'Match Cable & Scan', icon: Cable, onClick: () => setTab('cables') },
+                  { label: 'Guided Repair', icon: Wrench, onClick: () => setTab('repair') },
+                  { label: 'AI Photo Check', icon: Camera, onClick: () => setTab('aiMedia') },
+                  { label: 'Wiring & Tests', icon: Gauge, onClick: () => setTab('engineering') },
+                  { label: '3D Torque Guide', icon: Box, onClick: () => setTab('anatomy') },
+                  { label: 'Ask Engineer Live', icon: Video, onClick: () => setTab('consultation') }
+                ]}
+              />
+            </div>
+            <div className="lg:col-span-3">
+              <SystemStatusCard />
+            </div>
+          </div>
+
+          <BottomActivityRow
+            activities={faults.slice(0, 5).map((f) => ({
+              id: f.id,
+              title: `${f.fault_code} — ${f.title}`,
+              sub: f.simple_explanation || f.status,
+              time: f.severity
+            }))}
+            activitiesTo={selectedMachineId ? `/dashboard/machines/${selectedMachineId}` : '/dashboard/notifications'}
+            scheduleItems={machines.slice(0, 3).map((m) => ({
+              id: m.id,
+              title: `${m.manufacturer_name} ${m.model_name}`,
+              time: `${m.vin_or_serial} · ${m.diagnostic_status}`
+            }))}
+            scheduleAction={() => setTab('cables')}
+            notifications={notifications}
+            notificationsTo="/dashboard/notifications"
+            fromUrl={currentUrl}
+          />
+        </div>
+      )}
+
+      {tab !== 'home' && machines.length === 0 && (
         <EmptyState
           title="No records available"
           description="No vehicles or machines registered in your organization yet. Once registered, assigned repairs and cable guides appear here automatically."
         />
       )}
-      {selectedMachineId && (
+      {tab !== 'home' && selectedMachineId && (
         <div className="flex justify-end">
           <Link to={`/dashboard/machines/${selectedMachineId}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1.5 px-3 text-xs">
             Open Selected Machine Details Page <ArrowRight className="w-3.5 h-3.5" />

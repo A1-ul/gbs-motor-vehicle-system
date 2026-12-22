@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldAlert, Cable, HardHat, Video, ArrowRight, Camera } from 'lucide-react';
+import { Home, ShieldAlert, Cable, HardHat, Video, ArrowRight, Camera, Truck, ShieldCheck } from 'lucide-react';
 import AppShell from '../../components/AppShell';
+import { KpiStatGrid, AnalyticsOverviewCard, QuickActionsCard, SystemStatusCard, BottomActivityRow } from '../../components/DashboardOverviewWidgets';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
 import HeavyDutyPanel from '../../components/HeavyDutyPanel';
 import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
@@ -11,11 +12,11 @@ import { useListState } from '../../hooks/useListState';
 import { apiRequest } from '../../services/api';
 
 const NAV = [
-  { id: 'safety', label: 'Safety Status & Alerts', icon: ShieldAlert },
+  { id: 'safety', label: 'Home & Safety Status', icon: Home },
   { id: 'diagnostics', label: 'Cable Guide & Field Scan', icon: Cable },
   { id: 'aiMedia', label: 'Photo / Sound AI Check', icon: Camera },
   { id: 'heavy', label: 'Pre-Operation Heavy Check', icon: HardHat },
-  { id: 'consultation', label: 'Emergency Video Support', icon: Video }
+  { id: 'consultation', label: 'Emergency Video Help', icon: Video }
 ];
 
 export default function OperatorDashboard() {
@@ -25,6 +26,7 @@ export default function OperatorDashboard() {
   const [machines, setMachines] = useState([]);
   const [selectedMachineId, setSelectedMachineId] = useState('');
   const [faults, setFaults] = useState([]);
+  const [notifications, setNotifications] = useState([]);
 
   useEffect(() => {
     apiRequest('/machines')
@@ -36,6 +38,7 @@ export default function OperatorDashboard() {
         }
       })
       .catch(() => {});
+    apiRequest('/notifications').then((r) => setNotifications(r.notifications || [])).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -49,11 +52,12 @@ export default function OperatorDashboard() {
   }, [selectedMachineId]);
 
   const criticalFaults = faults.filter((f) => f.severity === 'CRITICAL' && f.status !== 'RESOLVED_VERIFIED');
+  const openFaults = faults.filter((f) => f.status !== 'RESOLVED_VERIFIED');
 
   return (
     <AppShell
-      title="Driver & Heavy Equipment Operator Station"
-      subtitle="Clear operational hazard alerts, hydraulic lockout advisories & unrestricted access to diagnostic troubleshooting tools"
+      title="Driver & Equipment Operator Station"
+      subtitle="Simple safety warnings, pre-operation equipment checks & instant help from engineers"
       heroImage="/assets/images/login-operator.png"
       navItems={NAV}
       activeTab={tab}
@@ -61,15 +65,55 @@ export default function OperatorDashboard() {
       machines={machines}
     >
       {tab === 'safety' && (
-        <div className="space-y-4">
+        <div className="space-y-6">
+          <KpiStatGrid
+            items={[
+              { label: 'Assigned Equipment', value: machines.length, sub: 'Vehicles & Heavy Machines', icon: Truck, accent: 'maroon' },
+              { label: 'Critical Stop Alerts', value: criticalFaults.length, sub: criticalFaults.length > 0 ? 'Stop & Inspect Immediately' : 'No Critical Stop Alerts', icon: ShieldAlert, accent: 'gold' },
+              { label: 'Open Warnings', value: openFaults.length, sub: 'Active Equipment Notices', icon: HardHat, accent: 'maroon', onClick: () => setTab('heavy') },
+              { label: 'Operator Status', value: criticalFaults.length === 0 ? 'CLEAR' : 'HOLD', sub: 'Live Safety Evaluation', icon: ShieldCheck, accent: 'gold' }
+            ]}
+          />
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-5">
+              <AnalyticsOverviewCard
+                title="Safety & Equipment Readiness"
+                subtitle="Live Fleet Check"
+                series={[
+                  { label: 'Assigned Units', value: machines.length },
+                  { label: 'Critical Alerts', value: criticalFaults.length },
+                  { label: 'Total Open', value: openFaults.length },
+                  { label: 'Notifications', value: notifications.length }
+                ]}
+              />
+            </div>
+            <div className="lg:col-span-4">
+              <QuickActionsCard
+                title="Quick Operator Actions"
+                actions={[
+                  { label: 'Run Field Scan', icon: Cable, onClick: () => setTab('diagnostics') },
+                  { label: 'Photo/Sound Check', icon: Camera, onClick: () => setTab('aiMedia') },
+                  { label: 'Pre-Op Check', icon: HardHat, onClick: () => setTab('heavy') },
+                  { label: 'Call Engineer', icon: Video, onClick: () => setTab('consultation') },
+                  { label: 'Operating Guide', icon: ShieldCheck, to: '/dashboard/guides', state: { from: currentUrl } },
+                  { label: 'All Notices', icon: ShieldAlert, to: '/dashboard/notifications', state: { from: currentUrl } }
+                ]}
+              />
+            </div>
+            <div className="lg:col-span-3">
+              <SystemStatusCard />
+            </div>
+          </div>
+
           {criticalFaults.length > 0 && (
-            <div className="p-4 rounded-xl bg-red-600/20 border-2 border-red-500 text-red-100 space-y-2">
-              <div className="flex items-center gap-2 font-extrabold text-sm">
-                <ShieldAlert className="w-5 h-5 text-red-400" />
+            <div className="p-4 rounded-xl bg-red-600/15 border-2 border-red-600 space-y-2">
+              <div className="flex items-center gap-2 font-extrabold text-sm text-red-700 dark:text-red-300">
+                <ShieldAlert className="w-5 h-5" />
                 <span>IMMEDIATE SAFETY STOP ADVISORY ({criticalFaults.length} CRITICAL FAULT ACTIVE)</span>
               </div>
               {criticalFaults.map((f) => (
-                <div key={f.id} className="text-xs bg-red-950/50 p-2.5 rounded border border-red-500/40 flex flex-wrap items-center justify-between gap-2">
+                <div key={f.id} className="text-xs p-2.5 rounded border border-red-500/40 bg-red-950/20 flex flex-wrap items-center justify-between gap-2">
                   <span><strong>{f.fault_code} — {f.title}:</strong> {f.simple_explanation}</span>
                   <Link to={`/dashboard/faults/${f.id}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2 text-[11px] shrink-0">
                     View Fault <ArrowRight className="w-3 h-3" />
@@ -92,7 +136,7 @@ export default function OperatorDashboard() {
                   key={m.id}
                   onClick={() => setSelectedMachineId(m.id)}
                   className={`p-3 rounded-lg border cursor-pointer flex items-center justify-between ${
-                    selectedMachineId === m.id ? 'bg-sky-500/15 border-sky-400' : 'bg-slate-950/70 border-slate-800'
+                    selectedMachineId === m.id ? 'bg-[#D49A2A]/15 border-[#D49A2A]' : 'bg-slate-950/70 border-slate-800'
                   }`}
                 >
                   <div>
@@ -114,6 +158,25 @@ export default function OperatorDashboard() {
               ))
             )}
           </div>
+
+          <BottomActivityRow
+            activities={faults.slice(0, 5).map((f) => ({
+              id: f.id,
+              title: `${f.fault_code} — ${f.title}`,
+              sub: f.simple_explanation || f.status,
+              time: f.severity
+            }))}
+            activitiesTo="/dashboard/notifications"
+            scheduleItems={machines.slice(0, 3).map((m) => ({
+              id: m.id,
+              title: `Pre-Op Inspection: ${m.manufacturer_name} ${m.model_name}`,
+              time: m.diagnostic_status
+            }))}
+            scheduleAction={() => setTab('heavy')}
+            notifications={notifications}
+            notificationsTo="/dashboard/notifications"
+            fromUrl={currentUrl}
+          />
         </div>
       )}
 

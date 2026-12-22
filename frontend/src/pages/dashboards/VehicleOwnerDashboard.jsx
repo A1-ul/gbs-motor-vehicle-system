@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Car, HeartPulse, FileDown, Video, Wrench, ArrowRight, Camera } from 'lucide-react';
+import { Home, Car, HeartPulse, FileDown, Video, Wrench, ArrowRight, Camera, ShieldCheck, AlertTriangle } from 'lucide-react';
 import AppShell from '../../components/AppShell';
+import { KpiStatGrid, AnalyticsOverviewCard, QuickActionsCard, SystemStatusCard, BottomActivityRow } from '../../components/DashboardOverviewWidgets';
 import RepairAndVerificationPanel from '../../components/RepairAndVerificationPanel';
 import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
 import AiMediaDiagnosticsPanel from '../../components/AiMediaDiagnosticsPanel';
@@ -10,11 +11,11 @@ import { useListState } from '../../hooks/useListState';
 import { apiRequest, downloadProtectedFile } from '../../services/api';
 
 const NAV = [
-  { id: 'summary', label: 'Simple Health Overview', icon: HeartPulse },
+  { id: 'summary', label: 'Home & Vehicle Health', icon: Home },
   { id: 'aiMedia', label: 'Photo / Sound AI Check', icon: Camera },
-  { id: 'repair', label: 'Guided Help & Cost Info', icon: Wrench },
-  { id: 'reports', label: 'Verified Service & Reports', icon: FileDown },
-  { id: 'consultation', label: 'Talk to Engineer Live', icon: Video }
+  { id: 'repair', label: 'Simple Repair & Cost Guide', icon: Wrench },
+  { id: 'reports', label: 'Service History & PDF Reports', icon: FileDown },
+  { id: 'consultation', label: 'Talk to Certified Engineer', icon: Video }
 ];
 
 export default function VehicleOwnerDashboard() {
@@ -26,6 +27,7 @@ export default function VehicleOwnerDashboard() {
   const [faults, setFaults] = useState([]);
   const [reports, setReports] = useState([]);
   const [history, setHistory] = useState([]);
+  const [notifications, setNotifications] = useState([]);
 
   useEffect(() => {
     apiRequest('/machines')
@@ -37,6 +39,7 @@ export default function VehicleOwnerDashboard() {
         }
       })
       .catch(() => {});
+    apiRequest('/notifications').then((r) => setNotifications(r.notifications || [])).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -51,10 +54,12 @@ export default function VehicleOwnerDashboard() {
     apiRequest(`/maintenance/machines/${selectedMachineId}/service-history`).then((h) => setHistory(h.serviceHistory || [])).catch(() => setHistory([]));
   }, [selectedMachineId]);
 
+  const activeIssues = faults.filter((f) => f.status !== 'RESOLVED_VERIFIED');
+
   return (
     <AppShell
       title="Vehicle & Device Owner Health Portal"
-      subtitle="Plain-language fault explanations, safe visual checks, verified service history & instant video support from certified engineers"
+      subtitle="Clear plain-English health summary, verified service history, PDF reports & live engineer help"
       heroImage="/assets/images/login-vehicle-owner.png"
       navItems={NAV}
       activeTab={tab}
@@ -62,7 +67,47 @@ export default function VehicleOwnerDashboard() {
       machines={machines}
     >
       {tab === 'summary' && (
-        <div className="space-y-4">
+        <div className="space-y-6">
+          <KpiStatGrid
+            items={[
+              { label: 'My Vehicles', value: machines.length, sub: 'Registered under your account', icon: Car, accent: 'maroon' },
+              { label: 'Active Warnings', value: activeIssues.length, sub: activeIssues.length === 0 ? 'All Clear' : 'Plain-English Guide Below', icon: AlertTriangle, accent: 'gold' },
+              { label: 'Certified Reports', value: reports.length, sub: 'Ready to Download', icon: FileDown, accent: 'maroon', onClick: () => setTab('reports') },
+              { label: 'Service Visits', value: history.length, sub: 'Verified Workshop History', icon: ShieldCheck, accent: 'gold', onClick: () => setTab('reports') }
+            ]}
+          />
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-5">
+              <AnalyticsOverviewCard
+                title="Vehicle Care Summary"
+                subtitle="Live Records"
+                series={[
+                  { label: 'My Vehicles', value: machines.length },
+                  { label: 'Open Alerts', value: activeIssues.length },
+                  { label: 'PDF Reports', value: reports.length },
+                  { label: 'Service Logs', value: history.length }
+                ]}
+              />
+            </div>
+            <div className="lg:col-span-4">
+              <QuickActionsCard
+                title="Quick Owner Actions"
+                actions={[
+                  { label: 'Photo / Sound Check', icon: Camera, onClick: () => setTab('aiMedia') },
+                  { label: 'Cost & Repair Info', icon: Wrench, onClick: () => setTab('repair') },
+                  { label: 'Download Reports', icon: FileDown, onClick: () => setTab('reports') },
+                  { label: 'Talk to Engineer', icon: Video, onClick: () => setTab('consultation') },
+                  { label: 'Owner Guide', icon: HeartPulse, to: '/dashboard/guides', state: { from: currentUrl } },
+                  { label: 'All Notices', icon: ShieldCheck, to: '/dashboard/notifications', state: { from: currentUrl } }
+                ]}
+              />
+            </div>
+            <div className="lg:col-span-3">
+              <SystemStatusCard />
+            </div>
+          </div>
+
           {machines.length === 0 ? (
             <EmptyState
               title="No records available"
@@ -74,7 +119,7 @@ export default function VehicleOwnerDashboard() {
                 <div
                   key={m.id}
                   onClick={() => setSelectedMachineId(m.id)}
-                  className={`gbs-panel p-4 space-y-2 cursor-pointer border ${selectedMachineId === m.id ? 'border-sky-400' : 'border-slate-800'}`}
+                  className={`gbs-panel p-4 space-y-2 cursor-pointer border ${selectedMachineId === m.id ? 'border-[#D49A2A]' : 'border-slate-800'}`}
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-white font-bold">
@@ -117,6 +162,25 @@ export default function VehicleOwnerDashboard() {
               ))
             )}
           </div>
+
+          <BottomActivityRow
+            activities={history.slice(0, 5).map((h) => ({
+              id: h.id,
+              title: h.service_summary,
+              sub: h.verified_resolved ? 'Verified Resolved' : 'Recorded Service Entry',
+              time: ''
+            }))}
+            activitiesTo="/dashboard/notifications"
+            scheduleItems={reports.slice(0, 3).map((r) => ({
+              id: r.id,
+              title: `Certified Report ${r.report_number}`,
+              time: 'Available in Service History & Reports'
+            }))}
+            scheduleAction={() => setTab('reports')}
+            notifications={notifications}
+            notificationsTo="/dashboard/notifications"
+            fromUrl={currentUrl}
+          />
         </div>
       )}
 

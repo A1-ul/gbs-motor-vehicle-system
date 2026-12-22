@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Cpu, Wrench, Box, HardHat, Video, ArrowRight, Gauge, Camera } from 'lucide-react';
+import { Home, Cpu, Wrench, Box, HardHat, Video, ArrowRight, Gauge, Camera, Truck, AlertTriangle, ShieldCheck } from 'lucide-react';
 import AppShell from '../../components/AppShell';
+import { KpiStatGrid, AnalyticsOverviewCard, QuickActionsCard, SystemStatusCard, BottomActivityRow } from '../../components/DashboardOverviewWidgets';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
 import RepairAndVerificationPanel from '../../components/RepairAndVerificationPanel';
 import Machine3DViewer from '../../components/Machine3DViewer';
@@ -15,20 +16,23 @@ import { useListState } from '../../hooks/useListState';
 import { apiRequest } from '../../services/api';
 
 const NAV = [
+  { id: 'home', label: 'Home Overview', icon: Home },
   { id: 'protocols', label: 'OEM Protocols & Signal Bench', icon: Cpu },
   { id: 'engineering', label: 'Knowledge, Wiring & OEM Coverage', icon: Gauge },
-  { id: 'aiMedia', label: 'AI Visual & Audio Lab', icon: Camera },
+  { id: 'aiMedia', label: 'AI Photo & Sound Lab', icon: Camera },
   { id: 'firmware', label: 'Firmware Safety & Verification', icon: Wrench },
-  { id: 'heavy', label: 'Heavy-Duty OEM Expansion', icon: HardHat },
+  { id: 'heavy', label: 'Heavy-Duty OEM Checks', icon: HardHat },
   { id: 'anatomy', label: '3D Blueprints & Tolerances', icon: Box },
-  { id: 'consultation', label: 'OEM Video Host', icon: Video }
+  { id: 'consultation', label: 'Live OEM Video Host', icon: Video }
 ];
 
 export default function ManufacturerTechDashboard() {
-  const { getParam, setParam, currentUrl } = useListState({ tab: 'protocols' });
-  const tab = getParam('tab') || 'protocols';
+  const { getParam, setParam, currentUrl } = useListState({ tab: 'home' });
+  const tab = getParam('tab') || 'home';
   const setTab = (nextTab) => setParam('tab', nextTab);
   const [selectedMachineId, setSelectedMachineId] = useState('');
+  const [faults, setFaults] = useState([]);
+  const [notifications, setNotifications] = useState([]);
   const { data: machinesRes } = useLiveQuery(() => apiRequest('/machines'), {
     socketNamespace: '/telemetry',
     socketEvents: ['tenant:machine-registered', 'telemetry:repair-verified'],
@@ -40,23 +44,101 @@ export default function ManufacturerTechDashboard() {
     if (machines[0] && !selectedMachineId) setSelectedMachineId(machines[0].id);
   }, [machines, selectedMachineId]);
 
+  useEffect(() => {
+    apiRequest('/notifications').then((r) => setNotifications(r.notifications || [])).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!selectedMachineId) {
+      setFaults([]);
+      return;
+    }
+    apiRequest(`/diagnostics/faults?machineId=${selectedMachineId}`).then((r) => setFaults(r.faults || [])).catch(() => setFaults([]));
+  }, [selectedMachineId]);
+
+  const openFaults = faults.filter((f) => f.status !== 'RESOLVED_VERIFIED');
+  const verifiedFixes = faults.filter((f) => f.status === 'RESOLVED_VERIFIED');
+
   return (
     <AppShell
       title="Authorized Manufacturer Technician Console"
-      subtitle="Licensed OEM protocol expansion, safety-interlocked active ECU testing, firmware voltage gating & complex assembly certification"
+      subtitle="Clear OEM protocol bench, firmware voltage safety gates, 3D blueprints & live specialist video support"
       heroImage="/assets/images/login-manufacturer-tech.png"
       navItems={NAV}
       activeTab={tab}
       onTabChange={setTab}
       machines={machines}
     >
-      {machines.length === 0 && (
+      {tab === 'home' && (
+        <div className="space-y-6">
+          <KpiStatGrid
+            items={[
+              { label: 'OEM-Covered Fleet', value: machines.length, sub: 'Registered Machines', icon: Truck, accent: 'maroon', onClick: () => setTab('protocols') },
+              { label: 'Open OEM Faults', value: openFaults.length, sub: 'Active Diagnostics Queue', icon: AlertTriangle, accent: 'gold', onClick: () => setTab('protocols') },
+              { label: 'Verified Certs', value: verifiedFixes.length, sub: 'Firmware & Repair Cleared', icon: ShieldCheck, accent: 'maroon', onClick: () => setTab('firmware') },
+              { label: 'OEM Alerts', value: notifications.length, sub: 'Live Technical Notices', icon: Cpu, accent: 'gold', onClick: () => setTab('consultation') }
+            ]}
+          />
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-5">
+              <AnalyticsOverviewCard
+                title="OEM Specialist Overview"
+                subtitle="Live Telemetry"
+                series={[
+                  { label: 'Fleet Units', value: machines.length },
+                  { label: 'Open Faults', value: openFaults.length },
+                  { label: 'Cleared', value: verifiedFixes.length },
+                  { label: 'Notices', value: notifications.length }
+                ]}
+              />
+            </div>
+            <div className="lg:col-span-4">
+              <QuickActionsCard
+                title="Quick OEM Actions"
+                actions={[
+                  { label: 'OEM Protocols', icon: Cpu, onClick: () => setTab('protocols') },
+                  { label: 'Firmware Gate', icon: Wrench, onClick: () => setTab('firmware') },
+                  { label: 'Wiring & Coverage', icon: Gauge, onClick: () => setTab('engineering') },
+                  { label: 'AI Visual Lab', icon: Camera, onClick: () => setTab('aiMedia') },
+                  { label: '3D Blueprints', icon: Box, onClick: () => setTab('anatomy') },
+                  { label: 'Host OEM Video', icon: Video, onClick: () => setTab('consultation') }
+                ]}
+              />
+            </div>
+            <div className="lg:col-span-3">
+              <SystemStatusCard />
+            </div>
+          </div>
+
+          <BottomActivityRow
+            activities={faults.slice(0, 5).map((f) => ({
+              id: f.id,
+              title: `${f.fault_code} — ${f.title}`,
+              sub: `Severity: ${f.severity} · Status: ${f.status}`,
+              time: f.detected_at ? new Date(f.detected_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''
+            }))}
+            activitiesTo={selectedMachineId ? `/dashboard/machines/${selectedMachineId}` : '/dashboard/notifications'}
+            scheduleItems={machines.slice(0, 3).map((m) => ({
+              id: m.id,
+              title: `${m.manufacturer_name} ${m.model_name}`,
+              time: `${m.vin_or_serial} · ${m.diagnostic_status}`
+            }))}
+            scheduleAction={() => setTab('protocols')}
+            notifications={notifications}
+            notificationsTo="/dashboard/notifications"
+            fromUrl={currentUrl}
+          />
+        </div>
+      )}
+
+      {tab !== 'home' && machines.length === 0 && (
         <EmptyState
           title="No records available"
           description="No OEM-covered vehicles or heavy machines are registered yet. Once registered, live protocols and firmware verification appear here."
         />
       )}
-      {selectedMachineId && (
+      {tab !== 'home' && selectedMachineId && (
         <div className="flex justify-end">
           <Link to={`/dashboard/machines/${selectedMachineId}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1.5 px-3 text-xs">
             Open Selected Machine Details Page <ArrowRight className="w-3.5 h-3.5" />

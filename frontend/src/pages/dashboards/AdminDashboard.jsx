@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Users, Truck, Box, Wrench, Database, CreditCard, ShieldCheck, ChevronDown, ArrowRight, BookOpen, Camera } from 'lucide-react';
+import { Home, Users, Truck, Box, Wrench, Database, CreditCard, ShieldCheck, ChevronDown, ArrowRight, BookOpen, Camera, FileText } from 'lucide-react';
 import AppShell from '../../components/AppShell';
+import { KpiStatGrid, AnalyticsOverviewCard, QuickActionsCard, SystemStatusCard, BottomActivityRow } from '../../components/DashboardOverviewWidgets';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
 import Machine3DViewer from '../../components/Machine3DViewer';
 import RepairAndVerificationPanel from '../../components/RepairAndVerificationPanel';
@@ -15,15 +16,15 @@ import { apiRequest } from '../../services/api';
 import { connectNamespace } from '../../services/socket';
 
 const NAV = [
-  { id: 'overview', label: 'Users & Role Counts', icon: Users },
-  { id: 'fleet', label: 'Fleet & Register Machine', icon: Truck },
-  { id: 'fleetHistory', label: 'Fleet History Centre', icon: Truck },
+  { id: 'overview', label: 'Home & Staff Access', icon: Home },
+  { id: 'fleet', label: 'Vehicles & Machines', icon: Truck },
+  { id: 'fleetHistory', label: 'Fleet Service History', icon: FileText },
   { id: 'diagnostics', label: 'Diagnostics & Cables', icon: Wrench },
-  { id: 'engineering', label: 'Tests, Instruments & Knowledge', icon: BookOpen },
-  { id: 'aiMedia', label: 'AI Visual & Audio Lab', icon: Camera },
-  { id: 'anatomy', label: '3D Twin & Sequences', icon: Box },
-  { id: 'repair', label: 'Verification & Reports', icon: ShieldCheck },
-  { id: 'migration', label: '12-Stage Data Migration', icon: Database },
+  { id: 'engineering', label: 'Tests & Knowledge Base', icon: BookOpen },
+  { id: 'aiMedia', label: 'AI Photo & Sound Lab', icon: Camera },
+  { id: 'anatomy', label: '3D Vehicle Twin', icon: Box },
+  { id: 'repair', label: 'Repairs & PDF Reports', icon: ShieldCheck },
+  { id: 'migration', label: 'Data Import & Migration', icon: Database },
   { id: 'billing', label: 'Subscription & Audit', icon: CreditCard }
 ];
 
@@ -41,6 +42,7 @@ export default function AdminDashboard() {
   const [selectedMachineId, setSelectedMachineId] = useState('');
   const [subInfo, setSubInfo] = useState(null);
   const [auditLogs, setAuditLogs] = useState([]);
+  const [notifications, setNotifications] = useState([]);
   const [newMachine, setNewMachine] = useState({ generationId: '', vinOrSerial: '', productionYear: '2024', registrationPlate: '' });
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
@@ -72,6 +74,7 @@ export default function AdminDashboard() {
     loadMachines();
     apiRequest('/tenants/me/subscription').then(setSubInfo).catch(() => {});
     apiRequest('/audit').then((r) => setAuditLogs(r.auditLogs || [])).catch(() => {});
+    apiRequest('/notifications').then((r) => setNotifications(r.notifications || [])).catch(() => {});
 
     const sock = connectNamespace('/telemetry', false);
     const onStaffRegistered = () => {
@@ -137,6 +140,76 @@ export default function AdminDashboard() {
 
       {tab === 'overview' && (
         <div className="space-y-6">
+          {/* Royal Crimson & Gold Executive KPI Row (100% Live PostgreSQL Data) */}
+          <KpiStatGrid
+            items={[
+              {
+                label: 'Total Staff Users',
+                value: roleCounts?.totals?.totalRegisteredUsers ?? users.length,
+                sub: `${roleCounts?.totals?.totalActiveUsers ?? 0} Active · ${roleCounts?.totals?.totalPendingApprovals ?? 0} Pending`,
+                icon: Users,
+                accent: 'maroon',
+                onClick: () => setDropListOpen(true)
+              },
+              {
+                label: 'Registered Fleet',
+                value: machines.length,
+                sub: 'Vehicles & Heavy Machines',
+                icon: Truck,
+                accent: 'gold',
+                onClick: () => setTab('fleet')
+              },
+              {
+                label: 'Subscription Status',
+                value: subInfo?.countdown?.isLifetime ? 'LIFETIME' : `${subInfo?.countdown?.remainingDays ?? 0}d`,
+                sub: subInfo?.tenant?.status || 'Verified Active',
+                icon: CreditCard,
+                accent: 'maroon',
+                onClick: () => setTab('billing')
+              },
+              {
+                label: 'Audit Trail Events',
+                value: auditLogs.length,
+                sub: 'Live Verified Activity',
+                icon: ShieldCheck,
+                accent: 'gold',
+                onClick: () => setTab('billing')
+              }
+            ]}
+          />
+
+          {/* 3-Column Bento Grid: Analytics Overview, Quick Actions, Live System Status */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-5">
+              <AnalyticsOverviewCard
+                title="Organization Overview"
+                subtitle="Live DB Counts"
+                series={[
+                  { label: 'Active Staff', value: roleCounts?.totals?.totalActiveUsers ?? 0 },
+                  { label: 'Pending Staff', value: roleCounts?.totals?.totalPendingApprovals ?? 0 },
+                  { label: 'Fleet Units', value: machines.length },
+                  { label: 'Audit Logs', value: auditLogs.length }
+                ]}
+              />
+            </div>
+            <div className="lg:col-span-4">
+              <QuickActionsCard
+                title="Quick Actions"
+                actions={[
+                  { label: 'Approve Staff', icon: Users, onClick: () => setDropListOpen(true) },
+                  { label: 'Add Vehicle', icon: Truck, onClick: () => setTab('fleet') },
+                  { label: 'Run Scan', icon: Wrench, onClick: () => setTab('diagnostics') },
+                  { label: 'AI Photo Lab', icon: Camera, onClick: () => setTab('aiMedia') },
+                  { label: 'Renew Plan', icon: CreditCard, to: '/dashboard/subscription', state: { from: currentUrl } },
+                  { label: 'View Audit', icon: FileText, to: '/dashboard/audit', state: { from: currentUrl } }
+                ]}
+              />
+            </div>
+            <div className="lg:col-span-3">
+              <SystemStatusCard />
+            </div>
+          </div>
+
           {/* Mandatory Admin Drop-List Role Registration Counts (Live DB Parity) */}
           <div className="gbs-panel p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -215,6 +288,35 @@ export default function AdminDashboard() {
               )}
             </div>
           </div>
+
+          {/* Bottom 3-Column Row: Recent Activities, Live Calendar & Notifications */}
+          <BottomActivityRow
+            activities={auditLogs.slice(0, 5).map((a) => ({
+              id: a.id,
+              title: a.action,
+              sub: `${a.entity_type || 'system'} • ${a.actor_role || a.actor_type || ''}`,
+              time: a.created_at ? new Date(a.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''
+            }))}
+            activitiesTo="/dashboard/audit"
+            scheduleItems={[
+              {
+                id: 'sub-renewal',
+                title: subInfo?.countdown?.isLifetime
+                  ? 'Lifetime Plan Active'
+                  : `Subscription Window (${subInfo?.countdown?.remainingDays ?? 0} days left)`,
+                time: subInfo?.tenant?.planName || 'Active Enterprise Plan'
+              },
+              {
+                id: 'staff-pending',
+                title: `${roleCounts?.totals?.totalPendingApprovals ?? 0} Staff Approval(s) Waiting`,
+                time: 'Review in Staff Directory above'
+              }
+            ]}
+            scheduleAction={() => setTab('billing')}
+            notifications={notifications}
+            notificationsTo="/dashboard/notifications"
+            fromUrl={currentUrl}
+          />
         </div>
       )}
 

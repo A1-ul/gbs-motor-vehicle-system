@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Activity, HardHat, Box, Wrench, Video, ArrowRight, Gauge, Truck, Camera } from 'lucide-react';
+import { Home, Activity, HardHat, Box, Wrench, Video, ArrowRight, Gauge, Truck, Camera, ShieldCheck, AlertTriangle } from 'lucide-react';
 import AppShell from '../../components/AppShell';
+import { KpiStatGrid, AnalyticsOverviewCard, QuickActionsCard, SystemStatusCard, BottomActivityRow } from '../../components/DashboardOverviewWidgets';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
 import HeavyDutyPanel from '../../components/HeavyDutyPanel';
 import Machine3DViewer from '../../components/Machine3DViewer';
@@ -16,21 +17,24 @@ import { useListState } from '../../hooks/useListState';
 import { apiRequest } from '../../services/api';
 
 const NAV = [
-  { id: 'diagnostics', label: 'Deep Diagnostics & Cables', icon: Activity },
-  { id: 'engineering', label: 'Physical Tests, Instruments & Knowledge', icon: Gauge },
-  { id: 'aiMedia', label: 'AI Visual & Audio Lab', icon: Camera },
+  { id: 'home', label: 'Home Overview', icon: Home },
+  { id: 'diagnostics', label: 'Diagnostics & Cables', icon: Activity },
+  { id: 'engineering', label: 'Tests & Knowledge Base', icon: Gauge },
+  { id: 'aiMedia', label: 'AI Photo & Sound Lab', icon: Camera },
   { id: 'fleetHistory', label: 'Fleet History Centre', icon: Truck },
-  { id: 'heavy', label: 'Heavy-Duty 15-Pt & Hydraulics', icon: HardHat },
-  { id: 'anatomy', label: '3D Exploded Digital Twin', icon: Box },
-  { id: 'repair', label: 'Repair, Verify & PDF Reports', icon: Wrench },
-  { id: 'consultation', label: 'Live Video Mesh Host', icon: Video }
+  { id: 'heavy', label: 'Heavy-Duty & Hydraulics', icon: HardHat },
+  { id: 'anatomy', label: '3D Vehicle Digital Twin', icon: Box },
+  { id: 'repair', label: 'Repairs & PDF Reports', icon: Wrench },
+  { id: 'consultation', label: 'Live Video Consultations', icon: Video }
 ];
 
 export default function EngineerDashboard() {
-  const { getParam, setParam, currentUrl } = useListState({ tab: 'diagnostics' });
-  const tab = getParam('tab') || 'diagnostics';
+  const { getParam, setParam, currentUrl } = useListState({ tab: 'home' });
+  const tab = getParam('tab') || 'home';
   const setTab = (nextTab) => setParam('tab', nextTab);
   const [selectedMachineId, setSelectedMachineId] = useState('');
+  const [faults, setFaults] = useState([]);
+  const [notifications, setNotifications] = useState([]);
   const { data: machinesRes } = useLiveQuery(() => apiRequest('/machines'), {
     socketNamespace: '/telemetry',
     socketEvents: ['tenant:machine-registered', 'telemetry:repair-verified'],
@@ -42,23 +46,130 @@ export default function EngineerDashboard() {
     if (machines[0] && !selectedMachineId) setSelectedMachineId(machines[0].id);
   }, [machines, selectedMachineId]);
 
+  useEffect(() => {
+    apiRequest('/notifications').then((r) => setNotifications(r.notifications || [])).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!selectedMachineId) {
+      setFaults([]);
+      return;
+    }
+    apiRequest(`/diagnostics/faults?machineId=${selectedMachineId}`).then((r) => setFaults(r.faults || [])).catch(() => setFaults([]));
+  }, [selectedMachineId]);
+
+  const selectedMachine = machines.find((m) => m.id === selectedMachineId) || machines[0] || null;
+  const openFaults = faults.filter((f) => f.status !== 'RESOLVED_VERIFIED');
+  const resolvedFaults = faults.filter((f) => f.status === 'RESOLVED_VERIFIED');
+
   return (
     <AppShell
       title="Professional Engineering Diagnostic Workbench"
-      subtitle="Full unrestricted ECU/motherboard analysis, 15-pt CAT excavator intelligence, 3D MAAIE inspection, repair certification & WebRTC consultation hosting"
+      subtitle="Simple, complete access to ECU diagnostics, heavy-duty checks, 3D digital twins, repairs & live video help"
       heroImage="/assets/images/login-engineer.png"
       navItems={NAV}
       activeTab={tab}
       onTabChange={setTab}
       machines={machines}
     >
-      {machines.length === 0 && (
+      {tab === 'home' && (
+        <div className="space-y-6">
+          <KpiStatGrid
+            items={[
+              {
+                label: 'Registered Fleet',
+                value: machines.length,
+                sub: 'Vehicles & Heavy Equipment',
+                icon: Truck,
+                accent: 'maroon',
+                onClick: () => setTab('fleetHistory')
+              },
+              {
+                label: 'Active Faults',
+                value: openFaults.length,
+                sub: `${resolvedFaults.length} Verified Fixed`,
+                icon: AlertTriangle,
+                accent: 'gold',
+                onClick: () => setTab('diagnostics')
+              },
+              {
+                label: 'Selected Health Score',
+                value: selectedMachine?.health_score != null ? `${selectedMachine.health_score}%` : 'Ready',
+                sub: selectedMachine ? `${selectedMachine.manufacturer_name} ${selectedMachine.model_name}` : 'Select a vehicle',
+                icon: ShieldCheck,
+                accent: 'maroon',
+                onClick: () => setTab('anatomy')
+              },
+              {
+                label: 'Live Alerts',
+                value: notifications.length,
+                sub: 'Engineering Notifications',
+                icon: Activity,
+                accent: 'gold',
+                onClick: () => setTab('consultation')
+              }
+            ]}
+          />
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-5">
+              <AnalyticsOverviewCard
+                title="Engineering Status Overview"
+                subtitle="Live Telemetry"
+                series={[
+                  { label: 'Fleet Units', value: machines.length },
+                  { label: 'Open Faults', value: openFaults.length },
+                  { label: 'Verified Fixes', value: resolvedFaults.length },
+                  { label: 'Alerts', value: notifications.length }
+                ]}
+              />
+            </div>
+            <div className="lg:col-span-4">
+              <QuickActionsCard
+                title="Quick Engineering Actions"
+                actions={[
+                  { label: 'Connect & Scan', icon: Activity, onClick: () => setTab('diagnostics') },
+                  { label: 'AI Photo/Sound', icon: Camera, onClick: () => setTab('aiMedia') },
+                  { label: 'Heavy-Duty Check', icon: HardHat, onClick: () => setTab('heavy') },
+                  { label: '3D Digital Twin', icon: Box, onClick: () => setTab('anatomy') },
+                  { label: 'Repair & Report', icon: Wrench, onClick: () => setTab('repair') },
+                  { label: 'Host Video Call', icon: Video, onClick: () => setTab('consultation') }
+                ]}
+              />
+            </div>
+            <div className="lg:col-span-3">
+              <SystemStatusCard />
+            </div>
+          </div>
+
+          <BottomActivityRow
+            activities={faults.slice(0, 5).map((f) => ({
+              id: f.id,
+              title: `${f.fault_code} — ${f.title}`,
+              sub: `Severity: ${f.severity} · Status: ${f.status}`,
+              time: f.detected_at ? new Date(f.detected_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''
+            }))}
+            activitiesTo={selectedMachineId ? `/dashboard/machines/${selectedMachineId}` : '/dashboard/notifications'}
+            scheduleItems={machines.slice(0, 3).map((m) => ({
+              id: m.id,
+              title: `${m.manufacturer_name} ${m.model_name}`,
+              time: `VIN: ${m.vin_or_serial} · ${m.diagnostic_status}`
+            }))}
+            scheduleAction={() => setTab('diagnostics')}
+            notifications={notifications}
+            notificationsTo="/dashboard/notifications"
+            fromUrl={currentUrl}
+          />
+        </div>
+      )}
+
+      {tab !== 'home' && machines.length === 0 && (
         <EmptyState
           title="No records available"
           description="No vehicles or heavy machines are registered in your organization yet. Once your Organization Administrator registers a machine, live diagnostics appear here automatically."
         />
       )}
-      {selectedMachineId && (
+      {tab !== 'home' && selectedMachineId && (
         <div className="flex justify-end">
           <Link to={`/dashboard/machines/${selectedMachineId}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1.5 px-3 text-xs">
             Open Selected Machine Details Page <ArrowRight className="w-3.5 h-3.5" />

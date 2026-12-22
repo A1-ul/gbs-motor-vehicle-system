@@ -1,6 +1,6 @@
 {
   "schemaVersion": "2.0.0",
-  "generatedAt": "2026-12-22T11:05:09.181Z",
+  "generatedAt": "2026-12-22T11:18:18.443Z",
   "hostingPolicy": {
     "officialCompanyEmail": "gabosei48@gmail.com",
     "exclusiveCloudProvider": "RENDER_ONLY",
@@ -16,9 +16,9 @@
     "policyDocument": "docs/GBS_HOSTING_POLICY.md"
   },
   "eightFieldSummary": {
-    "completedChanges": "feat(phase42): UIOE Phase 6 FINAL — 15-scenario Final Acceptance Certification (TEST 1..15), 3-month lock/renewal certification & UIOE architecture report (42/42 suites, 132/132 tests) (CP-042)",
+    "completedChanges": "feat(phase43): UI/UX Phase 1 — GBS Royal Crimson & Gold Light/Dark Theme Engine, GbsSystemLogo, real-DB DashboardOverviewWidgets, redesigned AppShell/DetailPageLayout & strict Sign-Out -> /login (43/43 suites, 134/134 tests) (CP-043)",
     "githubPushStatus": "COMMITTED_ON_MAIN",
-    "commitId": "9c89b0c (9c89b0cfcf5aaaa126a93e40de8db6f3fa052cd6)",
+    "commitId": "f62b452 (f62b45237182e27a0f9482bf36e45599e40750f1)",
     "renderDeploymentStatus": "AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN",
     "frontendDeploymentStatus": "COMPILED_READY (2 dist assets)",
     "backendDeploymentStatus": "VERIFIED_LOCAL_OR_CI (migrations=15, pairedRollbacks=15)",
@@ -34,10 +34,10 @@
     "plan": "Render Free Web Service + Neon Free PostgreSQL"
   },
   "release": {
-    "commit": "9c89b0cfcf5aaaa126a93e40de8db6f3fa052cd6",
-    "shortSha": "9c89b0c",
+    "commit": "f62b45237182e27a0f9482bf36e45599e40750f1",
+    "shortSha": "f62b452",
     "branch": "main",
-    "commitSubject": "feat(phase42): UIOE Phase 6 FINAL — 15-scenario Final Acceptance Certification (TEST 1..15), 3-month lock/renewal certification & UIOE architecture report (42/42 suites, 132/132 tests) (CP-042)",
+    "commitSubject": "feat(phase43): UI/UX Phase 1 — GBS Royal Crimson & Gold Light/Dark Theme Engine, GbsSystemLogo, real-DB DashboardOverviewWidgets, redesigned AppShell/DetailPageLayout & strict Sign-Out -> /login (43/43 suites, 134/134 tests) (CP-043)",
     "recentFilesChanged": [
       ".build/build-checkpoints.json",
       ".build/build-history.json",
@@ -45,9 +45,17 @@
       ".build/build-state.json",
       ".build/last-deployment-report.json",
       ".build/validation-report.json",
-      "backend/src/tests/phase42-uioe-15-acceptance-certification.test.js",
+      "backend/src/tests/phase43-ui-ux-theme-signout.test.js",
       "docs/DEPLOYMENT_REPORT.md",
-      "docs/UIOE_ARCHITECTURE_AND_CERTIFICATION.md"
+      "frontend/src/App.jsx",
+      "frontend/src/components/AppShell.jsx",
+      "frontend/src/components/DashboardOverviewWidgets.jsx",
+      "frontend/src/components/GbsSystemLogo.jsx",
+      "frontend/src/context/ThemeContext.jsx",
+      "frontend/src/index.css",
+      "frontend/src/layouts/DetailPageLayout.jsx",
+      "frontend/src/pages/HiddenDeveloperPortal.jsx",
+      "frontend/tailwind.config.js"
     ],
     "nodeVersion": "v24.15.0",
     "ciRunId": null,
@@ -57,7 +65,7 @@
     "compiled": true,
     "status": "COMPILED_READY",
     "assetCount": 2,
-    "totalAssetBytes": 1364462
+    "totalAssetBytes": 1390182
   },
   "migrations": {
     "upCount": 15,
@@ -83,7 +91,7 @@
     ]
   },
   "qualityAndTraceability": {
-    "completedPhases": 43,
+    "completedPhases": 44,
     "totalPhases": 47,
     "requirementsTotal": 93,
     "requirementsComplete": 93,
