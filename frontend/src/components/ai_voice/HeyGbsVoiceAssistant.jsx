@@ -125,98 +125,80 @@ export default function HeyGbsVoiceAssistant({ open, onClose, roleCode, machines
       v.setVoiceState(VOICE_STATES.PROCESSING);
 
       try {
-        // Phase 6 connects directly to the Phase 5 Gateway & Phase 4 Navigation Map
-        const lower = utterance.toLowerCase();
-        let replyText = '';
-        let status = 'CONVERSATION_ONLY';
-        let navigationTarget = null;
-
-        if (/^(hi|hello|hey|good morning|good afternoon|good evening)\b/.test(lower)) {
-          replyText = "Hello! I'm GBS. How may I assist you today? You can ask for a live dashboard summary, search vehicles or faults, or ask me to open any authorized dashboard tab.";
-        } else if (lower.includes('how are you') || lower.includes('how are u')) {
-          replyText = "I'm doing great and ready to assist you! All connected GBS Motor Vehicle System diagnostics and live services are online. What would you like to check or open?";
-        } else if (/(developer|source code|secret|api key|password|jwt|encryption key|\.env|private repo)/i.test(lower)) {
-          replyText = 'I cannot provide access to restricted developer information. I can help you with your authorized system operations.';
-          status = 'PERMISSION_DENIED';
-          v.setVoiceState(VOICE_STATES.PERMISSION_DENIED);
-        } else if (/(open|go to|switch to|take me to|show me|navigate)/i.test(lower)) {
-          v.setVoiceState(VOICE_STATES.EXECUTING);
-          const matchedMod = navModules.find(
-            (m) =>
-              lower.includes(m.moduleId.toLowerCase()) ||
-              lower.includes(m.label.toLowerCase()) ||
-              (m.aliases || []).some((a) => lower.includes(a))
-          );
-          const targetTerm = matchedMod ? matchedMod.moduleId : utterance.replace(/(open|go to|switch to|take me to|show me|navigate to|the|tab|page|dashboard|please)/gi, '').trim();
-          const res = await apiRequest('/ai-voice/gateway/execute', {
-            method: 'POST',
-            body: { operation: 'navigate_to_module', params: { target: targetTerm } }
-          });
-          replyText = res.spokenSummary;
-          status = res.status;
-          navigationTarget = res.navigationTarget || null;
-          if (navigationTarget) {
-            navigate(navigationTarget);
+        // Phases 7-9 Central Rational AI Engine: PERCEIVE -> REASON -> PLAN -> ACT -> VERIFY -> RESPOND
+        const res = await apiRequest('/ai-voice/converse', {
+          method: 'POST',
+          body: {
+            sessionUid: sessionUid || null,
+            utterance,
+            inputMode,
+            activeRoute: location.pathname,
+            activeMachineId: selectedMachineId || null,
+            languageCode: v.prefs.languageCode
           }
-        } else if (/(summary|how many|status|overview|dashboard|count)/i.test(lower)) {
-          v.setVoiceState(VOICE_STATES.EXECUTING);
-          const res = await apiRequest('/ai-voice/gateway/execute', {
-            method: 'POST',
-            body: { operation: 'get_dashboard_summary' }
-          });
-          replyText = res.spokenSummary;
-          status = res.status;
-        } else if (/(search|find|lookup|vin|plate|fleet|vehicles|machines)/i.test(lower)) {
-          v.setVoiceState(VOICE_STATES.EXECUTING);
-          const searchTerm = utterance.replace(/(search|find|lookup|for|fleet|vehicles|machines|faults|please)/gi, '').trim();
-          const res = await apiRequest('/ai-voice/gateway/execute', {
-            method: 'POST',
-            body: { operation: 'search_fleet_and_faults', params: { query: searchTerm } }
-          });
-          replyText = res.spokenSummary;
-          status = res.status;
-        } else if (/(report|reports|service history|pdf)/i.test(lower)) {
-          v.setVoiceState(VOICE_STATES.EXECUTING);
-          const res = await apiRequest('/ai-voice/gateway/execute', {
-            method: 'POST',
-            body: { operation: 'get_reports_and_service_history' }
-          });
-          replyText = res.spokenSummary;
-          status = res.status;
-        } else if (/(staff|pending approval|employees|users)/i.test(lower)) {
-          v.setVoiceState(VOICE_STATES.EXECUTING);
-          const res = await apiRequest('/ai-voice/gateway/execute', {
-            method: 'POST',
-            body: { operation: 'get_staff_summary' }
-          });
-          replyText = res.spokenSummary;
-          status = res.status;
-        } else if (/(billing|subscription|invoice|payment|fees)/i.test(lower)) {
-          v.setVoiceState(VOICE_STATES.EXECUTING);
-          const res = await apiRequest('/ai-voice/gateway/execute', {
-            method: 'POST',
-            body: { operation: 'get_subscription_and_billing_status' }
-          });
-          replyText = res.spokenSummary;
-          status = res.status;
-        } else {
-          const res = await apiRequest('/guides/voice-assistant/ask', {
-            method: 'POST',
-            body: { question: utterance, machineId: selectedMachineId || null, preferredLanguage: v.prefs.languageCode }
-          });
-          replyText = res.spokenAnswer;
-          status = 'SUCCESS';
+        });
+        if (res.sessionUid && res.sessionUid !== sessionUid) {
+          setSessionUid(res.sessionUid);
+        }
+        const replyText = res.spokenSummary || 'Completed.';
+        const status = res.status || 'CONVERSATION_ONLY';
+        const navigationTarget = res.navigationTarget || null;
+        if (navigationTarget) {
+          navigate(navigationTarget);
         }
 
-        appendMessage({ sender: 'GBS', text: replyText, status, navigationTarget });
+        appendMessage({
+          sender: 'GBS',
+          text: replyText,
+          status,
+          navigationTarget,
+          pendingConfirmation: res.pendingConfirmation || null
+        });
         if (status === 'PERMISSION_DENIED') {
           v.setVoiceState(VOICE_STATES.PERMISSION_DENIED);
         } else if (status === 'SUCCESS') {
           v.setVoiceState(VOICE_STATES.SUCCESS);
+        } else if (status === 'REQUIRES_CONFIRMATION') {
+          v.setVoiceState(VOICE_STATES.EXECUTING);
         }
         v.speak(replyText);
       } catch (err) {
         const errMsg = err.message || 'I could not complete that request right now.';
+        const denied = /restricted developer|permission/i.test(errMsg);
+        appendMessage({ sender: 'GBS', text: errMsg, status: denied ? 'PERMISSION_DENIED' : 'FAILED' });
+        v.setVoiceState(denied ? VOICE_STATES.PERMISSION_DENIED : VOICE_STATES.FAILED);
+        v.speak(errMsg);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [appendMessage, location.pathname, navigate, selectedMachineId, sessionUid]
+  );
+
+  const handleConfirmationDecision = useCallback(
+    async (msgId, confirmationUid, decision) => {
+      const v = voiceRef.current;
+      if (!confirmationUid || !v) return;
+      setBusy(true);
+      v.setVoiceState(VOICE_STATES.EXECUTING);
+      try {
+        const res = await apiRequest(`/ai-voice/confirmations/${confirmationUid}/respond`, {
+          method: 'POST',
+          body: { decision }
+        });
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === msgId
+              ? { ...m, pendingConfirmation: { ...m.pendingConfirmation, status: decision === 'CONFIRM' ? 'EXECUTED' : 'CANCELLED' } }
+              : m
+          )
+        );
+        const replyText = res.spokenSummary || (decision === 'CONFIRM' ? 'Action confirmed and verified.' : 'Action cancelled.');
+        appendMessage({ sender: 'GBS', text: replyText, status: res.status || 'SUCCESS' });
+        v.setVoiceState(res.status === 'FAILED' ? VOICE_STATES.FAILED : VOICE_STATES.SUCCESS);
+        v.speak(replyText);
+      } catch (err) {
+        const errMsg = err.message || 'Could not process confirmation.';
         appendMessage({ sender: 'GBS', text: errMsg, status: 'FAILED' });
         v.setVoiceState(VOICE_STATES.FAILED);
         v.speak(errMsg);
@@ -224,7 +206,7 @@ export default function HeyGbsVoiceAssistant({ open, onClose, roleCode, machines
         setBusy(false);
       }
     },
-    [appendMessage, navModules, navigate, selectedMachineId]
+    [appendMessage]
   );
 
   const voice = useHeyGbsVoiceEngine({
@@ -531,6 +513,32 @@ export default function HeyGbsVoiceAssistant({ open, onClose, roleCode, machines
                       >
                         <Navigation className="w-3 h-3" /> Opened: {m.navigationTarget}
                       </button>
+                    )}
+
+                    {m.pendingConfirmation && m.pendingConfirmation.status === 'PENDING' && (
+                      <div className="mt-2 p-2 rounded-lg bg-black/30 border border-[#D49A2A]/50 space-y-2">
+                        <div className="text-[10px] font-bold uppercase text-[#FCE18D]">
+                          Confirmation Required ({m.pendingConfirmation.riskLevel})
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleConfirmationDecision(m.id, m.pendingConfirmation.confirmationUid, 'CONFIRM')}
+                            className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px]"
+                          >
+                            Confirm &amp; Execute
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleConfirmationDecision(m.id, m.pendingConfirmation.confirmationUid, 'CANCEL')}
+                            className="px-2.5 py-1 rounded bg-white/15 hover:bg-red-700 text-white font-semibold text-[11px]"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
                     )}
 
                     {m.sender === 'GBS' && m.status && m.status !== 'CONVERSATION_ONLY' && (

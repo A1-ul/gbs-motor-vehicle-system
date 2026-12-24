@@ -1,6 +1,6 @@
 {
-  "totalRequirements": 98,
-  "satisfiedCount": 98,
+  "totalRequirements": 100,
+  "satisfiedCount": 100,
   "pendingCount": 0,
   "requirements": {
     "REQ-001": {
@@ -491,6 +491,16 @@
     "REQ-098": {
       "phase": 77,
       "title": "Hybrid On-Device Hey GBS Voice UI, Wake-Word Engine, Walkthrough Integration & Memory/Cross-Check Sync",
+      "status": "COMPLETE"
+    },
+    "REQ-099": {
+      "phase": 78,
+      "title": "Expanded OEM Diagnostic Cable/Socket Photos, Pinout Specs & Brand-Specific Component Catalogs (Toyota, Mercedes-Benz, CAT, Komatsu, JCB, Volvo CE, Isuzu, MAN)",
+      "status": "COMPLETE"
+    },
+    "REQ-100": {
+      "phase": 79,
+      "title": "AI Voice Phases 7-9: Rational /ai-voice/converse Multi-Turn NLU, Confidentiality Guard & Persisted Confirmation Workflow",
       "status": "COMPLETE"
     }
   },

@@ -184,7 +184,7 @@ async function migrateDown(options = {}) {
 async function seedReferenceCatalogs(options = {}) {
   const pool = getPool();
   const client = await pool.connect();
-  const seederFiles = ['seed_reference_catalogs.sql', 'seed_cable_protocols.sql', 'seed_engineering_expansion.sql'];
+  const seederFiles = ['seed_reference_catalogs.sql', 'seed_cable_protocols.sql', 'seed_engineering_expansion.sql', 'seed_oem_cables_and_catalogs.sql'];
   const executed = [];
 
   try {

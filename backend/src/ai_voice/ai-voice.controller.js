@@ -3,6 +3,7 @@
 const archSvc = require('./ai-voice-architecture.service');
 const registrySvc = require('./ai-voice-registry.service');
 const gatewaySvc = require('./ai-voice-gateway.service');
+const converseSvc = require('./ai-voice-converse.service');
 
 async function architectureStatus(req, res, next) {
   try {
@@ -89,6 +90,60 @@ async function executeGateway(req, res, next) {
   }
 }
 
+async function converse(req, res, next) {
+  try {
+    const out = await converseSvc.converse({
+      tenantId: req.tenantId,
+      actor: req.user,
+      sessionUid: req.body.sessionUid || null,
+      utterance: req.body.utterance,
+      inputMode: req.body.inputMode || 'TEXT',
+      systemId: req.body.systemId || 'gbs-motor-vehicle-system',
+      activeRoute: req.body.activeRoute || null,
+      activeMachineId: req.body.activeMachineId || null,
+      languageCode: req.body.languageCode || 'en-GH'
+    });
+    res.status(out.httpStatus || 200).json({
+      success: out.status !== 'PERMISSION_DENIED' && out.status !== 'FAILED',
+      ...out
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function respondConfirmation(req, res, next) {
+  try {
+    const out = await converseSvc.respondToConfirmation({
+      tenantId: req.tenantId,
+      actor: req.user,
+      confirmationUid: req.params.confirmationUid,
+      decision: req.body.decision,
+      overrideParams: req.body.params || {}
+    });
+    res.status(out.httpStatus || 200).json({
+      success: out.status !== 'PERMISSION_DENIED' && out.status !== 'FAILED',
+      ...out
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function listSessionTurns(req, res, next) {
+  try {
+    const out = await converseSvc.listSessionTurnsForUser(
+      req.tenantId,
+      req.user,
+      req.params.sessionUid,
+      req.query.limit || 25
+    );
+    res.status(200).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   architectureStatus,
   listRegistrySystems,
@@ -97,5 +152,8 @@ module.exports = {
   listGatewayOperations,
   executeGateway,
   initSession,
-  updateSessionPreferences
+  updateSessionPreferences,
+  converse,
+  respondConfirmation,
+  listSessionTurns
 };

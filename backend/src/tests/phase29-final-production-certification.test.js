@@ -83,7 +83,8 @@ describe('Phase 29 (FINAL) — Full Second Command & Production Readiness Certif
     expect(report.hostingPolicy.exclusiveCloudProvider).toBe('RENDER_ONLY');
     expect(report.hostingPolicy.officialCompanyEmail).toBe('gabosei48@gmail.com');
     expect(report.eightFieldSummary.productionWebsiteUrl).toBe('https://gbs-motor-vehicle-system.onrender.com');
-    expect(report.qualityAndTraceability.requirementsComplete).toBe(93);
+    expect(report.qualityAndTraceability.requirementsComplete).toBeGreaterThanOrEqual(93);
+    expect(report.qualityAndTraceability.requirementsComplete).toBe(report.qualityAndTraceability.requirementsTotal);
     expect(report.qualityAndTraceability.requirementsPending).toBe(0);
 
     // Zero prohibited third-party hosting config files

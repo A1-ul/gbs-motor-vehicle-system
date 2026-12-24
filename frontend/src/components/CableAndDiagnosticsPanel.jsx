@@ -18,6 +18,9 @@ export default function CableAndDiagnosticsPanel({ machines = [], selectedMachin
   const [selectedHwId, setSelectedHwId] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
   const [errMsg, setErrMsg] = useState('');
+  const [showPinout, setShowPinout] = useState(true);
+
+  const selectedCable = cables.find((c) => c.id === selectedCableId) || null;
 
   useEffect(() => {
     Promise.all([
@@ -188,20 +191,95 @@ export default function CableAndDiagnosticsPanel({ machines = [], selectedMachin
                   selected ? 'bg-sky-500/15 border-sky-400' : 'bg-slate-950/70 border-slate-800 hover:border-slate-700'
                 }`}
               >
-                <div className="h-32 rounded-lg overflow-hidden bg-slate-900 mb-2">
+                <div className="h-32 rounded-lg overflow-hidden bg-slate-900 mb-2 relative">
                   <img
                     src={c.vehicle_end_closeup_url || c.cable_image_url || '/assets/images/cable-obd2-connector.png'}
                     alt={c.cable_name}
                     className="w-full h-full object-cover"
                   />
+                  {c.manufacturer_code && (
+                    <span className="absolute top-2 right-2 px-2 py-0.5 rounded bg-black/75 border border-[#D49A2A]/60 text-[10px] font-bold text-[#FCE18D]">
+                      {c.manufacturer_code}
+                    </span>
+                  )}
                 </div>
                 <div className="font-bold text-xs text-white">{c.cable_name}</div>
-                <div className="text-[11px] text-sky-300 font-mono mt-0.5">{c.cable_code} • {c.electrical_isolation_kv}kV Iso</div>
+                <div className="text-[11px] text-sky-300 font-mono mt-0.5">
+                  {c.cable_code} • {c.electrical_isolation_kv}kV Iso {Array.isArray(c.pinout_map) && c.pinout_map.length > 0 ? `• ${c.pinout_map.length}-Pin Spec` : ''}
+                </div>
                 <p className="text-[11px] text-slate-400 mt-1 line-clamp-2">{c.vehicle_end_connector}</p>
               </div>
             );
           })}
         </div>
+
+        {selectedCable && (
+          <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-4 space-y-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="font-bold text-white text-sm">
+                  {selectedCable.cable_name} {selectedCable.manufacturer_code ? `(${selectedCable.manufacturer_code})` : ''}
+                </div>
+                <div className="text-[11px] text-slate-400">
+                  {selectedCable.socket_closeup_label || selectedCable.vehicle_end_connector} → {selectedCable.diagnostic_tool_end_connector}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPinout((v) => !v)}
+                className="gbs-btn-secondary py-1 px-2.5 text-[11px]"
+              >
+                {showPinout ? 'Hide Connector Pinout & Steps' : 'Show Connector Pinout & Steps'}
+              </button>
+            </div>
+
+            {showPinout && (
+              <div className="grid lg:grid-cols-2 gap-4 pt-2 border-t border-slate-800">
+                <div className="space-y-2">
+                  <div className="font-bold text-sky-300 uppercase text-[11px]">Verified OEM Connector Pinout</div>
+                  {Array.isArray(selectedCable.pinout_map) && selectedCable.pinout_map.length > 0 ? (
+                    <div data-scroll-container="cable-pinout-table" className="overflow-x-auto rounded-lg border border-slate-800">
+                      <table className="w-full text-[11px] text-left">
+                        <thead className="bg-slate-900 text-slate-300">
+                          <tr>
+                            <th className="px-2 py-1.5">Pin</th>
+                            <th className="px-2 py-1.5">Signal / Circuit</th>
+                            <th className="px-2 py-1.5">Protocol</th>
+                            <th className="px-2 py-1.5">Nominal</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-800">
+                          {selectedCable.pinout_map.map((p, idx) => (
+                            <tr key={idx}>
+                              <td className="px-2 py-1 font-mono font-bold text-[#FCE18D]">{p.pin}</td>
+                              <td className="px-2 py-1 text-white">{p.signal} {p.wireColor ? `(${p.wireColor})` : ''}</td>
+                              <td className="px-2 py-1 font-mono text-sky-300">{p.protocol}</td>
+                              <td className="px-2 py-1 text-emerald-300">{p.nominal}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <p className="text-slate-400">Standardized multi-pin harness specification active.</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <div className="font-bold text-sky-300 uppercase text-[11px]">Step-by-Step Safe Connection</div>
+                  <ol className="space-y-1 text-[11px] text-slate-300">
+                    {(selectedCable.step_by_step_connection || []).map((st, idx) => (
+                      <li key={idx}>{st}</li>
+                    ))}
+                  </ol>
+                  <div className="p-2 rounded bg-amber-500/10 border border-amber-500/35 text-[11px] text-amber-200">
+                    {selectedCable.incompatibility_warning}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {matchResult && (
           <div className={`p-3 rounded-lg border text-xs ${
@@ -216,9 +294,22 @@ export default function CableAndDiagnosticsPanel({ machines = [], selectedMachin
               </span>
             </div>
             {matchResult.portLocations?.[0] && (
-              <p className="mt-1 text-slate-300">
-                Port Location: {matchResult.portLocations[0].port_zone} — {matchResult.portLocations[0].exact_position_guide}
-              </p>
+              <div className="mt-2 flex flex-col sm:flex-row gap-3 items-start">
+                {matchResult.portLocations[0].socket_image_url && (
+                  <img
+                    src={matchResult.portLocations[0].socket_image_url}
+                    alt={matchResult.portLocations[0].socket_type}
+                    className="w-28 h-20 object-cover rounded-lg border border-white/20 shrink-0"
+                  />
+                )}
+                <div className="space-y-1 text-slate-200">
+                  <div><strong>Socket:</strong> {matchResult.portLocations[0].socket_type} — {matchResult.portLocations[0].port_zone}</div>
+                  <div>{matchResult.portLocations[0].exact_position_guide}</div>
+                  {matchResult.portLocations[0].pinout_notes && (
+                    <div className="text-sky-300 font-mono text-[11px]">{matchResult.portLocations[0].pinout_notes}</div>
+                  )}
+                </div>
+              </div>
             )}
             {matchResult.verificationNotice && (
               <p className="mt-1 text-amber-300">{matchResult.verificationNotice}</p>

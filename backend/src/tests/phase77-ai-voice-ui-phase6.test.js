@@ -38,12 +38,11 @@ describe('Phase 77 — GBS Universal AI Voice Assistant Phase 6: Hybrid On-Devic
     expect(hook).toContain('WAKE_WORD_REGEX');
     expect(hook).toContain('iOS Safari requires an explicit tap');
 
-    // UI connects to Phase 4 & 5 AI Voice endpoints, RoleWalkthroughPlayer, voice settings & zero Developer exposure
+    // UI connects to Phase 4-9 AI Voice endpoints, RoleWalkthroughPlayer, voice settings & zero Developer exposure
     expect(assistant).toContain('/ai-voice/sessions');
     expect(assistant).toContain('/ai-voice/registry/navigation-map');
-    expect(assistant).toContain('/ai-voice/gateway/execute');
-    expect(assistant).toContain('search_fleet_and_faults');
-    expect(assistant).toContain('get_reports_and_service_history');
+    expect(assistant).toContain('/ai-voice/converse');
+    expect(assistant).toContain('/ai-voice/confirmations/');
     expect(assistant).toContain('RoleWalkthroughPlayer');
     expect(assistant).toContain('AnimatedVoiceWaveform');
     expect(assistant).toContain('backdrop-blur-sm');

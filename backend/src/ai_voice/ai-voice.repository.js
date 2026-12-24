@@ -221,15 +221,118 @@ async function recordVoiceAuditEvent({
   return res.rows[0];
 }
 
+async function searchKnowledgeArticles({ roleCode, systemId = 'gbs-motor-vehicle-system', queryText = '', limit = 5 } = {}) {
+  const articles = await listKnowledgeArticles({ systemId, roleCode });
+  const words = String(queryText || '')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 3);
+  if (words.length === 0) return articles.slice(0, limit);
+
+  const scored = articles
+    .map((art) => {
+      const hay = `${art.title} ${art.summary_text} ${art.detailed_text} ${JSON.stringify(art.keywords || [])}`.toLowerCase();
+      let score = 0;
+      for (const w of words) {
+        if (hay.includes(w)) score += 1;
+      }
+      return { art, score };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score);
+
+  return scored.slice(0, limit).map((x) => x.art);
+}
+
+async function createPendingConfirmation({
+  sessionId,
+  tenantId,
+  userId,
+  roleCode,
+  targetSystemId = 'gbs-motor-vehicle-system',
+  actionName,
+  actionParams = {},
+  riskLevel,
+  consequenceSummary,
+  expiresMinutes = 5
+}) {
+  const confirmationUid = `CONF-${Date.now()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+  const idempotencyKey = `AIV-IDEMP-${crypto.randomBytes(8).toString('hex').toUpperCase()}`;
+  const expiresAt = new Date(Date.now() + Math.max(1, Number(expiresMinutes) || 5) * 60000);
+  const res = await query(
+    `INSERT INTO gbs_ai_pending_confirmations
+      (confirmation_uid, session_id, tenant_id, user_id, role_code, target_system_id, action_name, action_params,
+       risk_level, consequence_summary, idempotency_key, status, expires_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11,'PENDING',$12)
+     RETURNING *`,
+    [
+      confirmationUid,
+      sessionId,
+      tenantId,
+      userId,
+      roleCode,
+      targetSystemId,
+      actionName,
+      JSON.stringify(actionParams || {}),
+      riskLevel,
+      consequenceSummary,
+      idempotencyKey,
+      expiresAt.toISOString()
+    ]
+  );
+  return res.rows[0];
+}
+
+async function findPendingConfirmation(confirmationUid, tenantId, userId) {
+  const res = await query(
+    `SELECT * FROM gbs_ai_pending_confirmations
+     WHERE confirmation_uid = $1 AND tenant_id = $2 AND user_id = $3
+     LIMIT 1`,
+    [confirmationUid, tenantId, userId]
+  );
+  return res.rows[0] || null;
+}
+
+async function findLatestPendingConfirmationForSession(sessionId, tenantId, userId) {
+  const res = await query(
+    `SELECT * FROM gbs_ai_pending_confirmations
+     WHERE session_id = $1 AND tenant_id = $2 AND user_id = $3 AND status = 'PENDING'
+     ORDER BY created_at DESC
+     LIMIT 1`,
+    [sessionId, tenantId, userId]
+  );
+  return res.rows[0] || null;
+}
+
+async function updatePendingConfirmationStatus(id, { status, executedResult = null }) {
+  const normalized = String(status || '').toUpperCase();
+  const isConfirmed = normalized === 'CONFIRMED' || normalized === 'EXECUTED';
+  const res = await query(
+    `UPDATE gbs_ai_pending_confirmations
+     SET status = $2::varchar,
+         confirmed_at = CASE WHEN $3::boolean THEN COALESCE(confirmed_at, NOW()) ELSE confirmed_at END,
+         executed_result = COALESCE($4::jsonb, executed_result)
+     WHERE id = $1
+     RETURNING *`,
+    [id, normalized, isConfirmed, executedResult ? JSON.stringify(executedResult) : null]
+  );
+  return res.rows[0] || null;
+}
+
 module.exports = {
   listSystemConnectors,
   findSystemConnectorById,
   listKnowledgeArticles,
+  searchKnowledgeArticles,
   createVoiceSession,
   findSessionForUser,
   findLatestActiveSessionForUser,
   updateSessionContext,
   listSessionTurns,
   appendConversationTurn,
+  createPendingConfirmation,
+  findPendingConfirmation,
+  findLatestPendingConfirmationForSession,
+  updatePendingConfirmationStatus,
   recordVoiceAuditEvent
 };

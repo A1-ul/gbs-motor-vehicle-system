@@ -1,6 +1,6 @@
 {
   "schemaVersion": "2.0.0",
-  "generatedAt": "2026-12-24T12:19:18.353Z",
+  "generatedAt": "2026-12-24T13:00:55.812Z",
   "hostingPolicy": {
     "officialCompanyEmail": "gabosei48@gmail.com",
     "exclusiveCloudProvider": "RENDER_ONLY",
@@ -16,12 +16,12 @@
     "policyDocument": "docs/GBS_HOSTING_POLICY.md"
   },
   "eightFieldSummary": {
-    "completedChanges": "feat(ai-voice-phase5): Central AI API Gateway & Live UIMDES Operational Connector",
+    "completedChanges": "feat(ai-voice-phase6): finalize Hey GBS Voice UI, reconcile .build memory & certify 77/77 suites (CP-077)",
     "githubPushStatus": "COMMITTED_ON_MAIN",
-    "commitId": "4b66088 (4b66088b5d5d98f8f81609558862b2d8b3e338c7)",
-    "renderDeploymentStatus": "LIVE_VERIFIED_HEALTHY",
-    "frontendDeploymentStatus": "LIVE_VERIFIED (COMPILED_READY, 2 dist assets)",
-    "backendDeploymentStatus": "LIVE_VERIFIED_READY (db=CONNECTED, migrations=27)",
+    "commitId": "94286ce (94286cea93feb1ffaeb744e15ba971fc3656bf1e)",
+    "renderDeploymentStatus": "AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN",
+    "frontendDeploymentStatus": "COMPILED_READY (2 dist assets)",
+    "backendDeploymentStatus": "VERIFIED_LOCAL_OR_CI (migrations=28, pairedRollbacks=28)",
     "productionWebsiteUrl": "https://gbs-motor-vehicle-system.onrender.com",
     "anyErrorsEncountered": "None"
   },
@@ -34,16 +34,24 @@
     "plan": "Render Free Web Service + Neon Free PostgreSQL"
   },
   "release": {
-    "commit": "4b66088b5d5d98f8f81609558862b2d8b3e338c7",
-    "shortSha": "4b66088",
+    "commit": "94286cea93feb1ffaeb744e15ba971fc3656bf1e",
+    "shortSha": "94286ce",
     "branch": "main",
-    "commitSubject": "feat(ai-voice-phase5): Central AI API Gateway & Live UIMDES Operational Connector",
+    "commitSubject": "feat(ai-voice-phase6): finalize Hey GBS Voice UI, reconcile .build memory & certify 77/77 suites (CP-077)",
     "recentFilesChanged": [
-      "backend/src/ai_voice/ai-voice-gateway.service.js",
-      "backend/src/ai_voice/ai-voice.controller.js",
-      "backend/src/ai_voice/ai-voice.routes.js",
-      "backend/src/ai_voice/connectors/uimdes-local.connector.js",
-      "backend/src/tests/phase76-ai-voice-gateway-connector.test.js"
+      ".build/architecture-report.json",
+      ".build/build-checkpoints.json",
+      ".build/build-progress.json",
+      ".build/build-state.json",
+      ".build/last-deployment-report.json",
+      ".build/requirement-traceability.json",
+      ".build/validation-report.json",
+      "backend/src/tests/phase77-ai-voice-ui-phase6.test.js",
+      "backend/src/tests/walkthrough-login.test.js",
+      "docs/DEPLOYMENT_REPORT.md",
+      "frontend/src/components/GuideAndVoiceDrawer.jsx",
+      "frontend/src/components/ai_voice/HeyGbsVoiceAssistant.jsx",
+      "frontend/src/hooks/useHeyGbsVoiceEngine.js"
     ],
     "nodeVersion": "v24.15.0",
     "ciRunId": null,
@@ -53,13 +61,13 @@
     "compiled": true,
     "status": "COMPILED_READY",
     "assetCount": 2,
-    "totalAssetBytes": 1534946
+    "totalAssetBytes": 1537962
   },
   "migrations": {
-    "upCount": 27,
-    "downCount": 27,
+    "upCount": 28,
+    "downCount": 28,
     "pairedRollbackComplete": true,
-    "latestMigration": "027_universal_ai_voice_engine.sql",
+    "latestMigration": "028_oem_cable_pinouts_and_catalogs.sql",
     "files": [
       "001_enterprise_tenants_auth.sql",
       "002_developer_platform_locations.sql",
@@ -87,28 +95,23 @@
       "024_cde_policies_notifications_gmail.sql",
       "025_cde_immutable_audit_monitoring.sql",
       "026_cde_backup_dr_deployments.sql",
-      "027_universal_ai_voice_engine.sql"
+      "027_universal_ai_voice_engine.sql",
+      "028_oem_cable_pinouts_and_catalogs.sql"
     ]
   },
   "qualityAndTraceability": {
-    "completedPhases": 77,
-    "totalPhases": 77,
-    "requirementsTotal": 98,
-    "requirementsComplete": 98,
+    "completedPhases": 79,
+    "totalPhases": 79,
+    "requirementsTotal": 100,
+    "requirementsComplete": 100,
     "requirementsPending": 0,
     "rollbackRunbookPath": "docs/ROLLBACK.md",
     "hostingPolicyPath": "docs/GBS_HOSTING_POLICY.md",
     "systemsRegistryPath": ".build/gbs-systems-registry.json"
   },
   "liveProbe": {
-    "checked": true,
-    "url": "https://gbs-motor-vehicle-system.onrender.com",
-    "rootHtmlOk": true,
-    "healthOk": true,
-    "databaseStatus": "CONNECTED",
-    "startupVerifiedReady": true,
-    "startupStatus": "VERIFIED_READY",
-    "pwaManifestOk": true
+    "checked": false,
+    "url": null
   },
   "errorsEncountered": [],
   "registeredSystemsCount": 5
