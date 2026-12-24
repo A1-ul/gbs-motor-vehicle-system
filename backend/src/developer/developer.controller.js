@@ -460,6 +460,48 @@ async function getSubscriptionDetail(req, res, next) {
   }
 }
 
+async function getAiVoiceMonitoring(req, res, next) {
+  try {
+    const aiVoiceRepo = require('../ai_voice/ai-voice.repository');
+    const summary = await aiVoiceRepo.getAiVoiceMonitoringSummary();
+    res.status(200).json({ success: true, aiVoiceMonitoring: summary });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function listAiKnowledgeArticles(req, res, next) {
+  try {
+    const aiVoiceRepo = require('../ai_voice/ai-voice.repository');
+    const articles = await aiVoiceRepo.listKnowledgeArticles({
+      systemId: req.query.systemId || null,
+      category: req.query.category || null
+    });
+    res.status(200).json({ success: true, count: articles.length, articles });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function upsertAiKnowledgeArticle(req, res, next) {
+  try {
+    const aiVoiceRepo = require('../ai_voice/ai-voice.repository');
+    const article = await aiVoiceRepo.upsertKnowledgeArticle(req.body || {});
+    await aiVoiceRepo.recordVoiceAuditEvent({
+      roleCode: 'DEVELOPER',
+      activeSystemId: article.system_id,
+      eventType: 'KNOWLEDGE_ARTICLE_UPSERTED',
+      actionName: 'upsert_knowledge_article',
+      authorizationDecision: 'ALLOWED',
+      executionStatus: 'SUCCESS',
+      transactionRef: article.article_code
+    });
+    res.status(200).json({ success: true, article });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   login,
   verifyDevice,
@@ -505,5 +547,8 @@ module.exports = {
   getLogDetail,
   listSystemUsers,
   getSystemUserDetail,
-  getSubscriptionDetail
+  getSubscriptionDetail,
+  getAiVoiceMonitoring,
+  listAiKnowledgeArticles,
+  upsertAiKnowledgeArticle
 };

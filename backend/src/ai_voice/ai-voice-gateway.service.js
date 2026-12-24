@@ -3,6 +3,11 @@
 const repo = require('./ai-voice.repository');
 const { ACTION_VERIFICATION_STATUSES, COMMAND_RISK_LEVELS } = require('./ai-voice.constants');
 const { UIMDES_OPERATIONS_META, executeUimdesOperation } = require('./connectors/uimdes-local.connector');
+const { executeExternalOperation } = require('./connectors/external-http.connector');
+
+// Short-lived in-process idempotency cache for duplicate retry protection on mutations
+const idempotencyCache = new Map();
+const IDEMPOTENCY_TTL_MS = 5 * 60 * 1000;
 
 function listAuthorizedOperationsForUser(actor) {
   const roleCode = String(actor?.roleCode || '').toUpperCase();
@@ -27,10 +32,20 @@ async function executeGatewayOperation({
   systemId = 'gbs-motor-vehicle-system',
   operation,
   params = {},
-  confirmationVerified = false
+  confirmationVerified = false,
+  idempotencyKey = null
 }) {
   const startedAt = Date.now();
   const roleCode = String(actor?.roleCode || '').toUpperCase();
+
+  if (idempotencyKey) {
+    const cacheKey = `${tenantId}:${actor.id}:${systemId}:${operation}:${idempotencyKey}`;
+    const cached = idempotencyCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return { ...cached.result, idempotentReplay: true };
+    }
+  }
+
   const connector = await repo.findSystemConnectorById(systemId);
 
   if (!connector) {
@@ -57,29 +72,35 @@ async function executeGatewayOperation({
     };
   }
 
-  // Truthful external connector handling — NEVER fabricate data for unmounted external systems
-  if (connector.adapter_status !== 'LIVE_CONNECTED' || connector.integration_mode !== 'NATIVE_LOCAL') {
+  // External system connector handling — executes signed HTTP adapter ONLY when LIVE_CONNECTED, else truthful 503 SERVICE_UNAVAILABLE
+  if (connector.integration_mode !== 'NATIVE_LOCAL') {
+    const extRes = connector.adapter_status === 'LIVE_CONNECTED'
+      ? await executeExternalOperation({ connector, tenantId, actor, operation, params })
+      : {
+          status: ACTION_VERIFICATION_STATUSES.SERVICE_UNAVAILABLE,
+          verified: false,
+          systemId: connector.system_id,
+          operation,
+          spokenSummary: `${connector.system_name} is registered in the GBS Universal AI Registry, but its external live API connector is not yet mounted in this environment. I cannot retrieve live records from it until connected.`
+        };
     const latencyMs = Date.now() - startedAt;
     await repo.recordVoiceAuditEvent({
       tenantId,
       userId: actor.id,
       roleCode,
       activeSystemId: connector.system_id,
-      eventType: 'GATEWAY_EXTERNAL_CONNECTOR_UNMOUNTED',
+      eventType: extRes.status === ACTION_VERIFICATION_STATUSES.SERVICE_UNAVAILABLE
+        ? 'GATEWAY_EXTERNAL_CONNECTOR_UNMOUNTED'
+        : 'GATEWAY_EXTERNAL_OPERATION_EXECUTED',
       actionName: operation,
-      authorizationDecision: 'DENIED',
-      executionStatus: ACTION_VERIFICATION_STATUSES.SERVICE_UNAVAILABLE,
-      failureReason: 'External GBS system connector is registered but not yet mounted',
+      authorizationDecision: extRes.status === ACTION_VERIFICATION_STATUSES.SERVICE_UNAVAILABLE ? 'DENIED' : 'ALLOWED',
+      executionStatus: extRes.status,
+      failureReason: extRes.status === ACTION_VERIFICATION_STATUSES.SERVICE_UNAVAILABLE
+        ? 'External GBS system connector is registered but not yet mounted'
+        : null,
       latencyMs
     });
-    return {
-      status: ACTION_VERIFICATION_STATUSES.SERVICE_UNAVAILABLE,
-      verified: false,
-      systemId: connector.system_id,
-      operation,
-      latencyMs,
-      spokenSummary: `${connector.system_name} is registered in the GBS Universal AI Registry, but its external live API connector is not yet mounted in this environment. I cannot retrieve live records from it until connected.`
-    };
+    return { ...extRes, latencyMs };
   }
 
   const opMeta = UIMDES_OPERATIONS_META[operation];
@@ -163,13 +184,18 @@ async function executeGatewayOperation({
     latencyMs
   });
 
-  return {
+  const finalResult = {
     ...result,
     systemId: connector.system_id,
     operation,
     riskLevel: opMeta.riskLevel,
     latencyMs
   };
+  if (idempotencyKey && result.status === ACTION_VERIFICATION_STATUSES.SUCCESS) {
+    const cacheKey = `${tenantId}:${actor.id}:${systemId}:${operation}:${idempotencyKey}`;
+    idempotencyCache.set(cacheKey, { result: finalResult, expiresAt: Date.now() + IDEMPOTENCY_TTL_MS });
+  }
+  return finalResult;
 }
 
 module.exports = {

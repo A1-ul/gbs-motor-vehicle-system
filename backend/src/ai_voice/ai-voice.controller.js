@@ -4,6 +4,7 @@ const archSvc = require('./ai-voice-architecture.service');
 const registrySvc = require('./ai-voice-registry.service');
 const gatewaySvc = require('./ai-voice-gateway.service');
 const converseSvc = require('./ai-voice-converse.service');
+const repo = require('./ai-voice.repository');
 
 async function architectureStatus(req, res, next) {
   try {
@@ -76,7 +77,8 @@ async function executeGateway(req, res, next) {
       systemId: req.body.systemId || 'gbs-motor-vehicle-system',
       operation: req.body.operation,
       params: req.body.params || {},
-      confirmationVerified: false
+      confirmationVerified: false,
+      idempotencyKey: req.headers['x-idempotency-key'] || req.body.idempotencyKey || null
     });
     const statusMap = {
       PERMISSION_DENIED: 403,
@@ -119,12 +121,33 @@ async function respondConfirmation(req, res, next) {
       actor: req.user,
       confirmationUid: req.params.confirmationUid,
       decision: req.body.decision,
+      password: req.body.password || '',
       overrideParams: req.body.params || {}
     });
     res.status(out.httpStatus || 200).json({
       success: out.status !== 'PERMISSION_DENIED' && out.status !== 'FAILED',
       ...out
     });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function recordTelemetry(req, res, next) {
+  try {
+    const row = await repo.recordVoiceAuditEvent({
+      tenantId: req.tenantId,
+      userId: req.user.id,
+      roleCode: req.user.roleCode,
+      activeSystemId: req.body.systemId || 'gbs-motor-vehicle-system',
+      eventType: req.body.eventType,
+      authorizationDecision: 'ALLOWED',
+      executionStatus: req.body.status || 'SUCCESS',
+      failureReason: req.body.errorMessage || null,
+      latencyMs: req.body.latencyMs || 0,
+      metadata: { source: 'CLIENT_HYBRID_VOICE_ENGINE', platform: req.body.platform || 'WEB' }
+    });
+    res.status(201).json({ success: true, auditUid: row.audit_uid });
   } catch (err) {
     next(err);
   }
@@ -155,5 +178,6 @@ module.exports = {
   updateSessionPreferences,
   converse,
   respondConfirmation,
-  listSessionTurns
+  listSessionTurns,
+  recordTelemetry
 };

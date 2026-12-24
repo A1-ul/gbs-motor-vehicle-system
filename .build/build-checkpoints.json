@@ -893,8 +893,14 @@
       "procedure": 79,
       "timestamp": "2026-12-24T12:42:58.000Z",
       "summary": "Upgraded Hey GBS AI Voice to Phases 7-9: Rational /ai-voice/converse engine with multi-turn session memory, server-side confidentiality/prompt-injection guard, knowledge retrieval, persisted gbs_ai_pending_confirmations Confirm/Cancel workflow & inline UI buttons."
+    },
+    {
+      "id": "CP-080",
+      "procedure": 80,
+      "timestamp": "2026-12-24T13:33:44.000Z",
+      "summary": "Completed Option A Phases 10-13: standardized signed external-http.connector.js, full UIMDES voice ops (run_auto_full_scan, generate_report, open_record_detail, go_back, query_knowledge_centre), idempotency protection, Level 3 step-up password check, versioned Knowledge Centre CRUD, client voice telemetry & Developer AI Voice Monitoring panel."
     }
   ],
-  "latestCheckpoint": "CP-079",
-  "lastCheckpoint": "CP-079"
+  "latestCheckpoint": "CP-080",
+  "lastCheckpoint": "CP-080"
 }

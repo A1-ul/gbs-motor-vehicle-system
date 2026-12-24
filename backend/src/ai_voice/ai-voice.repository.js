@@ -319,11 +319,117 @@ async function updatePendingConfirmationStatus(id, { status, executedResult = nu
   return res.rows[0] || null;
 }
 
+async function upsertKnowledgeArticle({
+  articleCode,
+  systemId = 'gbs-motor-vehicle-system',
+  category = 'MODULE',
+  moduleKey = null,
+  title,
+  summaryText,
+  detailedText,
+  keywords = [],
+  allowedRoles = ['TENANT_ADMIN', 'ENGINEER', 'MECHANIC', 'MANUFACTURER_TECH', 'OPERATOR', 'VEHICLE_OWNER'],
+  isActive = true
+}) {
+  const code = String(articleCode || '').trim().toUpperCase();
+  const res = await query(
+    `INSERT INTO gbs_ai_knowledge_articles
+      (article_code, system_id, category, module_key, title, summary_text, detailed_text, keywords, allowed_roles, version_number, is_active)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9::jsonb,1,$10)
+     ON CONFLICT (article_code) DO UPDATE SET
+       system_id = EXCLUDED.system_id,
+       category = EXCLUDED.category,
+       module_key = EXCLUDED.module_key,
+       title = EXCLUDED.title,
+       summary_text = EXCLUDED.summary_text,
+       detailed_text = EXCLUDED.detailed_text,
+       keywords = EXCLUDED.keywords,
+       allowed_roles = EXCLUDED.allowed_roles,
+       is_active = EXCLUDED.is_active,
+       version_number = gbs_ai_knowledge_articles.version_number + 1,
+       updated_at = NOW()
+     RETURNING *`,
+    [
+      code,
+      systemId,
+      String(category).toUpperCase(),
+      moduleKey,
+      title,
+      summaryText,
+      detailedText,
+      JSON.stringify(keywords || []),
+      JSON.stringify(allowedRoles || []),
+      Boolean(isActive)
+    ]
+  );
+  return res.rows[0];
+}
+
+async function getAiVoiceMonitoringSummary() {
+  const [sessionsRes, turnsRes, auditStatsRes, connectorsRes, recentAuditsRes, knowledgeRes] = await Promise.all([
+    query(
+      `SELECT COUNT(*)::int AS total_sessions,
+              COUNT(*) FILTER (WHERE status = 'ACTIVE')::int AS active_sessions
+       FROM gbs_ai_voice_sessions`
+    ),
+    query(
+      `SELECT COUNT(*)::int AS total_turns,
+              COALESCE(ROUND(AVG(latency_ms)), 0)::int AS avg_latency_ms,
+              COALESCE(PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY latency_ms), 0)::int AS p95_latency_ms,
+              COUNT(*) FILTER (WHERE action_status = 'FAILED')::int AS failed_turns,
+              COUNT(*) FILTER (WHERE action_status = 'PERMISSION_DENIED')::int AS denied_turns
+       FROM gbs_ai_conversation_turns`
+    ),
+    query(
+      `SELECT
+         COUNT(*) FILTER (WHERE event_type = 'WAKE_WORD_DETECTED')::int AS wake_word_triggers,
+         COUNT(*) FILTER (WHERE event_type = 'STT_ERROR')::int AS stt_errors,
+         COUNT(*) FILTER (WHERE event_type = 'AUDIO_PLAYBACK_FAILURE')::int AS audio_playback_failures,
+         COUNT(*) FILTER (WHERE event_type = 'DEVELOPER_CONFIDENTIALITY_BLOCKED')::int AS confidentiality_blocks,
+         COUNT(*) FILTER (WHERE execution_status = 'SERVICE_UNAVAILABLE')::int AS unavailable_connector_calls
+       FROM gbs_ai_voice_audit_logs`
+    ),
+    listSystemConnectors({ activeOnly: false }),
+    query(
+      `SELECT audit_uid, tenant_id, role_code, active_system_id, event_type, action_name,
+              authorization_decision, execution_status, failure_reason, latency_ms, created_at
+       FROM gbs_ai_voice_audit_logs
+       ORDER BY created_at DESC
+       LIMIT 25`
+    ),
+    query('SELECT COUNT(*)::int AS total_articles, COUNT(*) FILTER (WHERE is_active = TRUE)::int AS active_articles FROM gbs_ai_knowledge_articles')
+  ]);
+
+  return {
+    sessions: sessionsRes.rows[0] || { total_sessions: 0, active_sessions: 0 },
+    turns: turnsRes.rows[0] || { total_turns: 0, avg_latency_ms: 0, p95_latency_ms: 0, failed_turns: 0, denied_turns: 0 },
+    telemetry: auditStatsRes.rows[0] || {
+      wake_word_triggers: 0,
+      stt_errors: 0,
+      audio_playback_failures: 0,
+      confidentiality_blocks: 0,
+      unavailable_connector_calls: 0
+    },
+    knowledgeCentre: knowledgeRes.rows[0] || { total_articles: 0, active_articles: 0 },
+    connectors: connectorsRes.map((c) => ({
+      systemId: c.system_id,
+      systemName: c.system_name,
+      integrationMode: c.integration_mode,
+      adapterStatus: c.adapter_status,
+      healthStatus: c.health_status,
+      versionTag: c.version_tag
+    })),
+    recentAuditEvents: recentAuditsRes.rows
+  };
+}
+
 module.exports = {
   listSystemConnectors,
   findSystemConnectorById,
   listKnowledgeArticles,
   searchKnowledgeArticles,
+  upsertKnowledgeArticle,
+  getAiVoiceMonitoringSummary,
   createVoiceSession,
   findSessionForUser,
   findLatestActiveSessionForUser,

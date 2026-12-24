@@ -1,6 +1,6 @@
 {
-  "totalRequirements": 100,
-  "satisfiedCount": 100,
+  "totalRequirements": 104,
+  "satisfiedCount": 104,
   "pendingCount": 0,
   "requirements": {
     "REQ-001": {
@@ -501,6 +501,26 @@
     "REQ-100": {
       "phase": 79,
       "title": "AI Voice Phases 7-9: Rational /ai-voice/converse Multi-Turn NLU, Confidentiality Guard & Persisted Confirmation Workflow",
+      "status": "COMPLETE"
+    },
+    "REQ-101": {
+      "phase": 80,
+      "title": "Option A Phase 7 & 10: Multi-System Identification & Standardized Signed External GBS System Connector",
+      "status": "COMPLETE"
+    },
+    "REQ-102": {
+      "phase": 80,
+      "title": "Option A Phase 8: Level 3 Step-Up Password Authentication & Role-Filtered Knowledge Detail Modes",
+      "status": "COMPLETE"
+    },
+    "REQ-103": {
+      "phase": 80,
+      "title": "Option A Phase 9: Complete UIMDES Operations (Auto Full Scan, PDF Report, Open Record Detail, Go Back) & Idempotency Guard",
+      "status": "COMPLETE"
+    },
+    "REQ-104": {
+      "phase": 80,
+      "title": "Option A Phase 11-13: Versioned Knowledge Centre CRUD, Client Voice Telemetry & Developer AI Voice Monitoring Console",
       "status": "COMPLETE"
     }
   },

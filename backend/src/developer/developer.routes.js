@@ -86,6 +86,19 @@ const authorizedCleanupSchema = z.object({
   reason: z.string().min(10).max(500)
 });
 
+const upsertAiKnowledgeSchema = z.object({
+  articleCode: z.string().min(3).max(80),
+  systemId: z.string().min(3).max(80).optional(),
+  category: z.enum(['COMPANY', 'PRODUCT', 'MODULE', 'OPERATIONAL', 'USER_GUIDE', 'TECHNICAL', 'SECURITY']),
+  moduleKey: z.string().max(64).optional().nullable(),
+  title: z.string().min(3).max(220),
+  summaryText: z.string().min(5).max(2000),
+  detailedText: z.string().min(5).max(8000),
+  keywords: z.array(z.string().max(64)).optional(),
+  allowedRoles: z.array(z.string().max(40)).optional(),
+  isActive: z.boolean().optional()
+});
+
 // Hidden Developer Auth (never exposed in tenant navigation)
 router.post('/auth/login', authRateLimiter, validateRequest(devLoginSchema), controller.login);
 router.post('/auth/verify-device', authRateLimiter, validateRequest(verifyDeviceSchema), controller.verifyDevice);
@@ -156,5 +169,10 @@ router.get('/logs/:logId', controller.getLogDetail);
 
 // Universal Institutional Onboarding Engine (UIOE) Developer Control Center
 router.use('/onboarding', developerOnboardingRoutes);
+
+// Universal AI Voice Assistant Monitoring & Versioned Knowledge Centre (Developer-only)
+router.get('/ai-voice/monitoring', controller.getAiVoiceMonitoring);
+router.get('/ai-voice/knowledge', controller.listAiKnowledgeArticles);
+router.post('/ai-voice/knowledge', validateRequest(upsertAiKnowledgeSchema), controller.upsertAiKnowledgeArticle);
 
 module.exports = router;

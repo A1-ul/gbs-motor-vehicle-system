@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Activity, Wrench, AlertTriangle, Terminal, Server, CheckCircle2, ArrowRight, Wifi, RefreshCw } from 'lucide-react';
+import { Activity, Wrench, AlertTriangle, Terminal, Server, CheckCircle2, ArrowRight, Wifi, RefreshCw, Mic } from 'lucide-react';
 import { apiRequest } from '../../services/api';
 import { subscribeConnectionState, probeCentralEngineNow } from '../../services/connectionMonitor';
 import EmptyState from '../../components/EmptyState';
@@ -32,8 +32,15 @@ export default function DeveloperSystemOpsSection({
   const [lastActionResult, setLastActionResult] = useState(null);
   const [busyAction, setBusyAction] = useState('');
   const [connState, setConnState] = useState(null);
+  const [aiVoiceMon, setAiVoiceMon] = useState(null);
 
   useEffect(() => subscribeConnectionState(setConnState), []);
+
+  useEffect(() => {
+    apiRequest('/dev-control/ai-voice/monitoring', { isDeveloper: true })
+      .then((res) => setAiVoiceMon(res.aiVoiceMonitoring || null))
+      .catch(() => {});
+  }, []);
 
   const handleToggleMaintenance = async (enabled) => {
     setBusyAction('MAINT');
@@ -499,6 +506,50 @@ export default function DeveloperSystemOpsSection({
               </div>
             ))}
           </div>
+        )}
+      </div>
+
+      {/* Option A Phase 11: Universal AI Voice Engine Monitoring & Connectors (Developer-Only) */}
+      <div className="gbs-panel p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sky-400 font-bold text-sm">
+            <Mic className="w-4 h-4" /> Universal AI Voice Engine (&ldquo;Hey GBS&rdquo;) Monitoring &amp; Connectors
+          </div>
+          <button
+            type="button"
+            onClick={() => apiRequest('/dev-control/ai-voice/monitoring', { isDeveloper: true }).then((r) => setAiVoiceMon(r.aiVoiceMonitoring || null)).catch(() => {})}
+            className="gbs-btn-secondary py-1 px-2.5 text-[11px]"
+          >
+            <RefreshCw className="w-3 h-3" /> Refresh Metrics
+          </button>
+        </div>
+        {aiVoiceMon ? (
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2">
+              <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800"><div className="text-slate-400">Sessions</div><div className="font-bold text-white text-sm">{aiVoiceMon.sessions?.total_sessions || 0}</div></div>
+              <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800"><div className="text-slate-400">Turns</div><div className="font-bold text-white text-sm">{aiVoiceMon.turns?.total_turns || 0}</div></div>
+              <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800"><div className="text-slate-400">Avg / P95 ms</div><div className="font-bold text-sky-300 text-sm">{aiVoiceMon.turns?.avg_latency_ms || 0} / {aiVoiceMon.turns?.p95_latency_ms || 0}</div></div>
+              <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800"><div className="text-slate-400">Wake-Words</div><div className="font-bold text-emerald-300 text-sm">{aiVoiceMon.telemetry?.wake_word_triggers || 0}</div></div>
+              <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800"><div className="text-slate-400">Security Blocks</div><div className="font-bold text-amber-300 text-sm">{aiVoiceMon.telemetry?.confidentiality_blocks || 0}</div></div>
+              <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800"><div className="text-slate-400">STT/Audio Err</div><div className="font-bold text-rose-300 text-sm">{(aiVoiceMon.telemetry?.stt_errors || 0) + (aiVoiceMon.telemetry?.audio_playback_failures || 0)}</div></div>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {(aiVoiceMon.connectors || []).map((c) => (
+                <span
+                  key={c.systemId}
+                  className={`px-2 py-1 rounded text-[10px] font-mono border ${
+                    c.adapterStatus === 'LIVE_CONNECTED'
+                      ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                      : 'bg-slate-900 border-slate-700 text-slate-400'
+                  }`}
+                >
+                  {c.systemId}: {c.adapterStatus}
+                </span>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <EmptyState title="Loading AI Voice Telemetry" description="Awaiting AI Voice monitoring snapshot from PostgreSQL." />
         )}
       </div>
 

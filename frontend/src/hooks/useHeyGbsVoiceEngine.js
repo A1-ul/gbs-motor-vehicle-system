@@ -1,4 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { apiRequest } from '../services/api';
+
+function emitVoiceTelemetry(eventType, { status = 'SUCCESS', errorMessage = null } = {}) {
+  try {
+    apiRequest('/ai-voice/telemetry', {
+      method: 'POST',
+      body: { eventType, status, errorMessage, platform: typeof navigator !== 'undefined' ? navigator.platform : 'WEB' }
+    }).catch(() => {});
+  } catch (_) {}
+}
 
 export const VOICE_STATES = Object.freeze({
   IDLE: 'IDLE',
@@ -169,6 +179,7 @@ export function useHeyGbsVoiceEngine({ onFinalUtterance, onWakeWordTriggered } =
       };
       utter.onerror = () => {
         setVoiceState(VOICE_STATES.IDLE);
+        emitVoiceTelemetry('AUDIO_PLAYBACK_FAILURE', { status: 'FAILED', errorMessage: 'Browser Web Speech synthesis playback error' });
         if (onDone) onDone();
       };
       window.speechSynthesis.speak(utter);
@@ -237,9 +248,11 @@ export function useHeyGbsVoiceEngine({ onFinalUtterance, onWakeWordTriggered } =
         if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
           setVoiceState(VOICE_STATES.PERMISSION_DENIED);
           setPlatformNotice('Microphone permission was denied. Allow microphone access in your browser settings to speak with Hey GBS.');
+          emitVoiceTelemetry('STT_ERROR', { status: 'FAILED', errorMessage: event.error });
         } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
           setVoiceState(VOICE_STATES.FAILED);
           setPlatformNotice(`Microphone capture error (${event.error}). You can retry or type your message below.`);
+          emitVoiceTelemetry('STT_ERROR', { status: 'FAILED', errorMessage: event.error });
         } else {
           setVoiceState(VOICE_STATES.IDLE);
         }
@@ -311,6 +324,7 @@ export function useHeyGbsVoiceEngine({ onFinalUtterance, onWakeWordTriggered } =
           const trailingCommand = transcript.replace(WAKE_WORD_REGEX, '').replace(/^[,.\s]+/, '').trim();
           stopWakeWordListener();
           setVoiceState(VOICE_STATES.WAKE_WORD_DETECTED);
+          emitVoiceTelemetry('WAKE_WORD_DETECTED', { status: 'SUCCESS' });
           if (onWakeRef.current) onWakeRef.current();
 
           if (trailingCommand.length >= 3 && onFinalRef.current) {

@@ -94,6 +94,7 @@ export default function HeyGbsVoiceAssistant({ open, onClose, roleCode, machines
     }
   ]);
   const [busy, setBusy] = useState(false);
+  const [stepUpPasswords, setStepUpPasswords] = useState({});
   const feedEndRef = useRef(null);
   const voiceRef = useRef(null);
 
@@ -143,7 +144,9 @@ export default function HeyGbsVoiceAssistant({ open, onClose, roleCode, machines
         const replyText = res.spokenSummary || 'Completed.';
         const status = res.status || 'CONVERSATION_ONLY';
         const navigationTarget = res.navigationTarget || null;
-        if (navigationTarget) {
+        if (res.navigationAction === 'BACK') {
+          navigate(-1);
+        } else if (navigationTarget) {
           navigate(navigationTarget);
         }
 
@@ -182,10 +185,14 @@ export default function HeyGbsVoiceAssistant({ open, onClose, roleCode, machines
       setBusy(true);
       v.setVoiceState(VOICE_STATES.EXECUTING);
       try {
+        const pw = stepUpPasswords[msgId] || '';
         const res = await apiRequest(`/ai-voice/confirmations/${confirmationUid}/respond`, {
           method: 'POST',
-          body: { decision }
+          body: decision === 'CONFIRM' && pw ? { decision, password: pw } : { decision }
         });
+        if (res.navigationTarget) {
+          navigate(res.navigationTarget);
+        }
         setMessages((prev) =>
           prev.map((m) =>
             m.id === msgId
@@ -520,6 +527,15 @@ export default function HeyGbsVoiceAssistant({ open, onClose, roleCode, machines
                         <div className="text-[10px] font-bold uppercase text-[#FCE18D]">
                           Confirmation Required ({m.pendingConfirmation.riskLevel})
                         </div>
+                        {m.pendingConfirmation.requiresStepUpPassword && (
+                          <input
+                            type="password"
+                            value={stepUpPasswords[m.id] || ''}
+                            onChange={(e) => setStepUpPasswords((prev) => ({ ...prev, [m.id]: e.target.value }))}
+                            placeholder="Enter your password to authorize high-risk action"
+                            className="w-full rounded px-2 py-1 text-[11px] bg-[#1A0407] border border-[#D49A2A]/45 text-white"
+                          />
+                        )}
                         <div className="flex items-center gap-2">
                           <button
                             type="button"

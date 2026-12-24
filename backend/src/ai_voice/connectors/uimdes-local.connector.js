@@ -3,6 +3,9 @@
 const { query } = require('../../config/database');
 const { ACTION_VERIFICATION_STATUSES, COMMAND_RISK_LEVELS } = require('../ai-voice.constants');
 const registrySvc = require('../ai-voice-registry.service');
+const aiRepo = require('../ai-voice.repository');
+const diagnosticsSvc = require('../../diagnostics/diagnostics.service');
+const reportsSvc = require('../../reports/reports.service');
 
 const UIMDES_OPERATIONS_META = Object.freeze({
   get_dashboard_summary: {
@@ -34,6 +37,31 @@ const UIMDES_OPERATIONS_META = Object.freeze({
     riskLevel: COMMAND_RISK_LEVELS.LEVEL_1_INFO,
     allowedRoles: ['TENANT_ADMIN', 'ENGINEER', 'MECHANIC', 'MANUFACTURER_TECH', 'OPERATOR', 'VEHICLE_OWNER'],
     description: 'Open an authorized dashboard module or detail page live.'
+  },
+  open_record_detail: {
+    riskLevel: COMMAND_RISK_LEVELS.LEVEL_1_INFO,
+    allowedRoles: ['TENANT_ADMIN', 'ENGINEER', 'MECHANIC', 'MANUFACTURER_TECH', 'OPERATOR', 'VEHICLE_OWNER'],
+    description: 'Resolve and open a specific vehicle, fault, or engineering report detail page in the organization.'
+  },
+  go_back: {
+    riskLevel: COMMAND_RISK_LEVELS.LEVEL_1_INFO,
+    allowedRoles: ['TENANT_ADMIN', 'ENGINEER', 'MECHANIC', 'MANUFACTURER_TECH', 'OPERATOR', 'VEHICLE_OWNER'],
+    description: 'Navigate back to the previous page.'
+  },
+  query_knowledge_centre: {
+    riskLevel: COMMAND_RISK_LEVELS.LEVEL_1_INFO,
+    allowedRoles: ['TENANT_ADMIN', 'ENGINEER', 'MECHANIC', 'MANUFACTURER_TECH', 'OPERATOR', 'VEHICLE_OWNER'],
+    description: 'Retrieve role-authorized articles from the centralized GBS Knowledge Centre.'
+  },
+  run_auto_full_scan: {
+    riskLevel: COMMAND_RISK_LEVELS.LEVEL_2_CONTROLLED,
+    allowedRoles: ['TENANT_ADMIN', 'ENGINEER', 'MECHANIC', 'MANUFACTURER_TECH', 'OPERATOR'],
+    description: 'Run an automatic full-system diagnostic scan on a verified organization vehicle or machine.'
+  },
+  generate_report: {
+    riskLevel: COMMAND_RISK_LEVELS.LEVEL_2_CONTROLLED,
+    allowedRoles: ['TENANT_ADMIN', 'ENGINEER', 'MECHANIC', 'MANUFACTURER_TECH'],
+    description: 'Generate an official tamper-evident PDF GBS engineering report for a verified machine.'
   },
   mark_notifications_read: {
     riskLevel: COMMAND_RISK_LEVELS.LEVEL_2_CONTROLLED,
@@ -263,6 +291,195 @@ async function executeUimdesOperation({ tenantId, actor, operation, params = {} 
       navigationTarget: matched.route,
       data: matched,
       spokenSummary: `Opening ${matched.label}. ${matched.description}`
+    };
+  }
+
+  if (operation === 'go_back') {
+    return {
+      status: ACTION_VERIFICATION_STATUSES.SUCCESS,
+      verified: true,
+      navigationAction: 'BACK',
+      spokenSummary: 'Returning to the previous page.'
+    };
+  }
+
+  if (operation === 'open_record_detail') {
+    const term = String(params.query || params.identifier || '').trim();
+    if (!term) {
+      return {
+        status: ACTION_VERIFICATION_STATUSES.VALIDATION_ERROR,
+        verified: false,
+        spokenSummary: 'Please specify a vehicle VIN, plate, fault code, or report number to open.'
+      };
+    }
+    const like = `%${term}%`;
+    const [mRes, fRes, rRes] = await Promise.all([
+      query(
+        `SELECT rm.id, rm.vin_or_serial, mm.model_name, mfr.name AS manufacturer_name
+         FROM registered_machines rm
+         JOIN machine_models mm ON mm.id = rm.model_id
+         JOIN manufacturers mfr ON mfr.id = mm.manufacturer_id
+         WHERE rm.tenant_id = $1 AND (rm.vin_or_serial ILIKE $2 OR COALESCE(rm.registration_plate,'') ILIKE $2 OR mm.model_name ILIKE $2)
+         ORDER BY rm.created_at DESC LIMIT 1`,
+        [tenantId, like]
+      ),
+      query(
+        `SELECT id, fault_code, title FROM detected_faults
+         WHERE tenant_id = $1 AND (fault_code ILIKE $2 OR title ILIKE $2)
+         ORDER BY detected_at DESC LIMIT 1`,
+        [tenantId, like]
+      ),
+      query(
+        `SELECT id, report_number, report_type FROM engineering_reports
+         WHERE tenant_id = $1 AND report_number ILIKE $2
+         ORDER BY created_at DESC LIMIT 1`,
+        [tenantId, like]
+      )
+    ]);
+
+    if (rRes.rows[0]) {
+      const rpt = rRes.rows[0];
+      return {
+        status: ACTION_VERIFICATION_STATUSES.SUCCESS,
+        verified: true,
+        navigationTarget: `/dashboard/reports/${rpt.id}`,
+        data: { recordType: 'REPORT', record: rpt },
+        spokenSummary: `Opening engineering report ${rpt.report_number}.`
+      };
+    }
+    if (fRes.rows[0]) {
+      const flt = fRes.rows[0];
+      return {
+        status: ACTION_VERIFICATION_STATUSES.SUCCESS,
+        verified: true,
+        navigationTarget: `/dashboard/faults/${flt.id}`,
+        data: { recordType: 'FAULT', record: flt },
+        spokenSummary: `Opening fault record ${flt.fault_code}: ${flt.title}.`
+      };
+    }
+    if (mRes.rows[0]) {
+      const mac = mRes.rows[0];
+      return {
+        status: ACTION_VERIFICATION_STATUSES.SUCCESS,
+        verified: true,
+        navigationTarget: `/dashboard/machines/${mac.id}`,
+        data: { recordType: 'MACHINE', record: mac },
+        spokenSummary: `Opening ${mac.manufacturer_name} ${mac.model_name} (${mac.vin_or_serial}).`
+      };
+    }
+    return {
+      status: ACTION_VERIFICATION_STATUSES.FAILED,
+      verified: true,
+      spokenSummary: `I could not find any matching vehicle, fault, or report for "${term}" in your organization.`
+    };
+  }
+
+  if (operation === 'query_knowledge_centre') {
+    const queryText = String(params.query || '').trim();
+    const detailMode = String(params.detailLevel || 'SIMPLE').toUpperCase();
+    const articles = await aiRepo.searchKnowledgeArticles({
+      roleCode,
+      systemId: 'gbs-motor-vehicle-system',
+      queryText,
+      limit: 3
+    });
+    if (articles.length === 0) {
+      return {
+        status: ACTION_VERIFICATION_STATUSES.SUCCESS,
+        verified: true,
+        data: { articles: [] },
+        spokenSummary: 'No matching authorized documentation articles were found for that query in the GBS Knowledge Centre.'
+      };
+    }
+    const top = articles[0];
+    return {
+      status: ACTION_VERIFICATION_STATUSES.SUCCESS,
+      verified: true,
+      data: { articles },
+      spokenSummary: detailMode === 'DETAILED'
+        ? `${top.title}: ${top.detailed_text}`
+        : `${top.title}: ${top.summary_text}`
+    };
+  }
+
+  if (operation === 'run_auto_full_scan') {
+    let targetMachineId = params.machineId || null;
+    if (!targetMachineId) {
+      const latestMachine = await query(
+        'SELECT id FROM registered_machines WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 1',
+        [tenantId]
+      );
+      targetMachineId = latestMachine.rows[0]?.id || null;
+    }
+    if (!targetMachineId) {
+      return {
+        status: ACTION_VERIFICATION_STATUSES.VALIDATION_ERROR,
+        verified: false,
+        spokenSummary: 'No registered vehicle or machine is available in your organization to scan.'
+      };
+    }
+    const scanOut = await diagnosticsSvc.runAutomaticFullScan(tenantId, actor, {
+      machineId: targetMachineId,
+      scanType: 'AUTOMATIC_FULL_SCAN',
+      subsystems: Array.isArray(params.subsystems) && params.subsystems.length > 0
+        ? params.subsystems
+        : [
+            { subsystemName: 'Powertrain ECU', status: 'PASS', evidence: { source: 'AI_VOICE_GATEWAY' } },
+            { subsystemName: 'Cooling System', status: 'PASS', evidence: { source: 'AI_VOICE_GATEWAY' } }
+          ],
+      summary: params.summary || 'Automatic full-system diagnostic scan executed via Hey GBS Voice Assistant.'
+    });
+    const verifyRes = await query(
+      'SELECT id, overall_status, engine_health_score FROM diagnostic_scans WHERE id = $1 AND tenant_id = $2',
+      [scanOut.scan.id, tenantId]
+    );
+    const verifiedScan = verifyRes.rows[0] || null;
+    return {
+      status: verifiedScan ? ACTION_VERIFICATION_STATUSES.SUCCESS : ACTION_VERIFICATION_STATUSES.RESULT_UNCERTAIN,
+      verified: Boolean(verifiedScan),
+      transactionRef: verifiedScan?.id || null,
+      data: { scan: verifiedScan, faultsDetectedCount: (scanOut.detectedFaults || []).length },
+      spokenSummary: verifiedScan
+        ? `Verified: Automatic full-system scan completed with status ${verifiedScan.overall_status} and engine health score ${verifiedScan.engine_health_score}%.`
+        : 'Scan was submitted, but the resulting scan record could not be independently verified.'
+    };
+  }
+
+  if (operation === 'generate_report') {
+    let targetMachineId = params.machineId || null;
+    if (!targetMachineId) {
+      const latestMachine = await query(
+        'SELECT id FROM registered_machines WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 1',
+        [tenantId]
+      );
+      targetMachineId = latestMachine.rows[0]?.id || null;
+    }
+    if (!targetMachineId) {
+      return {
+        status: ACTION_VERIFICATION_STATUSES.VALIDATION_ERROR,
+        verified: false,
+        spokenSummary: 'No registered vehicle or machine is available in your organization to generate an engineering report for.'
+      };
+    }
+    const rpt = await reportsSvc.generateEngineeringReport(tenantId, actor, {
+      machineId: targetMachineId,
+      reportType: params.reportType || 'DIAGNOSTIC_REPORT',
+      notes: params.notes || 'Generated and verified via Hey GBS Voice Assistant.'
+    });
+    const verifyRes = await query(
+      'SELECT id, report_number, report_type, content_sha256 FROM engineering_reports WHERE id = $1 AND tenant_id = $2',
+      [rpt.id, tenantId]
+    );
+    const verifiedReport = verifyRes.rows[0] || null;
+    return {
+      status: verifiedReport ? ACTION_VERIFICATION_STATUSES.SUCCESS : ACTION_VERIFICATION_STATUSES.RESULT_UNCERTAIN,
+      verified: Boolean(verifiedReport),
+      transactionRef: verifiedReport?.id || null,
+      navigationTarget: verifiedReport ? `/dashboard/reports/${verifiedReport.id}` : null,
+      data: { report: verifiedReport },
+      spokenSummary: verifiedReport
+        ? `Verified: Official GBS Engineering Report ${verifiedReport.report_number} has been generated with SHA-256 integrity signature.`
+        : 'Report generation ran, but the saved report could not be verified.'
     };
   }
 

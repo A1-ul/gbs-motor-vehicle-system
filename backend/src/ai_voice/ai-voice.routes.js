@@ -44,7 +44,17 @@ const converseSchema = z.object({
 
 const confirmationRespondSchema = z.object({
   decision: z.enum(['CONFIRM', 'CANCEL']),
+  password: z.string().max(200).optional(),
   params: z.record(z.string(), z.any()).optional()
+});
+
+const telemetrySchema = z.object({
+  eventType: z.enum(['WAKE_WORD_DETECTED', 'STT_ERROR', 'AUDIO_PLAYBACK_FAILURE', 'VOICE_SESSION_METRIC']),
+  systemId: z.string().min(3).max(80).optional(),
+  status: z.enum(['SUCCESS', 'FAILED']).optional(),
+  errorMessage: z.string().max(300).optional().nullable(),
+  latencyMs: z.number().int().min(0).max(120000).optional(),
+  platform: z.string().max(32).optional()
 });
 
 // Strictly authenticated & tenant-isolated Universal GBS AI Voice Assistant routes
@@ -58,6 +68,7 @@ router.get('/gateway/operations', controller.listGatewayOperations);
 router.post('/gateway/execute', validateRequest(gatewayExecuteSchema), controller.executeGateway);
 router.post('/converse', validateRequest(converseSchema), controller.converse);
 router.post('/confirmations/:confirmationUid/respond', validateRequest(confirmationRespondSchema), controller.respondConfirmation);
+router.post('/telemetry', validateRequest(telemetrySchema), controller.recordTelemetry);
 router.post('/sessions', validateRequest(initSessionSchema), controller.initSession);
 router.get('/sessions/:sessionUid/turns', controller.listSessionTurns);
 router.patch('/sessions/:sessionUid/preferences', validateRequest(prefsSchema), controller.updateSessionPreferences);
