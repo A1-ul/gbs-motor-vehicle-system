@@ -1,8 +1,29 @@
 const API_BASE = '/api/v1';
 const DEFAULT_TIMEOUT_MS = 25000;
+const inFlightGetRequests = new Map();
 
 export function getStoredToken(isDeveloper = false) {
   return sessionStorage.getItem(isDeveloper ? 'gbs_dev_token' : 'gbs_access_token') || '';
+}
+
+function reportClientError({ sourceLayer = 'FRONTEND', httpMethod = 'GET', requestPath = '', httpStatus = 500, errorCode = 'CLIENT_API_ERROR', message = '' }) {
+  if (String(requestPath).includes('/health/client-errors')) return;
+  try {
+    fetch(`${API_BASE}/health/client-errors`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sourceLayer,
+        httpMethod: String(httpMethod || 'GET').slice(0, 12),
+        requestPath: String(requestPath || '/').split('?')[0].slice(0, 255),
+        httpStatus,
+        errorCode: String(errorCode || 'CLIENT_API_ERROR').slice(0, 80),
+        message: String(message || 'API error').slice(0, 800)
+      })
+    }).catch(() => {});
+  } catch {
+    // Non-blocking telemetry
+  }
 }
 
 export async function apiRequest(
@@ -11,68 +32,102 @@ export async function apiRequest(
 ) {
   const url = path.startsWith('http') || path.startsWith('/api/') ? path : `${API_BASE}${path}`;
   const authToken = token || getStoredToken(isDeveloper);
+  const upperMethod = String(method || 'GET').toUpperCase();
+  const dedupeKey = upperMethod === 'GET' ? `${isDeveloper ? 'DEV' : 'USR'}:${authToken.slice(-12)}:${url}` : null;
 
-  const headers = {};
-  if (authToken) {
-    headers.Authorization = `Bearer ${authToken}`;
-  }
-  if (!isDeveloper && sessionStorage.getItem('gbs_demo_sandbox')) {
-    headers['X-GBS-Mode'] = 'demo';
-  }
-  if (!isFormData && body !== null) {
-    headers['Content-Type'] = 'application/json';
+  if (dedupeKey && inFlightGetRequests.has(dedupeKey)) {
+    return inFlightGetRequests.get(dedupeKey);
   }
 
-  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timerId = controller && timeoutMs > 0
-    ? setTimeout(() => controller.abort(), timeoutMs)
-    : null;
-
-  let res;
-  try {
-    res = await fetch(url, {
-      method,
-      headers,
-      body: body === null ? undefined : (isFormData ? body : JSON.stringify(body)),
-      signal: controller ? controller.signal : undefined
-    });
-  } catch (fetchErr) {
-    if (timerId) clearTimeout(timerId);
-    if (fetchErr && fetchErr.name === 'AbortError') {
-      const timeoutErr = new Error(`Central Engine request timed out after ${Math.round(timeoutMs / 1000)}s.`);
-      timeoutErr.status = 408;
-      timeoutErr.code = 'REQUEST_TIMEOUT';
-      throw timeoutErr;
+  const execute = async () => {
+    const headers = {};
+    if (authToken) {
+      headers.Authorization = `Bearer ${authToken}`;
     }
-    const netErr = new Error(fetchErr?.message || 'Unable to reach GBS Central Engine (network unreachable).');
-    netErr.status = 0;
-    netErr.code = 'NETWORK_UNREACHABLE';
-    throw netErr;
-  } finally {
-    if (timerId) clearTimeout(timerId);
-  }
+    if (!isDeveloper && sessionStorage.getItem('gbs_demo_sandbox')) {
+      headers['X-GBS-Mode'] = 'demo';
+    }
+    if (!isFormData && body !== null) {
+      headers['Content-Type'] = 'application/json';
+    }
 
-  const contentType = res.headers.get('content-type') || '';
-  const data = contentType.includes('application/json') ? await res.json() : await res.text();
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timerId = controller && timeoutMs > 0
+      ? setTimeout(() => controller.abort(), timeoutMs)
+      : null;
 
-  if (!res.ok) {
-    const errObj = typeof data === 'object' && data && data.error
-      ? data.error
-      : { code: `HTTP_${res.status}`, message: typeof data === 'string' ? data : 'Request failed' };
-    const err = new Error(errObj.message || 'API error');
-    err.status = res.status;
-    err.code = errObj.code;
-    err.details = errObj.details || null;
-    throw err;
-  }
-
-  if (!isDeveloper && method !== 'GET' && sessionStorage.getItem('gbs_demo_sandbox')) {
+    let res;
     try {
-      window.dispatchEvent(new CustomEvent('gbs:demo-quota-refresh'));
-    } catch (_) {}
-  }
+      res = await fetch(url, {
+        method: upperMethod,
+        headers,
+        body: body === null ? undefined : (isFormData ? body : JSON.stringify(body)),
+        signal: controller ? controller.signal : undefined
+      });
+    } catch (fetchErr) {
+      if (timerId) clearTimeout(timerId);
+      if (fetchErr && fetchErr.name === 'AbortError') {
+        const timeoutErr = new Error(`Central Engine request timed out after ${Math.round(timeoutMs / 1000)}s.`);
+        timeoutErr.status = 408;
+        timeoutErr.code = 'REQUEST_TIMEOUT';
+        reportClientError({ sourceLayer: 'NETWORK', httpMethod: upperMethod, requestPath: path, httpStatus: 408, errorCode: 'REQUEST_TIMEOUT', message: timeoutErr.message });
+        throw timeoutErr;
+      }
+      const netErr = new Error(fetchErr?.message || 'Unable to reach GBS Central Engine (network unreachable).');
+      netErr.status = 0;
+      netErr.code = 'NETWORK_UNREACHABLE';
+      reportClientError({ sourceLayer: 'NETWORK', httpMethod: upperMethod, requestPath: path, httpStatus: 503, errorCode: 'NETWORK_UNREACHABLE', message: netErr.message });
+      throw netErr;
+    } finally {
+      if (timerId) clearTimeout(timerId);
+    }
 
-  return data;
+    const contentType = res.headers.get('content-type') || '';
+    const data = contentType.includes('application/json') ? await res.json() : await res.text();
+
+    // Never accept success: false even on a 2xx transport payload
+    const backendExplicitFailure = typeof data === 'object' && data !== null && data.success === false;
+    if (!res.ok || backendExplicitFailure) {
+      const errObj = typeof data === 'object' && data && data.error
+        ? data.error
+        : {
+            code: (typeof data === 'object' && data?.code) || `HTTP_${res.status}`,
+            message: (typeof data === 'object' && data?.message) || (typeof data === 'string' ? data : 'Request failed')
+          };
+      const err = new Error(errObj.message || 'API error');
+      err.status = res.ok ? 422 : res.status;
+      err.code = errObj.code;
+      err.details = errObj.details || null;
+      if (res.status >= 500) {
+        reportClientError({
+          sourceLayer: 'FRONTEND',
+          httpMethod: upperMethod,
+          requestPath: path,
+          httpStatus: res.status,
+          errorCode: errObj.code || `HTTP_${res.status}`,
+          message: err.message
+        });
+      }
+      throw err;
+    }
+
+    if (!isDeveloper && upperMethod !== 'GET' && sessionStorage.getItem('gbs_demo_sandbox')) {
+      try {
+        window.dispatchEvent(new CustomEvent('gbs:demo-quota-refresh'));
+      } catch (_) {}
+    }
+
+    return data;
+  };
+
+  const promise = execute().finally(() => {
+    if (dedupeKey) inFlightGetRequests.delete(dedupeKey);
+  });
+
+  if (dedupeKey) {
+    inFlightGetRequests.set(dedupeKey, promise);
+  }
+  return promise;
 }
 
 export async function downloadProtectedFile(path, fallbackFilename = 'report.pdf', isDeveloper = false) {

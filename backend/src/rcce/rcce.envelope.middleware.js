@@ -26,6 +26,27 @@ function rcceEnvelopeMiddleware(req, res, next) {
   res.json = (body) => {
     if (body && typeof body === 'object' && !Array.isArray(body) && !Buffer.isBuffer(body)) {
       const statusCode = res.statusCode || 200;
+
+      // Conditional ETag + 304 Not Modified for cacheable GET 200 responses
+      const cacheCtrl = String(res.getHeader('Cache-Control') || '');
+      const urlPath = String(req.originalUrl || req.url || '');
+      const isHealthOrTelemetry = urlPath.includes('/health') || urlPath.includes('/telemetry');
+      if (req.method === 'GET' && statusCode === 200 && !isHealthOrTelemetry && !cacheCtrl.includes('no-store')) {
+        try {
+          const cloneForHash = { ...body };
+          delete cloneForHash.timestamp;
+          delete cloneForHash.requestId;
+          const etag = `W/"${crypto.createHash('sha256').update(JSON.stringify(cloneForHash)).digest('hex').slice(0, 20)}"`;
+          res.setHeader('ETag', etag);
+          const ifNoneMatch = String(req.headers['if-none-match'] || '').trim();
+          if (ifNoneMatch && ifNoneMatch === etag) {
+            return res.status(304).end();
+          }
+        } catch {
+          // Non-fatal if payload contains non-serializable structure
+        }
+      }
+
       const isOk = typeof body.success === 'boolean' ? body.success : statusCode < 400;
       const rawCode = body.code || (body.error && body.error.code) || null;
       const cat = resolveCatalogueEntry(rawCode, statusCode);

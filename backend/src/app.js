@@ -14,6 +14,7 @@ const { notFoundHandler, errorHandler } = require('./middleware/error-handler.mi
 const { securityHardeningMiddleware } = require('./middleware/security-hardening.middleware');
 const { rcceEnvelopeMiddleware } = require('./rcce/rcce.envelope.middleware');
 const { rcceIdempotencyMiddleware } = require('./rcce/rcce.idempotency.middleware');
+const { createMethodGuardMiddleware, createMethodAwareNotFoundHandler, requestTimeoutGuard } = require('./middleware/http-reliability.middleware');
 const { query } = require('./config/database');
 const v1Router = require('./api/v1.router');
 
@@ -107,11 +108,13 @@ function createApp() {
   app.use(
     config.apiPrefix,
     httpMetricsMiddleware,
+    requestTimeoutGuard(),
     apiRateLimiter,
     maintenanceGuard,
     demoContextMiddleware,
     demoTrialLimitMiddleware,
     rcceIdempotencyMiddleware,
+    createMethodGuardMiddleware(v1Router),
     v1Router
   );
 
@@ -126,7 +129,7 @@ function createApp() {
     });
   }
 
-  app.use(notFoundHandler);
+  app.use(createMethodAwareNotFoundHandler(v1Router, config.apiPrefix, notFoundHandler));
   app.use(errorHandler);
 
   return app;

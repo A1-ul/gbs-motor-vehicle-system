@@ -1,6 +1,6 @@
 {
-  "totalRequirements": 119,
-  "satisfiedCount": 119,
+  "totalRequirements": 129,
+  "satisfiedCount": 129,
   "pendingCount": 0,
   "requirements": {
     "REQ-001": {
@@ -596,6 +596,56 @@
     "REQ-119": {
       "phase": 86,
       "title": "Complete 6-Phase GBS-RCCE End-to-End Cross-Check, Demo-to-Live Parity & Full Jest Suite Certification",
+      "status": "COMPLETE"
+    },
+    "REQ-120": {
+      "phase": 87,
+      "title": "Universal HTTP Status Matrix (200..504), Method 405 Guard, Conditional ETag 304 & Request Timeout 408",
+      "status": "COMPLETE"
+    },
+    "REQ-121": {
+      "phase": 87,
+      "title": "PostgreSQL SQLSTATE (23505->409, 23503/23514->422, 22P02->400) & Upstream Failure (501/502/503/504) Error Classification",
+      "status": "COMPLETE"
+    },
+    "REQ-122": {
+      "phase": 88,
+      "title": "Persistent Root-Cause Error Telemetry & Secret-Scrubbed Client Diagnostic Ingestion",
+      "status": "COMPLETE"
+    },
+    "REQ-123": {
+      "phase": 88,
+      "title": "React ErrorBoundary Recovery UI & Developer HTTP Status / Error Telemetry Inspector",
+      "status": "COMPLETE"
+    },
+    "REQ-124": {
+      "phase": 89,
+      "title": "Truthful Third-Party Integration Readiness Probe (/health/integrations) & Verified 502/504 Gateway Wrapper",
+      "status": "COMPLETE"
+    },
+    "REQ-125": {
+      "phase": 89,
+      "title": "Frontend Response Honesty Verification, GET In-Flight Deduplication & Socket.IO Burst Loop Guard",
+      "status": "COMPLETE"
+    },
+    "REQ-126": {
+      "phase": 90,
+      "title": "GBS Software Portfolio Registry Tracking All 14 Section-15 System Metadata Attributes",
+      "status": "COMPLETE"
+    },
+    "REQ-127": {
+      "phase": 90,
+      "title": "Strict Unmounted Repository Protection Refusing Fake Production Readiness Across GBS Systems",
+      "status": "COMPLETE"
+    },
+    "REQ-128": {
+      "phase": 91,
+      "title": "Full Positive/Negative HTTP Status Matrix (200..504) & Multi-Role + Developer Isolation QA Suite",
+      "status": "COMPLETE"
+    },
+    "REQ-129": {
+      "phase": 91,
+      "title": "34 Paired SQL Migrations/Rollbacks, .build/ CP-091 Reconciliation & Live Cloud CI/Render Verification",
       "status": "COMPLETE"
     }
   },

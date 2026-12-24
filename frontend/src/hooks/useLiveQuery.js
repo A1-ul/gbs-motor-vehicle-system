@@ -18,21 +18,39 @@ export function useLiveQuery(fetcher, {
   const [lastUpdated, setLastUpdated] = useState(null);
   const fetcherRef = useRef(fetcher);
   fetcherRef.current = fetcher;
+  const mountedRef = useRef(true);
+  const debounceTimerRef = useRef(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    };
+  }, []);
 
   const refetch = useCallback(async () => {
     if (!enabled) return null;
-    setLoading(true);
-    setError('');
+    if (mountedRef.current) {
+      setLoading(true);
+      setError('');
+    }
     try {
       const result = await fetcherRef.current();
-      setData(result);
-      setLastUpdated(new Date().toISOString());
+      if (mountedRef.current) {
+        setData(result);
+        setLastUpdated(new Date().toISOString());
+      }
       return result;
     } catch (err) {
-      setError(err.message || 'Failed to load live records.');
+      if (mountedRef.current) {
+        setError(err.message || 'Failed to load live records.');
+      }
       return null;
     } finally {
-      setLoading(false);
+      if (mountedRef.current) {
+        setLoading(false);
+      }
     }
   }, [enabled]);
 
@@ -48,11 +66,16 @@ export function useLiveQuery(fetcher, {
       return undefined;
     }
     const sock = connectNamespace(socketNamespace, isDeveloperSocket);
+    // Coalesce rapid Socket.IO bursts (250ms debounce) to prevent redundant API polling loops
     const handler = () => {
-      refetch();
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = setTimeout(() => {
+        refetch();
+      }, 250);
     };
     socketEvents.forEach((evt) => sock.on(evt, handler));
     return () => {
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
       socketEvents.forEach((evt) => sock.off(evt, handler));
       sock.disconnect();
     };

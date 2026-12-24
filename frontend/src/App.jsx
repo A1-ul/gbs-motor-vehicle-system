@@ -6,6 +6,7 @@ import { LanguageProvider } from './context/LanguageContext';
 import GlobalScrollRestorationManager from './components/GlobalScrollRestorationManager';
 import ScrollNavControls from './components/ScrollNavControls';
 import { GlobalImagePreviewProvider } from './components/GlobalImagePreviewProvider';
+import ErrorBoundary from './components/ErrorBoundary';
 import PublicPortalPage from './pages/PublicPortalPage';
 import MainLoginPage from './pages/MainLoginPage';
 import RoleAuthPage from './pages/RoleAuthPage';
@@ -75,7 +76,8 @@ const FLOATING_NAV_EXCLUDED_PREFIXES = ['/gbs-dev-portal', '/login', '/signup'];
 
 export default function App() {
   return (
-    <ThemeProvider>
+    <ErrorBoundary>
+      <ThemeProvider>
       <LanguageProvider>
         <AuthProvider>
           <GlobalImagePreviewProvider>
@@ -377,5 +379,6 @@ export default function App() {
       </AuthProvider>
       </LanguageProvider>
     </ThemeProvider>
+    </ErrorBoundary>
   );
 }

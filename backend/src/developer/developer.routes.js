@@ -153,6 +153,10 @@ router.post('/locations/:tenantId/emergency-dispatch', validateRequest(emergency
 
 // Telemetry, Enterprise Diagnostics & Remote System Management
 router.get('/telemetry', controller.telemetry);
+router.get('/reliability/errors', controller.listReliabilityErrors);
+router.patch('/reliability/errors/:errorId/resolve', controller.resolveReliabilityError);
+router.get('/portfolio', controller.listPortfolio);
+router.patch('/portfolio/:projectCode', controller.updatePortfolioProject);
 router.get('/diagnostics', controller.diagnostics);
 router.get('/crash-reports', controller.crashReports);
 router.get('/crash-reports/:crashId', controller.getCrashReportDetail);

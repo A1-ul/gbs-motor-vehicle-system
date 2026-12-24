@@ -602,6 +602,50 @@ async function upsertAiKnowledgeArticle(req, res, next) {
   }
 }
 
+async function listReliabilityErrors(req, res, next) {
+  try {
+    const errTelemetry = require('../monitoring/error-telemetry.service');
+    const summary = await errTelemetry.getReliabilitySummary({
+      limit: req.query.limit || 50,
+      httpStatus: req.query.httpStatus || null,
+      sourceLayer: req.query.sourceLayer || null
+    });
+    res.status(200).json({ success: true, ...summary });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function resolveReliabilityError(req, res, next) {
+  try {
+    const errTelemetry = require('../monitoring/error-telemetry.service');
+    const errorEvent = await errTelemetry.resolveReliabilityError(req.params.errorId);
+    res.status(200).json({ success: true, errorEvent });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function listPortfolio(req, res, next) {
+  try {
+    const portfolioSvc = require('../monitoring/portfolio.service');
+    const data = await portfolioSvc.listPortfolioProjects();
+    res.status(200).json({ success: true, ...data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function updatePortfolioProject(req, res, next) {
+  try {
+    const portfolioSvc = require('../monitoring/portfolio.service');
+    const project = await portfolioSvc.updatePortfolioProject(req.params.projectCode, req.body || {});
+    res.status(200).json({ success: true, project });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   login,
   lockoutStatus,
@@ -658,5 +702,9 @@ module.exports = {
   getSubscriptionDetail,
   getAiVoiceMonitoring,
   listAiKnowledgeArticles,
-  upsertAiKnowledgeArticle
+  upsertAiKnowledgeArticle,
+  listReliabilityErrors,
+  resolveReliabilityError,
+  listPortfolio,
+  updatePortfolioProject
 };

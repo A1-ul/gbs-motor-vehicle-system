@@ -33,13 +33,29 @@ export default function DeveloperSystemOpsSection({
   const [busyAction, setBusyAction] = useState('');
   const [connState, setConnState] = useState(null);
   const [aiVoiceMon, setAiVoiceMon] = useState(null);
+  const [reliabilityData, setReliabilityData] = useState(null);
+  const [portfolioData, setPortfolioData] = useState(null);
 
   useEffect(() => subscribeConnectionState(setConnState), []);
+
+  const loadReliability = () => {
+    apiRequest('/dev-control/reliability/errors?limit=30', { isDeveloper: true })
+      .then((res) => setReliabilityData(res))
+      .catch(() => {});
+  };
+
+  const loadPortfolio = () => {
+    apiRequest('/dev-control/portfolio', { isDeveloper: true })
+      .then((res) => setPortfolioData(res))
+      .catch(() => {});
+  };
 
   useEffect(() => {
     apiRequest('/dev-control/ai-voice/monitoring', { isDeveloper: true })
       .then((res) => setAiVoiceMon(res.aiVoiceMonitoring || null))
       .catch(() => {});
+    loadReliability();
+    loadPortfolio();
   }, []);
 
   const handleToggleMaintenance = async (enabled) => {
@@ -561,6 +577,111 @@ export default function DeveloperSystemOpsSection({
 
       {/* CDE Phase 9: Intrusion Detection, Fraud Monitoring & Security Operations Centre */}
       <DeveloperSocSecurityPanel />
+
+      {/* Universal Reliability Engine: Persistent Root-Cause Error Telemetry & HTTP Status Inspector */}
+      <div className="gbs-panel p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-amber-300 font-bold text-sm">
+            <AlertTriangle className="w-4 h-4" />
+            <span>
+              HTTP Status &amp; Root-Cause Error Telemetry ({reliabilityData?.unresolvedCount ?? 0} Unresolved)
+            </span>
+          </div>
+          <button type="button" onClick={loadReliability} className="gbs-btn-secondary py-1 px-2.5 text-[11px]">
+            <RefreshCw className="w-3 h-3" /> Refresh Errors
+          </button>
+        </div>
+
+        {(reliabilityData?.statusBreakdown || []).length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {reliabilityData.statusBreakdown.map((s) => (
+              <span key={s.http_status} className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 font-mono text-[10px] text-slate-200">
+                HTTP {s.http_status}: {s.count}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {(reliabilityData?.events || []).length === 0 ? (
+          <EmptyState title="Zero Persistent Errors" description="All recorded backend, database, integration, and frontend flows are operating cleanly." />
+        ) : (
+          <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+            {reliabilityData.events.slice(0, 15).map((ev) => (
+              <div key={ev.id} className="p-2.5 rounded-lg bg-slate-950/75 border border-slate-800 flex flex-wrap items-start justify-between gap-2">
+                <div className="space-y-0.5 min-w-0 flex-1">
+                  <div className="font-mono font-bold text-white flex items-center gap-2 flex-wrap">
+                    <span className={ev.http_status >= 500 ? 'text-rose-400' : 'text-amber-300'}>HTTP {ev.http_status}</span>
+                    <span>[{ev.source_layer}] {ev.error_code}</span>
+                    {ev.resolved && <span className="text-[10px] text-emerald-400">RESOLVED</span>}
+                  </div>
+                  <div className="text-slate-300 break-words">{ev.message}</div>
+                  {ev.root_cause_hint && <div className="text-[11px] text-sky-300">Hint: {ev.root_cause_hint}</div>}
+                </div>
+                {!ev.resolved && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await apiRequest(`/dev-control/reliability/errors/${ev.id}/resolve`, {
+                        method: 'PATCH',
+                        isDeveloper: true,
+                        body: {}
+                      }).catch(() => {});
+                      loadReliability();
+                    }}
+                    className="gbs-btn-secondary py-1 px-2 text-[10px] shrink-0"
+                  >
+                    Mark Resolved
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Section 15: GBS Software Portfolio Registry & Multi-Project Workspace Isolation */}
+      <div className="gbs-panel p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sky-300 font-bold text-sm">
+            <Server className="w-4 h-4" />
+            <span>
+              GBS Software Portfolio Registry ({portfolioData?.mountedInWorkspaceCount ?? 1} Mounted / {portfolioData?.externalInspectionRequiredCount ?? 5} External Inspection Required)
+            </span>
+          </div>
+          <button type="button" onClick={loadPortfolio} className="gbs-btn-secondary py-1 px-2.5 text-[11px]">
+            <RefreshCw className="w-3 h-3" /> Sync Portfolio
+          </button>
+        </div>
+
+        <div className="grid md:grid-cols-2 gap-3">
+          {(portfolioData?.projects || []).map((proj) => (
+            <div
+              key={proj.project_code}
+              className={`p-3 rounded-xl border space-y-1 ${
+                proj.in_current_workspace
+                  ? 'bg-emerald-950/35 border-emerald-500/40'
+                  : 'bg-slate-950/75 border-slate-800'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-white">{proj.project_name}</span>
+                <span className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold ${
+                  proj.in_current_workspace ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'
+                }`}>
+                  {proj.production_readiness}
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-300">{proj.industry}</div>
+              <div className="text-[11px] text-slate-400">
+                Stack: {proj.tech_stack} · DB: {proj.database_engine} · Modules: {proj.existing_modules_count} · Errors: {proj.outstanding_errors_count}
+              </div>
+              {proj.inspection_note && (
+                <div className="text-[11px] text-sky-300/90">{proj.inspection_note}</div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

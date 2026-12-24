@@ -940,8 +940,43 @@
       "procedure": 86,
       "timestamp": "2026-12-24T17:27:00.000Z",
       "summary": "GBS-RCCE Phase 6 FINAL: Removed all remaining native HTML title= tooltips across frontend/src, verified full Demo-to-Live parity across all 6 roles & Developer Control Center, verified all 33 paired migrations/rollbacks, and certified the full repository test suite & production deployment."
+    },
+    {
+      "id": "CP-087",
+      "phase": 87,
+      "procedure": 87,
+      "timestamp": "2026-12-24T17:54:00.000Z",
+      "summary": "Reliability & Error Engine Phase 1 (Migration 034 + 034_down): Added reliability_error_events & gbs_portfolio_registry tables, expanded RCCE status codes (202/204/304/405/408/429/501/502), ETag 304 caching, Method 405 Guard, Timeout 408 Guard, and PostgreSQL SQLSTATE + Upstream Failure error classification."
+    },
+    {
+      "id": "CP-088",
+      "phase": 88,
+      "procedure": 88,
+      "timestamp": "2026-12-24T18:00:00.000Z",
+      "summary": "Reliability & Error Engine Phase 2: Built persistent error-telemetry.service.js with automatic secret scrubbing & root-cause hints, POST /api/v1/health/client-errors (202), React ErrorBoundary UI recovery shell, api.js non-blocking failure telemetry, and Developer Reliability Inspector with resolve actions."
+    },
+    {
+      "id": "CP-089",
+      "phase": 89,
+      "procedure": 89,
+      "timestamp": "2026-12-24T18:05:00.000Z",
+      "summary": "Reliability & Error Engine Phase 3: Built integration-honesty.service.js (/api/v1/health/integrations + executeVerifiedExternalCall classifying 502/504 safely), frontend GET in-flight deduplication, strict data.success===false response guard in api.js, and 250ms Socket.IO burst coalescing in useLiveQuery.js."
+    },
+    {
+      "id": "CP-090",
+      "phase": 90,
+      "procedure": 90,
+      "timestamp": "2026-12-24T18:10:00.000Z",
+      "summary": "Reliability & Error Engine Phase 4: Implemented portfolio.service.js tracking all 14 Section-15 metadata fields for GBS_MOTOR_VEHICLE_SYSTEM and sibling GBS products, enforcing strict SEPARATE_INSPECTION_REQUIRED isolation for unmounted repositories and exposing live Portfolio Registry in DeveloperSystemOpsSection."
+    },
+    {
+      "id": "CP-091",
+      "phase": 91,
+      "procedure": 91,
+      "timestamp": "2026-12-24T18:14:00.000Z",
+      "summary": "Reliability & Error Engine Phase 5 FINAL: Certified complete HTTP status matrix (200..504), persistent root-cause telemetry, integration honesty, portfolio workspace isolation, 34 paired migrations/rollbacks, all 6 role + Developer controls, and live cloud CI/Render deployment."
     }
   ],
-  "latestCheckpoint": "CP-086",
-  "lastCheckpoint": "CP-086"
+  "latestCheckpoint": "CP-091",
+  "lastCheckpoint": "CP-091"
 }
