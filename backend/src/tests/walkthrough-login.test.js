@@ -55,6 +55,7 @@ describe('Phase 21 — Main Login Page (/login), Role Presentational Walkthrough
     const publicPortalSrc = fs.readFileSync(path.join(frontendSrc, 'pages/PublicPortalPage.jsx'), 'utf8');
     const guidesPageSrc = fs.readFileSync(path.join(frontendSrc, 'pages/details/OperatingGuidesPage.jsx'), 'utf8');
     const drawerSrc = fs.readFileSync(path.join(frontendSrc, 'components/GuideAndVoiceDrawer.jsx'), 'utf8');
+    const voiceAssistantSrc = fs.readFileSync(path.join(frontendSrc, 'components/ai_voice/HeyGbsVoiceAssistant.jsx'), 'utf8');
 
     expect(appSrc).toContain('path="/login"');
     expect(appSrc).toContain('MainLoginPage');
@@ -65,7 +66,8 @@ describe('Phase 21 — Main Login Page (/login), Role Presentational Walkthrough
     expect(mainLoginSrc).not.toContain('DEVELOPER');
     expect(guidesPageSrc).toContain('RoleWalkthroughPlayer');
     expect(guidesPageSrc).toContain('/guides/voice-assistant/ask');
-    expect(drawerSrc).toContain('RoleWalkthroughPlayer');
+    expect(drawerSrc).toContain('HeyGbsVoiceAssistant');
+    expect(voiceAssistantSrc).toContain('RoleWalkthroughPlayer');
 
     // Direct browser open / refresh of /login returns 200 text/html
     const loginSpa = await request(srv.app).get('/login');

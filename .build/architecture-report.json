@@ -1,8 +1,8 @@
 {
   "system": "GBS_MOTOR_VEHICLE_SYSTEM",
-  "totalPlannedFolders": 96,
-  "totalPlannedFiles": 290,
-  "currentPhase": 11,
+  "totalPlannedFolders": 89,
+  "totalPlannedFiles": 518,
+  "currentPhase": 77,
   "duplicateStructures": 0,
   "conflictingStructures": 0,
   "architectureDecisions": [
@@ -11,5 +11,8 @@
     "Redis + BullMQ powers background queues with truthful status reporting",
     "Single Render Web Service architecture serving Express API, Socket.IO and compiled frontend bundle"
   ],
-  "lastUpdated": "2026-12-14T23:59:55Z"
+  "lastUpdated": "2026-12-24T12:19:17.000Z",
+  "migrationsCount": 27,
+  "pairedRollbacksCount": 27,
+  "testSuitesCount": 77
 }
