@@ -70,7 +70,7 @@ export default function DetailPageLayout({
           <div className="bg-[#580712] border-b border-[#D49A2A]/40 px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#FCE8B2]">
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-3.5 h-3.5 text-[#F3CB6E]" />
-              <span><strong className="text-white uppercase">LIVE PRODUCTION WORKSPACE</strong> — Verified Organization</span>
+              <span><strong className="text-white uppercase">{user?.tenantName || 'LIVE PRODUCTION WORKSPACE'}</strong> — Verified Organization</span>
             </div>
             <span className="font-mono text-[#F3CB6E]">{user?.tenantCode || ''}</span>
           </div>
@@ -94,7 +94,6 @@ export default function DetailPageLayout({
                   type="button"
                   onClick={() => navigate(1)}
                   aria-label="Forward"
-                  title="Forward"
                   className="inline-flex items-center justify-center p-2 rounded-lg border border-[#D49A2A]/50 hover:bg-[#D49A2A]/15 transition"
                 >
                   <ArrowRight className="w-4 h-4 text-[#8B1422] dark:text-[#F3CB6E]" />
@@ -102,7 +101,15 @@ export default function DetailPageLayout({
               )}
             </div>
             <div className="hidden sm:block shrink-0">
-              <GbsSystemLogo size={36} />
+              {!isDeveloper && user?.tenantLogoUrl ? (
+                <img
+                  src={user.tenantLogoUrl}
+                  alt={user.tenantName || 'Organization Logo'}
+                  className="w-9 h-9 rounded-xl object-cover border border-[#D49A2A]"
+                />
+              ) : (
+                <GbsSystemLogo size={36} />
+              )}
             </div>
             <div className="min-w-0">
               {breadcrumbs.length > 0 && (

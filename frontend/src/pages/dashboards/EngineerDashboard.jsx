@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Home, Activity, HardHat, Box, Wrench, Video, ArrowRight, Gauge, Truck, Camera, ShieldCheck, AlertTriangle } from 'lucide-react';
+import { Home, Activity, HardHat, Box, Wrench, Video, ArrowRight, Gauge, Truck, Camera, ShieldCheck, AlertTriangle, MapPin } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import { KpiStatGrid, AnalyticsOverviewCard, QuickActionsCard, SystemStatusCard, BottomActivityRow } from '../../components/DashboardOverviewWidgets';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
@@ -11,6 +11,7 @@ import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
 import EngineeringExpansionPanel from '../../components/EngineeringExpansionPanel';
 import FleetHistoryPanel from '../../components/FleetHistoryPanel';
 import AiMediaDiagnosticsPanel from '../../components/AiMediaDiagnosticsPanel';
+import AttendanceClockPanel from '../../components/AttendanceClockPanel';
 import EmptyState from '../../components/EmptyState';
 import { useLiveQuery } from '../../hooks/useLiveQuery';
 import { useDashboardModuleRoute } from '../../hooks/useDashboardModuleRoute';
@@ -26,7 +27,8 @@ const NAV = [
   { id: 'heavy', label: 'Heavy-Duty & Hydraulics', icon: HardHat },
   { id: 'anatomy', label: '3D Vehicle Digital Twin', icon: Box },
   { id: 'repair', label: 'Repairs & PDF Reports', icon: Wrench },
-  { id: 'consultation', label: 'Live Video Consultations', icon: Video }
+  { id: 'consultation', label: 'Live Video Consultations', icon: Video },
+  { id: 'attendance', label: 'Attendance & Clock-In', icon: MapPin }
 ];
 
 export default function EngineerDashboard() {
@@ -189,6 +191,7 @@ export default function EngineerDashboard() {
       {tab === 'anatomy' && <Machine3DViewer machineId={selectedMachineId} />}
       {tab === 'repair' && <RepairAndVerificationPanel machineId={selectedMachineId} canCertifyReport={true} />}
       {tab === 'consultation' && <ConsultationMeshPanel machineId={selectedMachineId} canHost={true} />}
+      {tab === 'attendance' && <AttendanceClockPanel />}
     </AppShell>
   );
 }

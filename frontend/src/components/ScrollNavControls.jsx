@@ -68,7 +68,6 @@ export default function ScrollNavControls({ excludedPrefixes = ['/login', '/sign
       <button
         type="button"
         onClick={handleBack}
-        title="Go Back"
         aria-label="Go Back to Previous Page"
         className="p-2 rounded-full text-[#FCE8B2] hover:bg-[#D49A2A] hover:text-[#28050A] transition"
       >
@@ -77,7 +76,6 @@ export default function ScrollNavControls({ excludedPrefixes = ['/login', '/sign
       <button
         type="button"
         onClick={handleForward}
-        title="Go Forward"
         aria-label="Go Forward to Next Page"
         className="p-2 rounded-full text-[#FCE8B2] hover:bg-[#D49A2A] hover:text-[#28050A] transition"
       >
@@ -88,7 +86,6 @@ export default function ScrollNavControls({ excludedPrefixes = ['/login', '/sign
         <button
           type="button"
           onClick={scrollToTop}
-          title="Scroll to Top"
           aria-label="Scroll to Top of Page"
           className="p-2 rounded-full text-[#FCE8B2] hover:bg-[#D49A2A] hover:text-[#28050A] transition"
         >
@@ -98,7 +95,6 @@ export default function ScrollNavControls({ excludedPrefixes = ['/login', '/sign
       <button
         type="button"
         onClick={scrollToBottom}
-        title="Scroll to Bottom"
         aria-label="Scroll to Bottom of Page"
         className="p-2 rounded-full text-[#FCE8B2] hover:bg-[#D49A2A] hover:text-[#28050A] transition"
       >

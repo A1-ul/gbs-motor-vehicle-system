@@ -4,7 +4,7 @@ import {
   Shield, Building2, Users, Clock, MapPin, Activity, HardDrive, Database,
   Power, Lock, RefreshCw, CheckCircle2, AlertCircle, Layers, Menu, X,
   Sun, Moon, Calendar, Maximize2, Minimize2, ChevronRight, Globe, ArrowUp,
-  Eye, EyeOff, ArrowLeft
+  Eye, EyeOff, ArrowLeft, ShieldAlert
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -22,6 +22,7 @@ import DeveloperSystemOpsSection from './developer/DeveloperSystemOpsSection';
 import DeveloperBackupsSection from './developer/DeveloperBackupsSection';
 import DeveloperDataAuditSection from './developer/DeveloperDataAuditSection';
 import DeveloperOnboardingSection from './developer/DeveloperOnboardingSection';
+import DeveloperSupportPanel from './developer/DeveloperSupportPanel';
 
 const DEV_TABS = [
   { id: 'tenants', label: 'Organizations & Commands', icon: Building2 },
@@ -34,14 +35,35 @@ const DEV_TABS = [
   { id: 'audit', label: 'Data Audit & 5-Ch Logs', icon: Database }
 ];
 
+function getDevBrowserFingerprint() {
+  try {
+    const existing = localStorage.getItem('gbs_dev_browser_fp');
+    if (existing) return existing;
+    const generated = `GBS-DEV-BROWSER-${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
+    localStorage.setItem('gbs_dev_browser_fp', generated);
+    return generated;
+  } catch (_) {
+    return 'GBS-DEV-CONSOLE-BROWSER';
+  }
+}
+
+function formatLockCountdown(seconds) {
+  const s = Math.max(0, Number(seconds || 0));
+  const mins = Math.floor(s / 60);
+  const secs = s % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
 export default function HiddenDeveloperPortal() {
   const { devSession, loginDeveloper, verifyDeveloperDevice, logoutDeveloper } = useAuth();
   const { isDark, setTheme } = useTheme();
   const navigate = useNavigate();
 
+  const [browserFp] = useState(() => getDevBrowserFingerprint());
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [lockoutState, setLockoutState] = useState({ locked: false, remainingSeconds: 0, lockedUntil: null });
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -59,6 +81,10 @@ export default function HiddenDeveloperPortal() {
   const [envInfo, setEnvInfo] = useState(null);
   const [consoleData, setConsoleData] = useState(null);
   const [systemUsers, setSystemUsers] = useState([]);
+  const [onlineUsers, setOnlineUsers] = useState([]);
+  const [intrusionAttempts, setIntrusionAttempts] = useState([]);
+  const [supportData, setSupportData] = useState({ messages: [], calls: [], tenantAdmins: [] });
+  const [incomingSupportCall, setIncomingSupportCall] = useState(null);
   const [countdowns, setCountdowns] = useState([]);
   const [analytics, setAnalytics] = useState(null);
   const [locationsData, setLocationsData] = useState(null);
@@ -89,13 +115,16 @@ export default function HiddenDeveloperPortal() {
     setLoadingData(true);
     try {
       const [
-        envRes, sumRes, tenRes, usrRes, cdRes, anaRes, locRes,
+        envRes, sumRes, tenRes, usrRes, onlineRes, intrusionRes, supportRes, cdRes, anaRes, locRes,
         telRes, maintRes, crashRes, depRes, bkRes, audRes, logRes, devRes
       ] = await Promise.all([
         apiRequest('/dev-control/environment', { isDeveloper: true }),
         apiRequest('/dev-control/tenants/summary', { isDeveloper: true }),
         apiRequest('/dev-control/tenants', { isDeveloper: true }),
         apiRequest('/dev-control/users?limit=250', { isDeveloper: true }).catch(() => ({ users: [] })),
+        apiRequest('/dev-control/users/online', { isDeveloper: true }).catch(() => ({ onlineUsers: [] })),
+        apiRequest('/dev-control/security/intrusion-attempts?limit=50', { isDeveloper: true }).catch(() => ({ attempts: [] })),
+        apiRequest('/dev-control/support/overview', { isDeveloper: true }).catch(() => ({ messages: [], calls: [], tenantAdmins: [] })),
         apiRequest('/dev-control/countdowns', { isDeveloper: true }),
         apiRequest('/dev-control/analytics', { isDeveloper: true }),
         apiRequest('/dev-control/locations', { isDeveloper: true }),
@@ -112,6 +141,9 @@ export default function HiddenDeveloperPortal() {
       setEnvInfo(envRes.environment || null);
       setConsoleData({ summary: sumRes.summary, tenants: tenRes.tenants || [] });
       setSystemUsers(usrRes.users || []);
+      setOnlineUsers(onlineRes.onlineUsers || []);
+      setIntrusionAttempts(intrusionRes.attempts || []);
+      setSupportData(supportRes || { messages: [], calls: [], tenantAdmins: [] });
       setCountdowns(cdRes.tenants || []);
       setAnalytics(anaRes.analytics || null);
       setLocationsData(locRes || null);
@@ -135,6 +167,19 @@ export default function HiddenDeveloperPortal() {
     loadDeveloperData();
     const sock = connectNamespace('/developer', true);
     const onLiveUpdate = () => loadDeveloperData();
+    const onSupportCallIncoming = (payload) => {
+      setIncomingSupportCall(payload);
+      try {
+        if (window.speechSynthesis && payload?.callerName) {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(
+            `You have an incoming call from ${payload.callerName}`
+          );
+          window.speechSynthesis.speak(utter);
+        }
+      } catch {}
+      loadDeveloperData();
+    };
     sock.on('developer:tenant-registered', onLiveUpdate);
     sock.on('developer:tenant-updated', onLiveUpdate);
     sock.on('developer:countdowns', onLiveUpdate);
@@ -142,6 +187,8 @@ export default function HiddenDeveloperPortal() {
     sock.on('developer:onboarding-submitted', onLiveUpdate);
     sock.on('developer:onboarding-updated', onLiveUpdate);
     sock.on('developer:onboarding-provisioned', onLiveUpdate);
+    sock.on('developer:support-message', onLiveUpdate);
+    sock.on('developer:support-call-incoming', onSupportCallIncoming);
     return () => {
       sock.off('developer:tenant-registered', onLiveUpdate);
       sock.off('developer:tenant-updated', onLiveUpdate);
@@ -150,20 +197,73 @@ export default function HiddenDeveloperPortal() {
       sock.off('developer:onboarding-submitted', onLiveUpdate);
       sock.off('developer:onboarding-updated', onLiveUpdate);
       sock.off('developer:onboarding-provisioned', onLiveUpdate);
+      sock.off('developer:support-message', onLiveUpdate);
+      sock.off('developer:support-call-incoming', onSupportCallIncoming);
       sock.disconnect();
     };
   }, [devSession, loadDeveloperData]);
 
+  useEffect(() => {
+    if (devSession) return undefined;
+    apiRequest(`/dev-control/auth/lockout-status?deviceFingerprint=${encodeURIComponent(browserFp)}`)
+      .then((res) => {
+        if (res?.locked) {
+          setLockoutState({
+            locked: true,
+            remainingSeconds: Number(res.remainingSeconds || 1800),
+            lockedUntil: res.lockedUntil || null
+          });
+        }
+      })
+      .catch(() => {});
+    return undefined;
+  }, [devSession, browserFp]);
+
+  useEffect(() => {
+    if (!lockoutState.locked) return undefined;
+    const t = setInterval(() => {
+      setLockoutState((prev) => {
+        if (!prev.locked) return prev;
+        const nextSec = Math.max(0, Number(prev.remainingSeconds || 0) - 1);
+        if (nextSec <= 0) {
+          return { locked: false, remainingSeconds: 0, lockedUntil: null };
+        }
+        return { ...prev, remainingSeconds: nextSec };
+      });
+    }, 1000);
+    return () => clearInterval(t);
+  }, [lockoutState.locked]);
+
   const handleLogin = async (e) => {
     e.preventDefault();
+    if (lockoutState.locked) return;
     setErr('');
+
+    let gpsCoords = { gpsLatitude: null, gpsLongitude: null };
+    try {
+      if (navigator.permissions && navigator.geolocation) {
+        const geoPerm = await navigator.permissions.query({ name: 'geolocation' });
+        if (geoPerm.state === 'granted') {
+          gpsCoords = await new Promise((resolve) => {
+            navigator.geolocation.getCurrentPosition(
+              (pos) => resolve({ gpsLatitude: pos.coords.latitude, gpsLongitude: pos.coords.longitude }),
+              () => resolve({ gpsLatitude: null, gpsLongitude: null }),
+              { timeout: 1500 }
+            );
+          });
+        }
+      }
+    } catch (_) {}
+
     try {
       await loginDeveloper({
         email: email.trim(),
         password,
-        deviceFingerprint: 'GBS-DEV-CONSOLE-BROWSER',
+        deviceFingerprint: browserFp,
         deviceLabel: 'Developer Web Console',
-        trustFirstDevice: true
+        trustFirstDevice: true,
+        gpsLatitude: gpsCoords.gpsLatitude,
+        gpsLongitude: gpsCoords.gpsLongitude
       });
       // Also seamlessly initialize the Layer A Central Control Plane session using the same permanent credentials
       try {
@@ -172,7 +272,7 @@ export default function HiddenDeveloperPortal() {
           body: {
             email: email.trim(),
             password,
-            deviceFingerprint: 'GBS-DEV-CONSOLE-BROWSER',
+            deviceFingerprint: browserFp,
             deviceLabel: 'Developer Web Console'
           }
         });
@@ -183,6 +283,15 @@ export default function HiddenDeveloperPortal() {
         // Non-blocking: Layer B dev-control session is already active
       }
     } catch (error) {
+      if (error.status === 423 || error.code === 'DEVELOPER_LOGIN_LOCKED_30M') {
+        setEmail('');
+        setPassword('');
+        setLockoutState({
+          locked: true,
+          remainingSeconds: Number(error.details?.remainingSeconds || 1800),
+          lockedUntil: error.details?.lockedUntil || null
+        });
+      }
       setErr(error.message);
     }
   };
@@ -228,35 +337,55 @@ export default function HiddenDeveloperPortal() {
               </Link>
             </div>
             {err && <div className="p-2.5 rounded bg-red-500/15 border border-red-500/40 text-xs text-red-700 dark:text-red-200">{err}</div>}
-            <div>
-              <label className="gbs-label" htmlFor="dev-email">Developer Gmail</label>
-              <input id="dev-email" name="email" autoComplete="username" required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Enter your permanent developer Gmail" className="gbs-input" />
-            </div>
-            <div>
-              <label className="gbs-label" htmlFor="dev-pass">Password</label>
-              <div className="relative">
-                <input
-                  id="dev-pass"
-                  name="password"
-                  autoComplete="current-password"
-                  required
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your permanent developer password"
-                  className="gbs-input pr-10"
-                />
-                <button
-                  type="button"
-                  aria-label={showPassword ? 'Hide Password' : 'Show Password'}
-                  onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-3 top-2.5 opacity-70 hover:opacity-100"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
+            {lockoutState.locked ? (
+              <div className="p-5 rounded-xl bg-red-950/35 border-2 border-red-500/60 text-center space-y-3" data-testid="dev-lockout-panel">
+                <ShieldAlert className="w-9 h-9 text-red-400 mx-auto" />
+                <div className="font-black text-sm text-red-300 uppercase tracking-wide">
+                  30-Minute Security Lockout Active
+                </div>
+                <p className="text-xs opacity-90">
+                  Unauthorized developer access attempts detected and logged. All sign-in text fields are disabled until the security countdown expires.
+                </p>
+                <div className="text-3xl font-mono font-black text-amber-300 tracking-widest">
+                  {formatLockCountdown(lockoutState.remainingSeconds)}
+                </div>
+                <div className="text-[11px] opacity-75">
+                  Time Remaining Before Re-Entry ({Math.ceil(lockoutState.remainingSeconds / 60)} min)
+                </div>
               </div>
-            </div>
-            <button type="submit" className="gbs-btn-primary w-full py-2.5">Sign In to Developer Control Center</button>
+            ) : (
+              <>
+                <div>
+                  <label className="gbs-label" htmlFor="dev-email">Developer Gmail</label>
+                  <input id="dev-email" name="email" autoComplete="username" required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Enter your permanent developer Gmail" className="gbs-input" />
+                </div>
+                <div>
+                  <label className="gbs-label" htmlFor="dev-pass">Password</label>
+                  <div className="relative">
+                    <input
+                      id="dev-pass"
+                      name="password"
+                      autoComplete="current-password"
+                      required
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Enter your permanent developer password"
+                      className="gbs-input pr-10"
+                    />
+                    <button
+                      type="button"
+                      aria-label={showPassword ? 'Hide Password' : 'Show Password'}
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="absolute right-3 top-2.5 opacity-70 hover:opacity-100"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+                <button type="submit" className="gbs-btn-primary w-full py-2.5">Sign In to Developer Control Center</button>
+              </>
+            )}
           </form>
         </div>
       </div>
@@ -485,13 +614,23 @@ export default function HiddenDeveloperPortal() {
           )}
 
           {activeTab === 'tenants' && (
-            <DeveloperTenantsSection
-              summary={consoleData?.summary}
-              tenants={consoleData?.tenants || []}
-              onRefresh={loadDeveloperData}
-              onFeedback={setMsg}
-              onError={setErr}
-            />
+            <div className="space-y-5">
+              <DeveloperSupportPanel
+                supportData={supportData}
+                incomingCall={incomingSupportCall}
+                onClearIncomingCall={() => setIncomingSupportCall(null)}
+                onRefresh={loadDeveloperData}
+                onFeedback={setMsg}
+                onError={setErr}
+              />
+              <DeveloperTenantsSection
+                summary={consoleData?.summary}
+                tenants={consoleData?.tenants || []}
+                onRefresh={loadDeveloperData}
+                onFeedback={setMsg}
+                onError={setErr}
+              />
+            </div>
           )}
 
           {activeTab === 'onboarding' && (
@@ -499,7 +638,7 @@ export default function HiddenDeveloperPortal() {
           )}
 
           {activeTab === 'users' && (
-            <DeveloperUsersSection users={systemUsers} />
+            <DeveloperUsersSection users={systemUsers} onlineUsers={onlineUsers} intrusionAttempts={intrusionAttempts} />
           )}
 
           {activeTab === 'countdowns' && (

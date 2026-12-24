@@ -122,7 +122,6 @@ export function GlobalImagePreviewProvider({ children }) {
                 type="button"
                 onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
                 aria-label="Zoom Out"
-                title="Zoom Out (-)"
                 className="p-2 rounded-lg bg-white/10 hover:bg-[#D49A2A] hover:text-[#28050A] transition"
               >
                 <ZoomOut className="w-4 h-4" />
@@ -131,7 +130,6 @@ export function GlobalImagePreviewProvider({ children }) {
                 type="button"
                 onClick={() => setZoom(1)}
                 aria-label="Reset Zoom"
-                title="Reset Zoom (0)"
                 className="p-2 rounded-lg bg-white/10 hover:bg-[#D49A2A] hover:text-[#28050A] transition"
               >
                 <RotateCcw className="w-4 h-4" />
@@ -140,7 +138,6 @@ export function GlobalImagePreviewProvider({ children }) {
                 type="button"
                 onClick={() => setZoom((z) => Math.min(4, Number((z + 0.25).toFixed(2))))}
                 aria-label="Zoom In"
-                title="Zoom In (+)"
                 className="p-2 rounded-lg bg-white/10 hover:bg-[#D49A2A] hover:text-[#28050A] transition"
               >
                 <ZoomIn className="w-4 h-4" />
@@ -149,7 +146,6 @@ export function GlobalImagePreviewProvider({ children }) {
                 href={preview.src}
                 download
                 aria-label="Download Image"
-                title="Download Image"
                 className="p-2 rounded-lg bg-white/10 hover:bg-[#D49A2A] hover:text-[#28050A] transition"
               >
                 <Download className="w-4 h-4" />
@@ -159,7 +155,6 @@ export function GlobalImagePreviewProvider({ children }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Open Full Image"
-                title="Open Original"
                 className="p-2 rounded-lg bg-white/10 hover:bg-[#D49A2A] hover:text-[#28050A] transition"
               >
                 <ExternalLink className="w-4 h-4" />
@@ -168,7 +163,6 @@ export function GlobalImagePreviewProvider({ children }) {
                 type="button"
                 onClick={closePreview}
                 aria-label="Close Image Preview"
-                title="Close (Esc)"
                 className="p-2 rounded-lg bg-[#8B1422] hover:bg-red-600 text-white transition ml-1"
               >
                 <X className="w-4 h-4" />

@@ -15,6 +15,106 @@ async function login(req, res, next) {
   }
 }
 
+async function lockoutStatus(req, res, next) {
+  try {
+    const lockoutSvc = require('./developer-security-lockout.service');
+    const status = await lockoutSvc.getLockoutStatus({
+      ipAddress: req.ip,
+      deviceFingerprint: req.query.deviceFingerprint || 'web-console-workstation'
+    });
+    res.status(200).json({ success: true, ...status });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function listOnlineUsers(_req, res, next) {
+  try {
+    const presenceService = require('../users/presence.service');
+    const data = await presenceService.getDeveloperGlobalOnlineDirectory();
+    res.status(200).json({ success: true, ...data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function listIntrusionAttempts(req, res, next) {
+  try {
+    const lockoutSvc = require('./developer-security-lockout.service');
+    const attempts = await lockoutSvc.listIntrusionAttempts(req.query.limit || 50);
+    res.status(200).json({ success: true, count: attempts.length, attempts });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getSupportOverview(_req, res, next) {
+  try {
+    const supportSvc = require('./developer-support-channel.service');
+    const data = await supportSvc.listDeveloperSupportOverview();
+    res.status(200).json({ success: true, ...data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function sendSupportMessageToTenant(req, res, next) {
+  try {
+    const supportSvc = require('./developer-support-channel.service');
+    const out = await supportSvc.sendMessageFromDeveloper(req.developer, req.params.tenantId, req.body);
+    res.status(201).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function initiateSupportCallToTenant(req, res, next) {
+  try {
+    const supportSvc = require('./developer-support-channel.service');
+    const out = await supportSvc.initiateSupportCall({
+      tenantId: req.params.tenantId,
+      initiatedBy: 'DEVELOPER',
+      callerName: 'GBS Platform Support (Developer Authority)',
+      callerUserId: req.developer.id,
+      callMode: req.body.callMode || 'VIDEO',
+      usePrimary: true
+    });
+    res.status(201).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function answerSupportCallAsDeveloper(req, res, next) {
+  try {
+    const supportSvc = require('./developer-support-channel.service');
+    const out = await supportSvc.answerSupportCall({
+      callUid: req.params.callUid,
+      actorType: 'DEVELOPER',
+      actorId: req.developer.id,
+      actorName: 'GBS Platform Support (Developer Authority)',
+      usePrimary: true
+    });
+    res.status(200).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function endSupportCallAsDeveloper(req, res, next) {
+  try {
+    const supportSvc = require('./developer-support-channel.service');
+    const out = await supportSvc.endSupportCall({
+      callUid: req.params.callUid,
+      status: req.body?.status === 'DECLINED' ? 'DECLINED' : 'ENDED',
+      usePrimary: true
+    });
+    res.status(200).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function verifyDevice(req, res, next) {
   try {
     const data = await devService.verifyDeviceWithMfa({
@@ -504,6 +604,14 @@ async function upsertAiKnowledgeArticle(req, res, next) {
 
 module.exports = {
   login,
+  lockoutStatus,
+  listOnlineUsers,
+  listIntrusionAttempts,
+  getSupportOverview,
+  sendSupportMessageToTenant,
+  initiateSupportCallToTenant,
+  answerSupportCallAsDeveloper,
+  endSupportCallAsDeveloper,
   verifyDevice,
   logout,
   me,

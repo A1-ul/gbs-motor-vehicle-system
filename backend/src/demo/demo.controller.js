@@ -1,6 +1,7 @@
 'use strict';
 
 const svc = require('./demo.service');
+const trialSvc = require('./demo-trial-limit.service');
 const { isSeparateDemoDatabaseConfigured } = require('../config/demo-database');
 
 async function getStatus(_req, res) {
@@ -34,6 +35,22 @@ async function getSession(req, res, next) {
   }
 }
 
+async function getTrialQuota(req, res, next) {
+  try {
+    const tenantId = req.user && req.user.tenantId;
+    if (!tenantId || !req.user.isDemoSandbox) {
+      return res.status(403).json({
+        success: false,
+        error: { code: 'DEMO_CONTEXT_REQUIRED', message: 'Demo sandbox session is required to query demo trial quota.' }
+      });
+    }
+    const quota = await trialSvc.getDemoTrialQuota(tenantId);
+    return res.status(200).json({ success: true, demoTrialQuota: quota });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 async function deleteSession(req, res, next) {
   try {
     const out = await svc.destroyDemoSession(req.params.tenantId);
@@ -47,5 +64,6 @@ module.exports = {
   getStatus,
   createSession,
   getSession,
+  getTrialQuota,
   deleteSession
 };

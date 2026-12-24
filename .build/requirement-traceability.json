@@ -1,6 +1,6 @@
 {
-  "totalRequirements": 104,
-  "satisfiedCount": 104,
+  "totalRequirements": 119,
+  "satisfiedCount": 119,
   "pendingCount": 0,
   "requirements": {
     "REQ-001": {
@@ -521,6 +521,81 @@
     "REQ-104": {
       "phase": 80,
       "title": "Option A Phase 11-13: Versioned Knowledge Centre CRUD, Client Voice Telemetry & Developer AI Voice Monitoring Console",
+      "status": "COMPLETE"
+    },
+    "REQ-105": {
+      "phase": 81,
+      "title": "GBS-RCCE Central Response Catalogue & Standardized API Envelope (requestId, timestamp, code, message, errors)",
+      "status": "COMPLETE"
+    },
+    "REQ-106": {
+      "phase": 81,
+      "title": "GBS-RCCE Deterministic Business Rules Engine & Domain Event / Notification Bus",
+      "status": "COMPLETE"
+    },
+    "REQ-107": {
+      "phase": 81,
+      "title": "GBS-RCCE Global Duplicate-Submission & Idempotency Protection Middleware",
+      "status": "COMPLETE"
+    },
+    "REQ-108": {
+      "phase": 82,
+      "title": "Demo Sandbox 10-Entry Trial Limit (DEMO_TRIAL_LIMIT_REACHED) & AppShell Live Quota Counter",
+      "status": "COMPLETE"
+    },
+    "REQ-109": {
+      "phase": 82,
+      "title": "Live Online Presence & Profile Directory Across All 6 Roles + Sanitized Developer Online Visibility",
+      "status": "COMPLETE"
+    },
+    "REQ-110": {
+      "phase": 82,
+      "title": "30-Minute Developer Login Lockout (Hiding All Entry Inputs) & Unauthorized Attempt Telemetry Capture",
+      "status": "COMPLETE"
+    },
+    "REQ-111": {
+      "phase": 83,
+      "title": "Admin Attendance Hours & Geofenced Map Location with Camera-Access Blocking Outside Radius",
+      "status": "COMPLETE"
+    },
+    "REQ-112": {
+      "phase": 83,
+      "title": "Spoken Incoming Call Announcement, Outgoing Phone Ringback & Live Call Participant Roster",
+      "status": "COMPLETE"
+    },
+    "REQ-113": {
+      "phase": 83,
+      "title": "Multi-Language Switcher + Word/Sentence Meaning & Camera Visual Sign Translator",
+      "status": "COMPLETE"
+    },
+    "REQ-114": {
+      "phase": 84,
+      "title": "Tenant-Admin Direct In-System / WhatsApp Messaging & Bidirectional Voice/Video Calls with Developer",
+      "status": "COMPLETE"
+    },
+    "REQ-115": {
+      "phase": 84,
+      "title": "Multi-Party Video & Voice Conference Call Center Displaying All Live Joined Participants",
+      "status": "COMPLETE"
+    },
+    "REQ-116": {
+      "phase": 85,
+      "title": "Organization Staff Digital ID Card Generator & Printable PDF Credential Download",
+      "status": "COMPLETE"
+    },
+    "REQ-117": {
+      "phase": 85,
+      "title": "Tenant-Admin Custom Organization Name & Logo Branding Across All Dashboards & Official PDF Documents",
+      "status": "COMPLETE"
+    },
+    "REQ-118": {
+      "phase": 86,
+      "title": "Full No-Tooltip UI Enforcement Across All Dashboards, Detail Pages & Developer Portal",
+      "status": "COMPLETE"
+    },
+    "REQ-119": {
+      "phase": 86,
+      "title": "Complete 6-Phase GBS-RCCE End-to-End Cross-Check, Demo-to-Live Parity & Full Jest Suite Certification",
       "status": "COMPLETE"
     }
   },

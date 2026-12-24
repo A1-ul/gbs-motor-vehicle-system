@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Home, Cable, Wrench, Box, Video, ArrowRight, Gauge, Camera, Truck, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { Home, Cable, Wrench, Box, Video, ArrowRight, Gauge, Camera, Truck, AlertTriangle, ShieldCheck, MapPin } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import { KpiStatGrid, AnalyticsOverviewCard, QuickActionsCard, SystemStatusCard, BottomActivityRow } from '../../components/DashboardOverviewWidgets';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
@@ -9,6 +9,7 @@ import Machine3DViewer from '../../components/Machine3DViewer';
 import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
 import EngineeringExpansionPanel from '../../components/EngineeringExpansionPanel';
 import AiMediaDiagnosticsPanel from '../../components/AiMediaDiagnosticsPanel';
+import AttendanceClockPanel from '../../components/AttendanceClockPanel';
 import EmptyState from '../../components/EmptyState';
 import { useLiveQuery } from '../../hooks/useLiveQuery';
 import { useDashboardModuleRoute } from '../../hooks/useDashboardModuleRoute';
@@ -22,7 +23,8 @@ const NAV = [
   { id: 'aiMedia', label: 'Photo & Sound AI Check', icon: Camera },
   { id: 'repair', label: 'Step-by-Step Repair & Parts', icon: Wrench },
   { id: 'anatomy', label: '3D Guide & Torque Specs', icon: Box },
-  { id: 'consultation', label: 'Join Video Support', icon: Video }
+  { id: 'consultation', label: 'Join Video Support', icon: Video },
+  { id: 'attendance', label: 'Attendance & Clock-In', icon: MapPin }
 ];
 
 export default function MechanicDashboard() {
@@ -154,6 +156,7 @@ export default function MechanicDashboard() {
       {tab === 'repair' && <RepairAndVerificationPanel machineId={selectedMachineId} canCertifyReport={true} />}
       {tab === 'anatomy' && <Machine3DViewer machineId={selectedMachineId} />}
       {tab === 'consultation' && <ConsultationMeshPanel machineId={selectedMachineId} canHost={false} />}
+      {tab === 'attendance' && <AttendanceClockPanel />}
     </AppShell>
   );
 }

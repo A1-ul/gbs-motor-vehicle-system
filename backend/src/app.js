@@ -8,9 +8,12 @@ const { config } = require('./config/env');
 const { createCorsMiddleware } = require('./config/cors');
 const { apiRateLimiter } = require('./middleware/rate-limit.middleware');
 const { demoContextMiddleware } = require('./middleware/demo-context.middleware');
+const { demoTrialLimitMiddleware } = require('./demo/demo-trial-limit.service');
 const { httpMetricsMiddleware } = require('./monitoring/http-metrics.middleware');
 const { notFoundHandler, errorHandler } = require('./middleware/error-handler.middleware');
 const { securityHardeningMiddleware } = require('./middleware/security-hardening.middleware');
+const { rcceEnvelopeMiddleware } = require('./rcce/rcce.envelope.middleware');
+const { rcceIdempotencyMiddleware } = require('./rcce/rcce.idempotency.middleware');
 const { query } = require('./config/database');
 const v1Router = require('./api/v1.router');
 
@@ -99,8 +102,18 @@ function createApp() {
   );
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
   app.use(securityHardeningMiddleware);
+  app.use(rcceEnvelopeMiddleware);
 
-  app.use(config.apiPrefix, httpMetricsMiddleware, apiRateLimiter, maintenanceGuard, demoContextMiddleware, v1Router);
+  app.use(
+    config.apiPrefix,
+    httpMetricsMiddleware,
+    apiRateLimiter,
+    maintenanceGuard,
+    demoContextMiddleware,
+    demoTrialLimitMiddleware,
+    rcceIdempotencyMiddleware,
+    v1Router
+  );
 
   const frontendDistPath = path.resolve(__dirname, '../../frontend/dist');
   if (fs.existsSync(path.join(frontendDistPath, 'index.html'))) {

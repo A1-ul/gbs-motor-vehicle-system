@@ -169,6 +169,7 @@ async function loginUser({ tenantCode = null, roleCode = null, email, password, 
       tenant_uid: chosen.tenant_uid,
       tenant_code: chosen.tenant_code,
       name: chosen.tenant_name,
+      custom_logo_url: chosen.tenant_logo_url || null,
       status: chosen.tenant_status,
       is_locked: chosen.tenant_is_locked,
       is_demo_sandbox: chosen.tenant_is_demo_sandbox
@@ -218,6 +219,10 @@ async function loginUser({ tenantCode = null, roleCode = null, email, password, 
   }
 
   await repo.recordSuccessfulLogin(user.id, tenant.id);
+  try {
+    const presenceService = require('../users/presence.service');
+    await presenceService.touchUserPresence(user.id, { status: 'ONLINE', action: 'HEARTBEAT' });
+  } catch (_) {}
   const permissions = await repo.getRolePermissions(user.role_code);
   const accessToken = signAccessToken({
     userId: user.id,
@@ -258,6 +263,7 @@ async function loginUser({ tenantCode = null, roleCode = null, email, password, 
       tenantId: tenant.id,
       tenantCode: tenant.tenant_code,
       tenantName: tenant.name,
+      tenantLogoUrl: tenant.custom_logo_url || null,
       isDemoSandbox: Boolean(tenant.is_demo_sandbox),
       roleCode: user.role_code,
       roleDisplayName: user.role_display_name,
@@ -310,6 +316,10 @@ async function refreshSession({ refreshToken, deviceFingerprint, ipAddress, user
 async function logoutSession({ refreshToken, user, ipAddress, userAgent }) {
   const revoked = refreshToken ? await repo.revokeSessionByHash(sha256Hex(refreshToken)) : false;
   if (user) {
+    try {
+      const presenceService = require('../users/presence.service');
+      await presenceService.touchUserPresence(user.id, { status: 'OFFLINE', action: 'HEARTBEAT' });
+    } catch (_) {}
     await recordAuditLog({
       tenantId: user.tenantId,
       actorType: 'USER',

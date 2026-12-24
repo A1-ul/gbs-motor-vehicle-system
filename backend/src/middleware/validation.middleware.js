@@ -10,6 +10,9 @@ function validateRequest(schema, source = 'body') {
       }));
       return res.status(400).json({
         success: false,
+        code: 'VALIDATION_ERROR',
+        message: 'Request validation failed. Please check the submitted fields.',
+        errors: details,
         error: {
           code: 'VALIDATION_ERROR',
           message: 'Request validation failed.',

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Home, Cpu, Wrench, Box, HardHat, Video, ArrowRight, Gauge, Camera, Truck, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { Home, Cpu, Wrench, Box, HardHat, Video, ArrowRight, Gauge, Camera, Truck, AlertTriangle, ShieldCheck, MapPin } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import { KpiStatGrid, AnalyticsOverviewCard, QuickActionsCard, SystemStatusCard, BottomActivityRow } from '../../components/DashboardOverviewWidgets';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
@@ -10,6 +10,7 @@ import HeavyDutyPanel from '../../components/HeavyDutyPanel';
 import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
 import EngineeringExpansionPanel from '../../components/EngineeringExpansionPanel';
 import AiMediaDiagnosticsPanel from '../../components/AiMediaDiagnosticsPanel';
+import AttendanceClockPanel from '../../components/AttendanceClockPanel';
 import EmptyState from '../../components/EmptyState';
 import { useLiveQuery } from '../../hooks/useLiveQuery';
 import { useDashboardModuleRoute } from '../../hooks/useDashboardModuleRoute';
@@ -24,7 +25,8 @@ const NAV = [
   { id: 'firmware', label: 'Firmware Safety & Verification', icon: Wrench },
   { id: 'heavy', label: 'Heavy-Duty OEM Checks', icon: HardHat },
   { id: 'anatomy', label: '3D Blueprints & Tolerances', icon: Box },
-  { id: 'consultation', label: 'Live OEM Video Host', icon: Video }
+  { id: 'consultation', label: 'Live OEM Video Host', icon: Video },
+  { id: 'attendance', label: 'Attendance & Clock-In', icon: MapPin }
 ];
 
 export default function ManufacturerTechDashboard() {
@@ -157,6 +159,7 @@ export default function ManufacturerTechDashboard() {
       {tab === 'heavy' && <HeavyDutyPanel machineId={selectedMachineId} />}
       {tab === 'anatomy' && <Machine3DViewer machineId={selectedMachineId} />}
       {tab === 'consultation' && <ConsultationMeshPanel machineId={selectedMachineId} canHost={true} />}
+      {tab === 'attendance' && <AttendanceClockPanel />}
     </AppShell>
   );
 }

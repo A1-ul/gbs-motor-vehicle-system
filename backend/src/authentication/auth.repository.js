@@ -4,7 +4,7 @@ const { query } = require('../config/database');
 
 async function findTenantByCode(tenantCode) {
   const res = await query(
-    `SELECT id, tenant_uid, tenant_code, name, status, is_locked, is_demo_sandbox
+    `SELECT id, tenant_uid, tenant_code, COALESCE(custom_brand_name, name) AS name, custom_logo_url, status, is_locked, is_demo_sandbox
      FROM tenants
      WHERE UPPER(tenant_code) = UPPER($1)`,
     [tenantCode]
@@ -26,7 +26,8 @@ async function findUserByTenantAndEmail(tenantId, email) {
 async function findUsersByEmailWithTenant(email) {
   const res = await query(
     `SELECT u.*, r.display_name AS role_display_name, r.competence_tier,
-            t.id AS resolved_tenant_id, t.tenant_uid, t.tenant_code, t.name AS tenant_name,
+            t.id AS resolved_tenant_id, t.tenant_uid, t.tenant_code, COALESCE(t.custom_brand_name, t.name) AS tenant_name,
+            t.custom_logo_url AS tenant_logo_url,
             t.status AS tenant_status, t.is_locked AS tenant_is_locked, t.is_demo_sandbox AS tenant_is_demo_sandbox
      FROM users u
      JOIN roles r ON r.code = u.role_code

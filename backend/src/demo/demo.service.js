@@ -300,6 +300,7 @@ async function createIsolatedDemoSession() {
         storageMode: isSeparateDemoDatabaseConfigured() ? 'SEPARATE_DEMO_DATABASE' : 'ISOLATED_TENANT_FALLBACK',
         expiresAt
       },
+      demoTrialQuota: { used: 0, limit: 10, remaining: 10, limitReached: false },
       roleAccounts,
       demoMachines
     };
@@ -313,7 +314,7 @@ async function createIsolatedDemoSession() {
 
 async function getDemoSessionInfo(tenantId) {
   const tRes = await query(
-    `SELECT id, tenant_uid, name, status, is_demo_sandbox, settings, created_at
+    `SELECT id, tenant_uid, name, status, is_demo_sandbox, settings, demo_trial_entries_used, demo_trial_entries_limit, created_at
      FROM tenants WHERE id = $1 AND is_demo_sandbox = TRUE`,
     [tenantId]
   );
@@ -326,8 +327,13 @@ async function getDemoSessionInfo(tenantId) {
     query(`SELECT rm.id, rm.vin_or_serial, rm.diagnostic_status, mm.model_name FROM registered_machines rm JOIN machine_models mm ON mm.id = rm.model_id WHERE rm.tenant_id = $1`, [tenantId])
   ]);
 
+  const t = tRes.rows[0];
+  const limit = Number(t.demo_trial_entries_limit ?? 10);
+  const used = Math.min(limit, Math.max(0, Number(t.demo_trial_entries_used ?? 0)));
+
   return {
-    demoTenant: tRes.rows[0],
+    demoTenant: t,
+    demoTrialQuota: { used, limit, remaining: Math.max(0, limit - used), limitReached: used >= limit },
     roleUsers: usersRes.rows,
     machines: machinesRes.rows
   };

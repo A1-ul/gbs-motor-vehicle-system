@@ -66,6 +66,12 @@ export async function apiRequest(
     throw err;
   }
 
+  if (!isDeveloper && method !== 'GET' && sessionStorage.getItem('gbs_demo_sandbox')) {
+    try {
+      window.dispatchEvent(new CustomEvent('gbs:demo-quota-refresh'));
+    } catch (_) {}
+  }
+
   return data;
 }
 

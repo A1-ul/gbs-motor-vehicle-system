@@ -16,6 +16,17 @@ function httpError(statusCode, code, message, details = null) {
   return err;
 }
 
+function decodeLogoBuffer(logoUrl) {
+  if (typeof logoUrl !== 'string' || !logoUrl.startsWith('data:image/')) return null;
+  const commaIdx = logoUrl.indexOf(',');
+  if (commaIdx === -1) return null;
+  try {
+    return Buffer.from(logoUrl.slice(commaIdx + 1), 'base64');
+  } catch {
+    return null;
+  }
+}
+
 function renderEngineeringReportPdf({ filePath, reportNumber, reportType, contentSha256, payload }) {
   return new Promise((resolve, reject) => {
     const dir = path.dirname(filePath);
@@ -31,8 +42,19 @@ function renderEngineeringReportPdf({ filePath, reportNumber, reportType, conten
 
     doc.pipe(stream);
 
-    doc.fontSize(10).fillColor('#1e3a8a').text('GBS COMPANY OF MANAGEMENT SYSTEMS', { align: 'left' });
-    doc.fontSize(18).fillColor('#0f172a').text('GBS UIMDES — OFFICIAL ENGINEERING REPORT', { align: 'left' });
+    const org = payload.organization || {};
+    const orgName = org.organizationName || 'GBS COMPANY OF MANAGEMENT SYSTEMS';
+    const logoBuf = decodeLogoBuffer(org.logoUrl);
+    if (logoBuf) {
+      try {
+        doc.image(logoBuf, 48, 42, { fit: [42, 42] });
+      } catch {}
+    }
+    const textX = logoBuf ? 100 : 48;
+    doc.fontSize(12).fillColor('#6B0D18').text(orgName.toUpperCase(), textX, 46);
+    doc.fontSize(8.5).fillColor('#1e3a8a').text('POWERED BY GBS COMPANY OF MANAGEMENT SYSTEMS', textX, 62);
+    doc.y = Math.max(doc.y, 92);
+    doc.fontSize(17).fillColor('#0f172a').text('OFFICIAL ENGINEERING & DIAGNOSTIC REPORT', 48, doc.y);
     doc.moveDown(0.3);
     doc.fontSize(10).fillColor('#475569').text(`Report Number: ${reportNumber}  |  Type: ${reportType}  |  Generated: ${payload.generatedAt}`);
     doc.moveTo(48, doc.y + 6).lineTo(547, doc.y + 6).stroke('#cbd5e1');
@@ -118,17 +140,30 @@ async function generateEngineeringReport(tenantId, actor, payloadInput) {
     verificationMeasurements = vmRes.rows;
   }
 
-  const faultsRes = await query(
-    `SELECT id, fault_code, subsystem, title, confirmation_status, severity, status, detected_at, resolved_at
-     FROM detected_faults
-     WHERE tenant_id = $1 AND machine_id = $2
-     ORDER BY detected_at DESC LIMIT 25`,
-    [tenantId, m.id]
-  );
+  const [faultsRes, orgRes] = await Promise.all([
+    query(
+      `SELECT id, fault_code, subsystem, title, confirmation_status, severity, status, detected_at, resolved_at
+       FROM detected_faults
+       WHERE tenant_id = $1 AND machine_id = $2
+       ORDER BY detected_at DESC LIMIT 25`,
+      [tenantId, m.id]
+    ),
+    query(
+      `SELECT tenant_code, COALESCE(custom_brand_name, name) AS organization_name, custom_logo_url
+       FROM tenants WHERE id = $1`,
+      [tenantId]
+    )
+  ]);
 
+  const orgRow = orgRes.rows[0] || {};
   const reportPayload = {
     generatedAt: new Date().toISOString(),
     reportType: payloadInput.reportType,
+    organization: {
+      tenantCode: orgRow.tenant_code || null,
+      organizationName: orgRow.organization_name || 'GBS Verified Organization',
+      logoUrl: orgRow.custom_logo_url || null
+    },
     machine: {
       id: m.id,
       manufacturerName: m.manufacturer_name,

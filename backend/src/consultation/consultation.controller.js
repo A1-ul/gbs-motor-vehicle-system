@@ -1,6 +1,8 @@
 'use strict';
 
 const svc = require('./consultation.service');
+const callSvc = require('./call-signaling.service');
+const confSvc = require('./conference-rooms.service');
 
 async function request(req, res, next) {
   try {
@@ -107,6 +109,123 @@ async function complete(req, res, next) {
   }
 }
 
+async function initiateCall(req, res, next) {
+  try {
+    const out = await callSvc.initiateCall({
+      tenantId: req.tenantId,
+      callerUser: req.user,
+      calleeUserId: req.body.calleeUserId || null,
+      callMode: req.body.callMode || 'VIDEO',
+      roomCode: req.body.roomCode || null
+    });
+    res.status(201).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function answerCall(req, res, next) {
+  try {
+    const out = await callSvc.answerCall({
+      tenantId: req.tenantId,
+      actor: req.user,
+      callUid: req.params.callUid
+    });
+    res.status(200).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function endCall(req, res, next) {
+  try {
+    const out = await callSvc.endCall({
+      tenantId: req.tenantId,
+      actor: req.user,
+      callUid: req.params.callUid,
+      status: req.body?.status || 'ENDED'
+    });
+    res.status(200).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getCallSession(req, res, next) {
+  try {
+    const callSession = await callSvc.getCallSession({
+      tenantId: req.tenantId,
+      callUid: req.params.callUid
+    });
+    res.status(200).json({ success: true, callSession });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function listActiveCalls(req, res, next) {
+  try {
+    const calls = await callSvc.listActiveCalls(req.tenantId);
+    res.status(200).json({ success: true, count: calls.length, calls });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function listConferences(req, res, next) {
+  try {
+    const conferences = await confSvc.listConferenceRooms(req.tenantId);
+    res.status(200).json({ success: true, count: conferences.length, conferences });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function createConference(req, res, next) {
+  try {
+    const out = await confSvc.createConferenceRoom(req.tenantId, req.user, req.body);
+    res.status(201).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getConference(req, res, next) {
+  try {
+    const conference = await confSvc.getConferenceRoom(req.tenantId, req.params.roomCode);
+    res.status(200).json({ success: true, conference });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function joinConference(req, res, next) {
+  try {
+    const out = await confSvc.joinConferenceRoom(req.tenantId, req.user, req.params.roomCode);
+    res.status(200).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function leaveConference(req, res, next) {
+  try {
+    const out = await confSvc.leaveConferenceRoom(req.tenantId, req.user, req.params.roomCode);
+    res.status(200).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function endConference(req, res, next) {
+  try {
+    const out = await confSvc.endConferenceRoom(req.tenantId, req.user, req.params.roomCode);
+    res.status(200).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   request,
   list,
@@ -116,5 +235,16 @@ module.exports = {
   join,
   leave,
   postArtifact,
-  complete
+  complete,
+  initiateCall,
+  answerCall,
+  endCall,
+  getCallSession,
+  listActiveCalls,
+  listConferences,
+  createConference,
+  getConference,
+  joinConference,
+  leaveConference,
+  endConference
 };

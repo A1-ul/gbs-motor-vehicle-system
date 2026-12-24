@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Home, ShieldAlert, Cable, HardHat, Video, ArrowRight, Camera, Truck, ShieldCheck } from 'lucide-react';
+import { Home, ShieldAlert, Cable, HardHat, Video, ArrowRight, Camera, Truck, ShieldCheck, MapPin } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import { KpiStatGrid, AnalyticsOverviewCard, QuickActionsCard, SystemStatusCard, BottomActivityRow } from '../../components/DashboardOverviewWidgets';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
 import HeavyDutyPanel from '../../components/HeavyDutyPanel';
 import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
 import AiMediaDiagnosticsPanel from '../../components/AiMediaDiagnosticsPanel';
+import AttendanceClockPanel from '../../components/AttendanceClockPanel';
 import EmptyState from '../../components/EmptyState';
 import { useDashboardModuleRoute } from '../../hooks/useDashboardModuleRoute';
 import { useDashboardContextState } from '../../hooks/useListState';
@@ -17,7 +18,8 @@ const NAV = [
   { id: 'diagnostics', label: 'Cable Guide & Field Scan', icon: Cable },
   { id: 'aiMedia', label: 'Photo / Sound AI Check', icon: Camera },
   { id: 'heavy', label: 'Pre-Operation Heavy Check', icon: HardHat },
-  { id: 'consultation', label: 'Emergency Video Help', icon: Video }
+  { id: 'consultation', label: 'Emergency Video Help', icon: Video },
+  { id: 'attendance', label: 'Attendance & Clock-In', icon: MapPin }
 ];
 
 export default function OperatorDashboard() {
@@ -189,6 +191,7 @@ export default function OperatorDashboard() {
       {tab === 'aiMedia' && <AiMediaDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
       {tab === 'heavy' && <HeavyDutyPanel machineId={selectedMachineId} />}
       {tab === 'consultation' && <ConsultationMeshPanel machineId={selectedMachineId} canHost={false} />}
+      {tab === 'attendance' && <AttendanceClockPanel />}
     </AppShell>
   );
 }

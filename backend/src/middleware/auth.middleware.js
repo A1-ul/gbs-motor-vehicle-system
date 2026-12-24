@@ -28,6 +28,7 @@ function createAuthenticateMiddleware({ allowExpiredBillingOnly = false } = {}) 
       const userRes = await query(
         `SELECT u.id, u.tenant_id, u.role_code, u.full_name, u.email, u.approval_status, u.account_status,
                 r.competence_tier, t.status AS tenant_status, t.is_locked AS tenant_locked, t.lock_reason, t.is_demo_sandbox,
+                t.tenant_code, COALESCE(t.custom_brand_name, t.name) AS tenant_display_name, t.custom_logo_url,
                 s.data_preserved_locked_at
          FROM users u
          JOIN roles r ON r.code = u.role_code
@@ -83,6 +84,9 @@ function createAuthenticateMiddleware({ allowExpiredBillingOnly = false } = {}) 
       req.user = {
         id: user.id,
         tenantId: user.tenant_id,
+        tenantCode: user.tenant_code,
+        tenantName: user.tenant_display_name,
+        tenantLogoUrl: user.custom_logo_url || null,
         roleCode: user.role_code,
         competenceTier: Number(user.competence_tier),
         fullName: user.full_name,

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Home, Users, Truck, Box, Wrench, Database, CreditCard, ShieldCheck, ChevronDown, ArrowRight, BookOpen, Camera, FileText } from 'lucide-react';
+import { Home, Users, Truck, Box, Wrench, Database, CreditCard, ShieldCheck, ChevronDown, ArrowRight, BookOpen, Camera, FileText, MapPin, Headphones, IdCard } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import { KpiStatGrid, AnalyticsOverviewCard, QuickActionsCard, SystemStatusCard, BottomActivityRow } from '../../components/DashboardOverviewWidgets';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
@@ -10,6 +10,9 @@ import DataMigrationPanel from '../../components/DataMigrationPanel';
 import EngineeringExpansionPanel from '../../components/EngineeringExpansionPanel';
 import FleetHistoryPanel from '../../components/FleetHistoryPanel';
 import AiMediaDiagnosticsPanel from '../../components/AiMediaDiagnosticsPanel';
+import AttendanceClockPanel from '../../components/AttendanceClockPanel';
+import DeveloperSupportChannelPanel from '../../components/DeveloperSupportChannelPanel';
+import StaffIdAndBrandingPanel from '../../components/StaffIdAndBrandingPanel';
 import EmptyState from '../../components/EmptyState';
 import { useListState, useDashboardContextState } from '../../hooks/useListState';
 import { useDashboardModuleRoute } from '../../hooks/useDashboardModuleRoute';
@@ -25,6 +28,9 @@ const NAV = [
   { id: 'aiMedia', label: 'AI Photo & Sound Lab', icon: Camera },
   { id: 'anatomy', label: '3D Vehicle Twin', icon: Box },
   { id: 'repair', label: 'Repairs & PDF Reports', icon: ShieldCheck },
+  { id: 'attendance', label: 'Attendance & Clock-In', icon: MapPin },
+  { id: 'brandingIds', label: 'Branding & Staff IDs', icon: IdCard },
+  { id: 'support', label: 'Developer Support', icon: Headphones },
   { id: 'migration', label: 'Data Import & Migration', icon: Database },
   { id: 'billing', label: 'Subscription & Audit', icon: CreditCard }
 ];
@@ -386,6 +392,9 @@ export default function AdminDashboard() {
       {tab === 'aiMedia' && <AiMediaDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
       {tab === 'anatomy' && <Machine3DViewer machineId={selectedMachineId} />}
       {tab === 'repair' && <RepairAndVerificationPanel machineId={selectedMachineId} canCertifyReport={true} />}
+      {tab === 'attendance' && <AttendanceClockPanel />}
+      {tab === 'brandingIds' && <StaffIdAndBrandingPanel users={users} />}
+      {tab === 'support' && <DeveloperSupportChannelPanel />}
       {tab === 'migration' && <DataMigrationPanel />}
 
       {tab === 'billing' && (

@@ -8,6 +8,9 @@ export default function ConsultationMeshPanel({ machineId, canHost = false }) {
   const location = useLocation();
   const currentUrl = `${location.pathname}${location.search}`;
   const [consultations, setConsultations] = useState([]);
+  const [conferences, setConferences] = useState([]);
+  const [confTitle, setConfTitle] = useState('');
+  const [confMode, setConfMode] = useState('VIDEO');
   const [activeDetails, setActiveDetails] = useState(null);
   const [guidanceNotes, setGuidanceNotes] = useState('');
   const [cameraActive, setCameraActive] = useState(false);
@@ -17,8 +20,41 @@ export default function ConsultationMeshPanel({ machineId, canHost = false }) {
   const streamRef = useRef(null);
 
   const loadList = async () => {
-    const res = await apiRequest('/consultations').catch(() => ({ consultations: [] }));
+    const [res, confRes] = await Promise.all([
+      apiRequest('/consultations').catch(() => ({ consultations: [] })),
+      apiRequest('/consultations/conferences').catch(() => ({ conferences: [] }))
+    ]);
     setConsultations(res.consultations || []);
+    setConferences(confRes.conferences || []);
+  };
+
+  const handleStartConference = async (e) => {
+    e.preventDefault();
+    if (!confTitle.trim()) return;
+    setErr('');
+    try {
+      const res = await apiRequest('/consultations/conferences', {
+        method: 'POST',
+        body: { title: confTitle.trim(), callMode: confMode }
+      });
+      setConfTitle('');
+      setMsg(`Started ${confMode} conference ${res.conference.room_code} — Ringing colleagues...`);
+      await loadList();
+    } catch (e2) {
+      setErr(e2.message);
+    }
+  };
+
+  const handleJoinConference = async (roomCode) => {
+    setErr('');
+    try {
+      await apiRequest(`/consultations/conferences/${encodeURIComponent(roomCode)}/join`, { method: 'POST', body: {} });
+      await handleToggleCamera().catch(() => {});
+      setMsg(`Joined live conference ${roomCode}.`);
+      await loadList();
+    } catch (e2) {
+      setErr(e2.message);
+    }
   };
 
   useEffect(() => {
@@ -145,6 +181,50 @@ export default function ConsultationMeshPanel({ machineId, canHost = false }) {
       {msg && <div className="p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-200">{msg}</div>}
       {err && <div className="p-3 rounded-lg bg-red-500/15 border border-red-500/40 text-xs text-red-200">{err}</div>}
 
+      {/* Multi-Party Video & Voice Conference Call Center */}
+      <div className="gbs-panel p-4 space-y-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="font-bold text-sm flex items-center gap-2">
+            <Users className="w-4 h-4 text-[#8B1422] dark:text-[#F3CB6E]" />
+            <span>Multi-Party Organization Video &amp; Voice Conference Calls ({conferences.length})</span>
+          </div>
+          <form onSubmit={handleStartConference} className="flex flex-wrap items-center gap-2">
+            <input
+              value={confTitle}
+              onChange={(e) => setConfTitle(e.target.value)}
+              placeholder="Conference room topic..."
+              className="gbs-input py-1.5 w-48"
+            />
+            <select value={confMode} onChange={(e) => setConfMode(e.target.value)} className="gbs-input py-1.5 w-28">
+              <option value="VIDEO">VIDEO</option>
+              <option value="VOICE">VOICE</option>
+            </select>
+            <button type="submit" className="gbs-btn-primary py-1.5 px-3">Start Conference</button>
+          </form>
+        </div>
+        <div className="grid sm:grid-cols-2 gap-2.5 max-h-56 overflow-y-auto pr-1">
+          {conferences.map((cf) => (
+            <div key={cf.id} className="p-3 rounded-xl border flex items-center justify-between gap-2" style={{ backgroundColor: 'var(--gbs-surface-soft)', borderColor: 'var(--gbs-border)' }}>
+              <div className="min-w-0">
+                <div className="font-bold truncate">{cf.title} ({cf.call_mode})</div>
+                <div className="text-[11px] opacity-80 truncate">
+                  Host: {cf.host_name} · Status: {cf.status}
+                </div>
+                <div className="text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold truncate">
+                  Joined ({Array.isArray(cf.participants_json) ? cf.participants_json.length : 0}):{' '}
+                  {Array.isArray(cf.participants_json) ? cf.participants_json.map((p) => p.fullName).join(', ') : '—'}
+                </div>
+              </div>
+              {cf.status !== 'ENDED' && (
+                <button type="button" onClick={() => handleJoinConference(cf.room_code)} className="gbs-btn-primary py-1 px-2.5 text-[11px] shrink-0">
+                  Answer / Join
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div className="grid lg:grid-cols-2 gap-4">
         <div className="gbs-panel p-4 space-y-3">
           <h4 className="font-bold text-white text-sm">Organization Consultation Rooms ({consultations.length})</h4>
@@ -196,9 +276,21 @@ export default function ConsultationMeshPanel({ machineId, canHost = false }) {
           {activeDetails ? (
             <div className="space-y-2 text-xs">
               <div className="flex items-center justify-between text-slate-300">
-                <span className="inline-flex items-center gap-1"><Users className="w-3.5 h-3.5" /> Participants: {activeDetails.participants?.length || 0}</span>
+                <span className="inline-flex items-center gap-1"><Users className="w-3.5 h-3.5" /> Connected &amp; Invited Participants: {activeDetails.participants?.length || 0}</span>
                 <span className="font-mono text-amber-300">ICE/TURN: {activeDetails.webrtcConfig?.turnRelayStatus}</span>
               </div>
+              {(activeDetails.participants || []).length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {activeDetails.participants.map((p) => (
+                    <span
+                      key={p.id || p.user_id}
+                      className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-[11px] text-emerald-200 font-semibold"
+                    >
+                      {p.full_name} ({p.role_code})
+                    </span>
+                  ))}
+                </div>
+              )}
               <label className="gbs-btn-secondary py-1.5 px-3 text-xs cursor-pointer inline-flex">
                 <Upload className="w-3.5 h-3.5" /> Upload HD Inspection Photo
                 <input type="file" accept="image/*" onChange={handleUploadArtifact} className="hidden" />

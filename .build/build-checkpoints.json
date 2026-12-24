@@ -899,8 +899,49 @@
       "procedure": 80,
       "timestamp": "2026-12-24T13:33:44.000Z",
       "summary": "Completed Option A Phases 10-13: standardized signed external-http.connector.js, full UIMDES voice ops (run_auto_full_scan, generate_report, open_record_detail, go_back, query_knowledge_centre), idempotency protection, Level 3 step-up password check, versioned Knowledge Centre CRUD, client voice telemetry & Developer AI Voice Monitoring panel."
+    },
+    {
+      "id": "CP-081",
+      "procedure": 81,
+      "timestamp": "2026-12-24T13:53:02.000Z",
+      "summary": "GBS-RCCE Phase 1 (Migration 029 + 029_down): Built deterministic non-AI Response Catalogue, Standardized Envelope Middleware, Global Idempotency Guard, Central Business Rules Engine, Domain Event Bus & /api/v1/rcce/* endpoints."
+    },
+    {
+      "id": "CP-082",
+      "phase": 82,
+      "procedure": 82,
+      "timestamp": "2026-12-24T16:31:00.000Z",
+      "summary": "GBS-RCCE Phase 2 (Migration 030 + 030_down): Implemented Demo 10-Entry Trial Limit (403 DEMO_TRIAL_LIMIT_REACHED + AppShell badge), Live Online Presence Directory & Profile view (including sanitized Platform Support Developer online visibility across all 6 roles), and 30-Minute Developer Login Lockout + Intrusion Telemetry Capture hiding login inputs during lockout."
+    },
+    {
+      "id": "CP-083",
+      "phase": 83,
+      "procedure": 83,
+      "timestamp": "2026-12-24T16:40:30.000Z",
+      "summary": "GBS-RCCE Phase 3 (Migration 031 + 031_down): Implemented Geofenced Staff Camera Attendance (denying camera access outside admin-defined radius), Real-Time Spoken Incoming Call Announcements & Outgoing Ringback with connected roster, and Universal Multi-Language Switcher + Word/Sentence/Camera Translator."
+    },
+    {
+      "id": "CP-084",
+      "phase": 84,
+      "procedure": 84,
+      "timestamp": "2026-12-24T16:48:00.000Z",
+      "summary": "GBS-RCCE Phase 4 (Migration 032 + 032_down): Implemented Tenant-Admin Direct In-System/WhatsApp Messaging & Bidirectional Video/Voice Calls with GBS Platform Support (Developer), and Organization Multi-Party Video/Voice Conference Rooms showing all joined participants live."
+    },
+    {
+      "id": "CP-085",
+      "phase": 85,
+      "procedure": 85,
+      "timestamp": "2026-12-24T17:02:00.000Z",
+      "summary": "GBS-RCCE Phase 5 (Migration 033 + 033_down): Implemented Organization Staff Digital ID Card Generator with printable PDF credentials and Tenant-Admin Custom Organization Name & Logo Branding reflected dynamically across all user dashboards and official PDF reports."
+    },
+    {
+      "id": "CP-086",
+      "phase": 86,
+      "procedure": 86,
+      "timestamp": "2026-12-24T17:27:00.000Z",
+      "summary": "GBS-RCCE Phase 6 FINAL: Removed all remaining native HTML title= tooltips across frontend/src, verified full Demo-to-Live parity across all 6 roles & Developer Control Center, verified all 33 paired migrations/rollbacks, and certified the full repository test suite & production deployment."
     }
   ],
-  "latestCheckpoint": "CP-080",
-  "lastCheckpoint": "CP-080"
+  "latestCheckpoint": "CP-086",
+  "lastCheckpoint": "CP-086"
 }

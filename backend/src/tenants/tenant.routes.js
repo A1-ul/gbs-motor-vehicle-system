@@ -64,6 +64,20 @@ const verifyPaystackSchema = z.object({
   reference: z.string().min(3).max(120)
 });
 
+const supportMessageSchema = z.object({
+  messageText: z.string().min(1).max(2000),
+  channel: z.enum(['IN_SYSTEM', 'WHATSAPP']).optional().default('IN_SYSTEM')
+});
+
+const supportCallSchema = z.object({
+  callMode: z.enum(['VIDEO', 'VOICE']).optional().default('VIDEO')
+});
+
+const brandingUpdateSchema = z.object({
+  organizationName: z.string().min(2).max(180),
+  logoUrl: z.string().max(1500000).optional().nullable()
+});
+
 const locationPingSchema = z.object({
   branchName: z.string().min(2).max(160).optional(),
   latitude: z.number().min(-90).max(90),
@@ -226,6 +240,140 @@ router.post(
     try {
       const result = await tenantService.verifyPaystackTransaction(req.tenantId, req.body.reference);
       res.status(200).json({ success: true, ...result });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// Direct Tenant-Admin <-> GBS Platform Support (Developer Authority) Messaging, WhatsApp & Voice/Video Calls
+router.get(
+  '/me/developer-support',
+  authenticate,
+  enforceTenantIsolation,
+  requireRole(ROLES.TENANT_ADMIN),
+  async (req, res, next) => {
+    try {
+      const supportSvc = require('../developer/developer-support-channel.service');
+      const data = await supportSvc.getTenantSupportChannel(req.tenantId);
+      res.status(200).json({ success: true, ...data });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.post(
+  '/me/developer-support/messages',
+  authenticate,
+  enforceTenantIsolation,
+  requireRole(ROLES.TENANT_ADMIN),
+  validateRequest(supportMessageSchema),
+  async (req, res, next) => {
+    try {
+      const supportSvc = require('../developer/developer-support-channel.service');
+      const out = await supportSvc.sendMessageFromTenantAdmin(req.tenantId, req.user, req.body);
+      res.status(201).json({ success: true, ...out });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.post(
+  '/me/developer-support/calls',
+  authenticate,
+  enforceTenantIsolation,
+  requireRole(ROLES.TENANT_ADMIN),
+  validateRequest(supportCallSchema),
+  async (req, res, next) => {
+    try {
+      const supportSvc = require('../developer/developer-support-channel.service');
+      const out = await supportSvc.initiateSupportCall({
+        tenantId: req.tenantId,
+        initiatedBy: 'TENANT_ADMIN',
+        callerName: req.user.fullName,
+        callerUserId: req.user.id,
+        callMode: req.body.callMode
+      });
+      res.status(201).json({ success: true, ...out });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.post(
+  '/me/developer-support/calls/:callUid/answer',
+  authenticate,
+  enforceTenantIsolation,
+  requireRole(ROLES.TENANT_ADMIN),
+  async (req, res, next) => {
+    try {
+      const supportSvc = require('../developer/developer-support-channel.service');
+      const out = await supportSvc.answerSupportCall({
+        callUid: req.params.callUid,
+        actorType: 'TENANT_ADMIN',
+        actorId: req.user.id,
+        actorName: req.user.fullName,
+        tenantId: req.tenantId
+      });
+      res.status(200).json({ success: true, ...out });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.post(
+  '/me/developer-support/calls/:callUid/end',
+  authenticate,
+  enforceTenantIsolation,
+  requireRole(ROLES.TENANT_ADMIN),
+  async (req, res, next) => {
+    try {
+      const supportSvc = require('../developer/developer-support-channel.service');
+      const out = await supportSvc.endSupportCall({
+        callUid: req.params.callUid,
+        tenantId: req.tenantId,
+        status: req.body?.status === 'DECLINED' ? 'DECLINED' : 'ENDED'
+      });
+      res.status(200).json({ success: true, ...out });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// Custom Organization Branding (Name + Logo reflected across dashboards & official documents)
+router.get(
+  '/me/branding',
+  authenticate,
+  enforceTenantIsolation,
+  async (req, res, next) => {
+    try {
+      const brandingSvc = require('./branding.service');
+      const branding = await brandingSvc.getTenantBranding(req.tenantId);
+      res.status(200).json({ success: true, branding });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.put(
+  '/me/branding',
+  authenticate,
+  enforceTenantIsolation,
+  requireRole(ROLES.TENANT_ADMIN),
+  validateRequest(brandingUpdateSchema),
+  async (req, res, next) => {
+    try {
+      const brandingSvc = require('./branding.service');
+      const branding = await brandingSvc.updateTenantBranding(req.tenantId, req.user, req.body, {
+        ipAddress: req.ip
+      });
+      res.status(200).json({ success: true, branding });
     } catch (err) {
       next(err);
     }

@@ -153,7 +153,7 @@ export default function DeveloperSystemOpsSection({
           </div>
           <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800">
             <div className="text-slate-400">6. Last Failure Reason</div>
-            <div className={`mt-0.5 truncate ${connState?.lastFailureReason ? 'text-amber-300' : 'text-emerald-300'}`} title={connState?.lastFailureReason || 'None'}>
+            <div className={`mt-0.5 break-words ${connState?.lastFailureReason ? 'text-amber-300' : 'text-emerald-300'}`}>
               {connState?.lastFailureReason || 'None'}
             </div>
           </div>
@@ -419,7 +419,7 @@ export default function DeveloperSystemOpsSection({
             </span>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[11px] font-mono">
-            <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800"><div className="text-slate-400">1. Completed Changes</div><div className="text-white mt-0.5 truncate" title={deployments.lastDeploymentReport.eightFieldSummary.completedChanges}>{deployments.lastDeploymentReport.eightFieldSummary.completedChanges}</div></div>
+            <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800"><div className="text-slate-400">1. Completed Changes</div><div className="text-white mt-0.5 break-words">{deployments.lastDeploymentReport.eightFieldSummary.completedChanges}</div></div>
             <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800"><div className="text-slate-400">2. GitHub Push Status</div><div className="text-sky-300 mt-0.5">{deployments.lastDeploymentReport.eightFieldSummary.githubPushStatus}</div></div>
             <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800"><div className="text-slate-400">3. Commit ID</div><div className="text-white mt-0.5 truncate">{deployments.lastDeploymentReport.eightFieldSummary.commitId}</div></div>
             <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800"><div className="text-slate-400">4. Render Deployment</div><div className="text-emerald-300 mt-0.5">{deployments.lastDeploymentReport.eightFieldSummary.renderDeploymentStatus}</div></div>

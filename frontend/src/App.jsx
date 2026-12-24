@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth, ROLE_ROUTE_MAP } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { LanguageProvider } from './context/LanguageContext';
 import GlobalScrollRestorationManager from './components/GlobalScrollRestorationManager';
 import ScrollNavControls from './components/ScrollNavControls';
 import { GlobalImagePreviewProvider } from './components/GlobalImagePreviewProvider';
@@ -75,9 +76,10 @@ const FLOATING_NAV_EXCLUDED_PREFIXES = ['/gbs-dev-portal', '/login', '/signup'];
 export default function App() {
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <GlobalImagePreviewProvider>
-          <BrowserRouter>
+      <LanguageProvider>
+        <AuthProvider>
+          <GlobalImagePreviewProvider>
+            <BrowserRouter>
             <GlobalScrollRestorationManager excludedPrefixes={DEV_NAV_EXCLUDED_PREFIXES} />
             <Routes>
           <Route path="/" element={<PublicPortalPage />} />
@@ -373,6 +375,7 @@ export default function App() {
           </BrowserRouter>
         </GlobalImagePreviewProvider>
       </AuthProvider>
+      </LanguageProvider>
     </ThemeProvider>
   );
 }

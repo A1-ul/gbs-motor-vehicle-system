@@ -109,8 +109,16 @@ function initSocketServer(httpServer) {
     if (socket.user && socket.user.tenantId) {
       socket.join(`tenant:${socket.user.tenantId}`);
     }
+    if (socket.user && socket.user.sub) {
+      const presenceService = require('../users/presence.service');
+      presenceService.touchUserPresence(socket.user.sub, { status: 'ONLINE', socketId: socket.id, action: 'CONNECT' }).catch(() => {});
+    }
     socket.on('disconnect', () => {
       logger.info('Socket disconnected from /telemetry', { socketId: socket.id });
+      if (socket.user && socket.user.sub) {
+        const presenceService = require('../users/presence.service');
+        presenceService.touchUserPresence(socket.user.sub, { status: 'OFFLINE', socketId: socket.id, action: 'DISCONNECT' }).catch(() => {});
+      }
     });
   });
 
@@ -186,8 +194,11 @@ function initSocketServer(httpServer) {
 
   developerNs.on('connection', (socket) => {
     logger.info('Verified developer connected to /developer', { socketId: socket.id, developerId: socket.developer.sub });
+    const presenceService = require('../users/presence.service');
+    presenceService.touchDeveloperPresence(socket.developer.sub, { socketId: socket.id, action: 'CONNECT' }).catch(() => {});
     socket.on('disconnect', () => {
       logger.info('Developer disconnected from /developer', { socketId: socket.id });
+      presenceService.touchDeveloperPresence(socket.developer.sub, { socketId: socket.id, action: 'DISCONNECT', offline: false }).catch(() => {});
     });
   });
 

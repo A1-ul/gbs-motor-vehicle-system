@@ -20,17 +20,25 @@ import {
   Minimize2,
   ChevronRight,
   ChevronDown,
-  Globe
+  Globe,
+  Users,
+  Languages,
+  IdCard
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, ROLE_META, ROLE_ROUTE_MAP } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { useLanguage } from '../context/LanguageContext';
 import { apiRequest } from '../services/api';
 import { connectNamespace } from '../services/socket';
 import GbsSystemLogo from './GbsSystemLogo';
 import BackButton from './BackButton';
 import GuideAndVoiceDrawer from './GuideAndVoiceDrawer';
 import OfflineSyncBar from './OfflineSyncBar';
+import OnlinePresenceModal from './OnlinePresenceModal';
+import TranslatorModal from './TranslatorModal';
+import GlobalCallBanner from './GlobalCallBanner';
+import { MyStaffIdModal } from './StaffIdAndBrandingPanel';
 
 export default function AppShell({
   title,
@@ -44,13 +52,19 @@ export default function AppShell({
   machines = [],
   children
 }) {
-  const { user, demoSandbox, switchDemoRole, logout } = useAuth();
+  const { user, demoSandbox, switchDemoRole, refreshProfile, logout } = useAuth();
   const { isDark, setTheme } = useTheme();
+  const { language, languages, setLanguage, t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const currentUrl = `${location.pathname}${location.search}`;
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [presenceOpen, setPresenceOpen] = useState(false);
+  const [translatorOpen, setTranslatorOpen] = useState(false);
+  const [staffIdOpen, setStaffIdOpen] = useState(false);
+  const [telemetrySock, setTelemetrySock] = useState(null);
+  const [demoQuota, setDemoQuota] = useState({ used: 0, limit: 10, remaining: 10, limitReached: false });
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -77,14 +91,43 @@ export default function AppShell({
   useEffect(() => {
     loadNotifications();
     const sock = connectNamespace('/telemetry', false);
+    setTelemetrySock(sock);
     sock.on('connect', () => setSocketConnected(true));
     sock.on('disconnect', () => setSocketConnected(false));
     sock.on('telemetry:repair-verified', () => loadNotifications());
     sock.on('consultation:requested', () => loadNotifications());
+    sock.on('tenant:branding-updated', () => {
+      refreshProfile?.().catch(() => {});
+    });
     return () => {
+      setTelemetrySock(null);
       sock.disconnect();
     };
   }, []);
+
+  useEffect(() => {
+    if (!user) return undefined;
+    const sendHeartbeat = () => {
+      apiRequest('/users/presence/heartbeat', { method: 'POST', body: { status: 'ONLINE' } }).catch(() => {});
+    };
+    sendHeartbeat();
+    const hb = setInterval(sendHeartbeat, 45000);
+    return () => clearInterval(hb);
+  }, [user]);
+
+  useEffect(() => {
+    if (!demoSandbox) return undefined;
+    const refreshQuota = () => {
+      apiRequest('/demo/trial-quota')
+        .then((res) => {
+          if (res?.demoTrialQuota) setDemoQuota(res.demoTrialQuota);
+        })
+        .catch(() => {});
+    };
+    refreshQuota();
+    window.addEventListener('gbs:demo-quota-refresh', refreshQuota);
+    return () => window.removeEventListener('gbs:demo-quota-refresh', refreshQuota);
+  }, [demoSandbox]);
 
   const handleMarkAllRead = async () => {
     await apiRequest('/notifications/read-all', { method: 'POST', body: {} }).catch(() => {});
@@ -145,8 +188,18 @@ export default function AppShell({
           >
             <X className="w-5 h-5" />
           </button>
-          <GbsSystemLogo size={58} />
-          <div className="mt-2 font-black text-xl tracking-wider text-white">GBS</div>
+          {user?.tenantLogoUrl ? (
+            <img
+              src={user.tenantLogoUrl}
+              alt={user.tenantName || 'Organization Logo'}
+              className="w-14 h-14 rounded-2xl object-cover border-2 border-[#D49A2A] shadow-lg bg-white/10"
+            />
+          ) : (
+            <GbsSystemLogo size={58} />
+          )}
+          <div className="mt-2 font-black text-base tracking-wide text-white truncate max-w-full px-2">
+            {user?.tenantName || 'GBS'}
+          </div>
           <div className="text-[10px] font-bold tracking-[0.18em] text-[#F3CB6E] uppercase">
             INTELLIGENCE TALKS TO WISDOM
           </div>
@@ -255,7 +308,16 @@ export default function AppShell({
                 {' — '}Identical to Live Production · Isolated Demo Database · Auto-expires cleanly.
               </span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span
+                className={`px-2.5 py-1 rounded font-mono text-[11px] font-bold border ${
+                  demoQuota.limitReached
+                    ? 'bg-red-600/90 border-red-300 text-white'
+                    : 'bg-black/25 border-emerald-300/40 text-emerald-100'
+                }`}
+              >
+                Demo Trial: {demoQuota.used} / {demoQuota.limit} Entries
+              </span>
               <Link
                 to="/onboarding"
                 onClick={async () => { await logout(); }}
@@ -276,8 +338,8 @@ export default function AppShell({
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-3.5 h-3.5 text-[#F3CB6E] shrink-0" />
               <span>
-                <strong className="text-white uppercase tracking-wide">LIVE PRODUCTION WORKSPACE</strong>
-                {' — '}Developer-Approved Organization · Real PostgreSQL Production Database
+                <strong className="text-white uppercase tracking-wide">{user?.tenantName || 'LIVE PRODUCTION WORKSPACE'}</strong>
+                {' — '}Verified Live Production Organization · Real PostgreSQL Production Database
               </span>
             </div>
             <span className="font-mono text-[#F3CB6E]">{user?.tenantCode || 'VERIFIED_TENANT'}</span>
@@ -286,6 +348,9 @@ export default function AppShell({
 
         {/* Offline PWA Queue & Cloud Sync Bar */}
         <OfflineSyncBar />
+
+        {/* Real-Time Spoken Incoming Call Announcements & Outgoing Phone Ring Bar */}
+        <GlobalCallBanner socket={telemetrySock} />
 
         {/* Modern Top Header Bar Matching GBS System Design Template */}
         <header
@@ -340,21 +405,55 @@ export default function AppShell({
               </div>
             )}
 
+            <div className="flex items-center gap-1.5 rounded-xl border px-2 py-1 text-xs" style={{ backgroundColor: 'var(--gbs-surface-soft)', borderColor: 'var(--gbs-border)' }}>
+              <Globe className="w-3.5 h-3.5 text-[#8B1422] dark:text-[#F3CB6E]" />
+              <select
+                aria-label="Select System Language"
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
+                className="bg-transparent text-xs font-bold focus:outline-none"
+              >
+                {languages.map((lang) => (
+                  <option key={lang.code} value={lang.code} className="text-slate-900">
+                    {lang.nativeName}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setTranslatorOpen(true)}
+              className="gbs-btn-secondary py-1.5 px-2.5 text-xs"
+            >
+              <Languages className="w-3.5 h-3.5 text-[#8B1422] dark:text-[#F3CB6E]" />
+              <span className="hidden sm:inline">{t('translator', 'Translator')}</span>
+            </button>
+
             <Link
               to="/dashboard/guides"
               state={{ from: currentUrl }}
               className="gbs-btn-secondary py-1.5 px-2.5 text-xs"
             >
               <BookOpen className="w-3.5 h-3.5 text-[#8B1422] dark:text-[#F3CB6E]" />
-              <span className="hidden sm:inline">Guide</span>
+              <span className="hidden sm:inline">{t('guide', 'Guide')}</span>
             </Link>
+
+            <button
+              type="button"
+              onClick={() => setPresenceOpen(true)}
+              className="gbs-btn-secondary py-1.5 px-2.5 text-xs"
+            >
+              <Users className="w-3.5 h-3.5 text-[#8B1422] dark:text-[#F3CB6E]" />
+              <span className="hidden sm:inline">{t('onlineUsers', 'Online Users')}</span>
+            </button>
 
             <button
               onClick={() => setGuideOpen(true)}
               className="gbs-btn-secondary py-1.5 px-2.5 text-xs"
             >
               <Mic className="w-3.5 h-3.5 text-[#8B1422] dark:text-[#F3CB6E]" />
-              <span className="hidden sm:inline">AI Voice</span>
+              <span className="hidden sm:inline">{t('aiVoice', 'AI Voice')}</span>
             </button>
 
             {/* Notifications Bell */}
@@ -446,6 +545,14 @@ export default function AppShell({
                     <div className="opacity-75 truncate">{user?.email}</div>
                     <div className="text-[10px] font-bold uppercase text-[#8B1422] dark:text-[#F3CB6E] mt-0.5">{roleInfo.label}</div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => { setProfileOpen(false); setStaffIdOpen(true); }}
+                    className="w-full text-left py-1.5 px-2 rounded hover:bg-[#D49A2A]/15 font-semibold inline-flex items-center gap-2"
+                  >
+                    <IdCard className="w-3.5 h-3.5 text-[#8B1422] dark:text-[#F3CB6E]" />
+                    <span>My Official Staff ID Card</span>
+                  </button>
                   <Link
                     to="/dashboard/guides"
                     state={{ from: currentUrl }}
@@ -499,7 +606,6 @@ export default function AppShell({
                   type="button"
                   onClick={() => navigate(1)}
                   aria-label="Forward"
-                  title="Go Forward"
                   className="inline-flex items-center justify-center p-2 rounded-lg border border-[#D49A2A]/50 hover:bg-[#D49A2A]/15 transition shrink-0"
                 >
                   <ArrowRight className="w-4 h-4 text-[#8B1422] dark:text-[#F3CB6E]" />
@@ -569,6 +675,24 @@ export default function AppShell({
         onClose={() => setGuideOpen(false)}
         roleCode={user?.roleCode}
         machines={machines}
+      />
+
+      {/* Live Online Organization & Developer Support Directory */}
+      <OnlinePresenceModal
+        open={presenceOpen}
+        onClose={() => setPresenceOpen(false)}
+      />
+
+      {/* Multi-Language Word, Sentence & Camera Visual Translator */}
+      <TranslatorModal
+        open={translatorOpen}
+        onClose={() => setTranslatorOpen(false)}
+      />
+
+      {/* User's Printable Official Digital Staff ID Card */}
+      <MyStaffIdModal
+        open={staffIdOpen}
+        onClose={() => setStaffIdOpen(false)}
       />
     </div>
   );

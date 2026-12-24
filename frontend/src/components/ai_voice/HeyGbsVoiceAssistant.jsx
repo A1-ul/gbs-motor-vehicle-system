@@ -315,7 +315,6 @@ export default function HeyGbsVoiceAssistant({ open, onClose, roleCode, machines
               type="button"
               onClick={() => setShowSettings((v) => !v)}
               aria-label="Voice Settings"
-              title="Voice Settings (Volume, Speed, Voice, Language)"
               className={`p-2 rounded-lg border transition ${
                 showSettings ? 'bg-[#D49A2A] text-[#28050A] border-[#FCE18D]' : 'bg-white/10 text-[#FCE8B2] border-white/20 hover:bg-white/20'
               }`}
@@ -608,7 +607,6 @@ export default function HeyGbsVoiceAssistant({ open, onClose, roleCode, machines
                   type="button"
                   onClick={() => (voice.micActive ? voice.stopListening() : voice.startListening('VOICE'))}
                   aria-label={voice.micActive ? 'Stop Microphone' : 'Speak to Hey GBS'}
-                  title={voice.micActive ? 'Stop Listening' : 'Tap to Speak (Interrupts Active Speech)'}
                   className={`p-3 rounded-xl font-bold transition shadow-lg shrink-0 ${
                     voice.micActive
                       ? 'bg-red-600 text-white animate-pulse'

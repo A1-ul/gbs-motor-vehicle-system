@@ -33,7 +33,35 @@ const completeSchema = z.object({
   guidanceNotes: z.string().max(2000).optional()
 });
 
+const callInitiateSchema = z.object({
+  calleeUserId: z.string().uuid().optional().nullable(),
+  callMode: z.enum(['VIDEO', 'VOICE']).optional().default('VIDEO'),
+  roomCode: z.string().max(80).optional().nullable()
+});
+
+const callEndSchema = z.object({
+  status: z.enum(['ENDED', 'DECLINED']).optional().default('ENDED')
+});
+
+const conferenceCreateSchema = z.object({
+  title: z.string().min(2).max(180),
+  callMode: z.enum(['VIDEO', 'VOICE']).optional().default('VIDEO')
+});
+
 router.use(authenticate, enforceTenantIsolation);
+
+router.get('/calls/active', controller.listActiveCalls);
+router.post('/calls/initiate', validateRequest(callInitiateSchema), controller.initiateCall);
+router.get('/calls/:callUid', controller.getCallSession);
+router.post('/calls/:callUid/answer', controller.answerCall);
+router.post('/calls/:callUid/end', validateRequest(callEndSchema), controller.endCall);
+
+router.get('/conferences', controller.listConferences);
+router.post('/conferences', validateRequest(conferenceCreateSchema), controller.createConference);
+router.get('/conferences/:roomCode', controller.getConference);
+router.post('/conferences/:roomCode/join', controller.joinConference);
+router.post('/conferences/:roomCode/leave', controller.leaveConference);
+router.post('/conferences/:roomCode/end', controller.endConference);
 
 router.get('/', controller.list);
 router.post('/', requirePermission('consultation:request'), validateRequest(requestSchema), controller.request);

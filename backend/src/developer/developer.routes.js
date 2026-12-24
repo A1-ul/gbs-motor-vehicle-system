@@ -15,7 +15,10 @@ const devLoginSchema = z.object({
   totpCode: z.string().max(10).optional().default(''),
   deviceFingerprint: z.string().max(160).optional().default('web-console-workstation'),
   deviceLabel: z.string().max(120).optional(),
-  trustFirstDevice: z.boolean().optional()
+  trustFirstDevice: z.boolean().optional(),
+  gpsLatitude: z.number().min(-90).max(90).optional().nullable(),
+  gpsLongitude: z.number().min(-180).max(180).optional().nullable(),
+  capturedImageDataUrl: z.string().max(700000).optional().nullable()
 });
 
 const verifyDeviceSchema = z.object({
@@ -99,7 +102,16 @@ const upsertAiKnowledgeSchema = z.object({
   isActive: z.boolean().optional()
 });
 
+const devSupportMessageSchema = z.object({
+  messageText: z.string().min(1).max(2000)
+});
+
+const devSupportCallSchema = z.object({
+  callMode: z.enum(['VIDEO', 'VOICE']).optional().default('VIDEO')
+});
+
 // Hidden Developer Auth (never exposed in tenant navigation)
+router.get('/auth/lockout-status', controller.lockoutStatus);
 router.post('/auth/login', authRateLimiter, validateRequest(devLoginSchema), controller.login);
 router.post('/auth/verify-device', authRateLimiter, validateRequest(verifyDeviceSchema), controller.verifyDevice);
 
@@ -125,9 +137,11 @@ router.get('/countdowns', controller.countdowns);
 router.post('/countdowns/sweep', controller.sweepCountdowns);
 router.get('/subscriptions/:tenantId', controller.getSubscriptionDetail);
 
-// Platform-Wide System Users Directory & Profile Details
+// Platform-Wide System Users Directory, Live Online Users & Profile Details
 router.get('/users', controller.listSystemUsers);
+router.get('/users/online', controller.listOnlineUsers);
 router.get('/users/:userId', controller.getSystemUserDetail);
+router.get('/security/intrusion-attempts', controller.listIntrusionAttempts);
 
 // Developer-Only Live Tenant GPS Map & Geofencing
 router.get('/locations', controller.liveLocations);
@@ -174,5 +188,12 @@ router.use('/onboarding', developerOnboardingRoutes);
 router.get('/ai-voice/monitoring', controller.getAiVoiceMonitoring);
 router.get('/ai-voice/knowledge', controller.listAiKnowledgeArticles);
 router.post('/ai-voice/knowledge', validateRequest(upsertAiKnowledgeSchema), controller.upsertAiKnowledgeArticle);
+
+// Direct Developer <-> Tenant-Admin Messaging & Bidirectional Voice/Video Support Calls
+router.get('/support/overview', controller.getSupportOverview);
+router.post('/support/:tenantId/messages', validateRequest(devSupportMessageSchema), controller.sendSupportMessageToTenant);
+router.post('/support/:tenantId/calls', validateRequest(devSupportCallSchema), controller.initiateSupportCallToTenant);
+router.post('/support/calls/:callUid/answer', controller.answerSupportCallAsDeveloper);
+router.post('/support/calls/:callUid/end', controller.endSupportCallAsDeveloper);
 
 module.exports = router;

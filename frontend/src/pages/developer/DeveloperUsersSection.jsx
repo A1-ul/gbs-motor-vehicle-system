@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Users, Search, ArrowRight, Building2 } from 'lucide-react';
+import { Users, Search, ArrowRight, Building2, ShieldAlert, MapPin } from 'lucide-react';
 import EmptyState from '../../components/EmptyState';
 import { useListState } from '../../hooks/useListState';
 
@@ -13,8 +13,9 @@ const ROLE_OPTIONS = [
   'VEHICLE_OWNER'
 ];
 
-export default function DeveloperUsersSection({ users = [] }) {
+export default function DeveloperUsersSection({ users = [], onlineUsers = [], intrusionAttempts = [] }) {
   const { getParam, setParam, currentUrl } = useListState({ uq: '', urole: '', ustatus: '' });
+  const onlineIdSet = new Set(onlineUsers.map((u) => u.id));
   const search = getParam('uq') || '';
   const roleFilter = getParam('urole') || '';
   const statusFilter = getParam('ustatus') || '';
@@ -97,8 +98,13 @@ export default function DeveloperUsersSection({ users = [] }) {
             {filtered.map((u) => (
               <div key={u.id} className="p-3.5 rounded-xl bg-slate-950/75 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-1">
-                  <div className="font-bold text-white text-sm">
-                    {u.full_name} <span className="font-mono text-sky-300 text-xs">({u.role_code})</span>
+                  <div className="font-bold text-white text-sm flex items-center gap-2 flex-wrap">
+                    <span>{u.full_name} <span className="font-mono text-sky-300 text-xs">({u.role_code})</span></span>
+                    {onlineIdSet.has(u.id) && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> ONLINE NOW
+                      </span>
+                    )}
                   </div>
                   <div className="text-slate-400 flex flex-wrap gap-x-3 gap-y-0.5">
                     <span>{u.email}</span>
@@ -122,6 +128,59 @@ export default function DeveloperUsersSection({ users = [] }) {
                   <Link to={`/gbs-dev-portal/users/${u.id}`} state={{ from: currentUrl }} className="gbs-btn-primary py-1 px-2.5 text-[11px]">
                     User Details <ArrowRight className="w-3 h-3" />
                   </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Unauthorized Developer Login Attempts & Lockout Telemetry */}
+      <div className="gbs-panel p-4 space-y-3">
+        <div className="flex items-center gap-2 text-red-400 font-bold text-sm">
+          <ShieldAlert className="w-4 h-4" />
+          <span>Unauthorized Developer Login Captures ({intrusionAttempts.length})</span>
+        </div>
+        {intrusionAttempts.length === 0 ? (
+          <div className="text-slate-400 py-2">No unauthorized developer login attempts captured.</div>
+        ) : (
+          <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+            {intrusionAttempts.map((att) => (
+              <div key={att.attempt_uid || att.id} className="p-3 rounded-xl bg-slate-950/75 border border-red-900/50 flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="font-bold text-white">
+                    {att.submitted_email || 'Unknown Email'}{' '}
+                    <span className="font-mono text-[11px] text-red-300">[{att.attempt_outcome}]</span>
+                  </div>
+                  <div className="text-slate-400 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px]">
+                    <span>IP: <strong className="text-slate-200">{att.ip_address || '—'}</strong></span>
+                    <span>Device: <strong className="text-slate-200">{att.device_fingerprint || '—'}</strong></span>
+                    {att.matched_tenant_name && (
+                      <span>
+                        Matched Org User: <strong className="text-amber-300">{att.matched_tenant_name} ({att.matched_user_role})</strong>
+                      </span>
+                    )}
+                    <span>{att.created_at ? new Date(att.created_at).toLocaleString() : ''}</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  {att.google_maps_url && (
+                    <a
+                      href={att.google_maps_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="gbs-btn-secondary py-1 px-2.5 text-[11px] inline-flex items-center gap-1"
+                    >
+                      <MapPin className="w-3 h-3 text-emerald-400" /> View Map Pin
+                    </a>
+                  )}
+                  {att.captured_image_data_url && (
+                    <img
+                      src={att.captured_image_data_url}
+                      alt="Captured security snapshot"
+                      className="w-10 h-10 rounded-lg object-cover border border-red-500/50"
+                    />
+                  )}
                 </div>
               </div>
             ))}

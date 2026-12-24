@@ -49,7 +49,44 @@ async function logAllFiveChannels({ developerId, action, targetTenantId = null, 
   );
 }
 
-async function loginDeveloper({ email, password, totpCode = '', deviceFingerprint = 'web-console-workstation', deviceLabel, trustFirstDevice, ipAddress, userAgent }) {
+async function loginDeveloper({
+  email,
+  password,
+  totpCode = '',
+  deviceFingerprint = 'web-console-workstation',
+  deviceLabel,
+  trustFirstDevice,
+  ipAddress,
+  userAgent,
+  gpsLatitude = null,
+  gpsLongitude = null,
+  capturedImageDataUrl = null
+}) {
+  const lockoutSvc = require('./developer-security-lockout.service');
+  const existingLock = await lockoutSvc.getLockoutStatus({ ipAddress, deviceFingerprint });
+  if (existingLock.locked) {
+    await lockoutSvc.recordIntrusionAndEvaluateLockout({
+      submittedEmail: email,
+      ipAddress,
+      deviceFingerprint,
+      userAgent,
+      gpsLatitude,
+      gpsLongitude,
+      capturedImageDataUrl,
+      attemptOutcome: 'ATTEMPT_WHILE_LOCKED'
+    }).catch(() => {});
+    throw httpError(
+      423,
+      'DEVELOPER_LOGIN_LOCKED_30M',
+      `Developer portal login is locked for 30 minutes due to unauthorized attempts. Try again in ${Math.ceil(existingLock.remainingSeconds / 60)} minute(s).`,
+      {
+        locked: true,
+        lockedUntil: existingLock.lockedUntil,
+        remainingSeconds: existingLock.remainingSeconds
+      }
+    );
+  }
+
   const dev = await devRepo.findDeveloperByEmail(email);
   if (!dev) {
     await devRepo.recordDeveloperLog({
@@ -60,7 +97,31 @@ async function loginDeveloper({ email, password, totpCode = '', deviceFingerprin
       severity: 'HIGH',
       metadata: { email }
     });
-    throw httpError(401, 'INVALID_DEVELOPER_CREDENTIALS', 'Invalid developer credentials.');
+    const evalRes = await lockoutSvc.recordIntrusionAndEvaluateLockout({
+      submittedEmail: email,
+      ipAddress,
+      deviceFingerprint,
+      userAgent,
+      gpsLatitude,
+      gpsLongitude,
+      capturedImageDataUrl,
+      attemptOutcome: 'UNKNOWN_EMAIL'
+    });
+    if (evalRes.locked) {
+      throw httpError(
+        423,
+        'DEVELOPER_LOGIN_LOCKED_30M',
+        'Unauthorized developer login attempts triggered a 30-minute security lockout. All login inputs are hidden until expiry.',
+        {
+          locked: true,
+          lockedUntil: evalRes.lockedUntil,
+          remainingSeconds: evalRes.remainingSeconds
+        }
+      );
+    }
+    throw httpError(401, 'INVALID_DEVELOPER_CREDENTIALS', 'Invalid developer credentials.', {
+      remainingAttemptsBeforeLockout: evalRes.remainingAttemptsBeforeLockout
+    });
   }
 
   if (dev.account_status !== 'ACTIVE') {
@@ -96,7 +157,31 @@ async function loginDeveloper({ email, password, totpCode = '', deviceFingerprin
         failureReason: 'DEVELOPER_CONSOLE_INVALID_PASSWORD'
       });
     } catch (_) {}
-    throw httpError(401, 'INVALID_DEVELOPER_CREDENTIALS', 'Invalid developer credentials.');
+    const evalRes = await lockoutSvc.recordIntrusionAndEvaluateLockout({
+      submittedEmail: email,
+      ipAddress,
+      deviceFingerprint,
+      userAgent,
+      gpsLatitude,
+      gpsLongitude,
+      capturedImageDataUrl,
+      attemptOutcome: 'INVALID_PASSWORD'
+    });
+    if (evalRes.locked) {
+      throw httpError(
+        423,
+        'DEVELOPER_LOGIN_LOCKED_30M',
+        'Unauthorized developer login attempts triggered a 30-minute security lockout. All login inputs are hidden until expiry.',
+        {
+          locked: true,
+          lockedUntil: evalRes.lockedUntil,
+          remainingSeconds: evalRes.remainingSeconds
+        }
+      );
+    }
+    throw httpError(401, 'INVALID_DEVELOPER_CREDENTIALS', 'Invalid developer credentials.', {
+      remainingAttemptsBeforeLockout: evalRes.remainingAttemptsBeforeLockout
+    });
   }
 
   // Owner policy: Permanent Developer Gmail + Password grants direct access without requiring a 6-digit TOTP code.
@@ -114,6 +199,28 @@ async function loginDeveloper({ email, password, totpCode = '', deviceFingerprin
         deviceFingerprint,
         severity: 'HIGH'
       });
+      const evalRes = await lockoutSvc.recordIntrusionAndEvaluateLockout({
+        submittedEmail: email,
+        ipAddress,
+        deviceFingerprint,
+        userAgent,
+        gpsLatitude,
+        gpsLongitude,
+        capturedImageDataUrl,
+        attemptOutcome: 'INVALID_MFA'
+      });
+      if (evalRes.locked) {
+        throw httpError(
+          423,
+          'DEVELOPER_LOGIN_LOCKED_30M',
+          'Unauthorized developer MFA attempts triggered a 30-minute security lockout.',
+          {
+            locked: true,
+            lockedUntil: evalRes.lockedUntil,
+            remainingSeconds: evalRes.remainingSeconds
+          }
+        );
+      }
       throw httpError(401, 'INVALID_MFA_CODE', 'Invalid or expired TOTP MFA verification code.');
     }
     mfaVerified = true;
@@ -178,7 +285,12 @@ async function loginDeveloper({ email, password, totpCode = '', deviceFingerprin
     expiresAt
   });
 
-  await query('UPDATE developer_accounts SET last_login_at = NOW(), updated_at = NOW() WHERE id = $1', [dev.id]);
+  await query('UPDATE developer_accounts SET last_login_at = NOW(), last_seen_at = NOW(), updated_at = NOW() WHERE id = $1', [dev.id]);
+  await lockoutSvc.clearLockout({ ipAddress, deviceFingerprint });
+  try {
+    const presenceService = require('../users/presence.service');
+    await presenceService.touchDeveloperPresence(dev.id, { action: 'HEARTBEAT' });
+  } catch (_) {}
 
   const accessToken = signDeveloperToken({
     developerId: dev.id,
@@ -1074,6 +1186,48 @@ async function restoreBackupToDatabase(developer, backupId, { totpCode, confirma
       await client.query(`TRUNCATE TABLE ${quoted}`);
     }
 
+    // Order inserts topologically (parents before children) so non-deferrable FKs always succeed on restore
+    const fkRes = await client.query(
+      `SELECT c_child.relname AS child_table, c_parent.relname AS parent_table
+       FROM pg_constraint con
+       JOIN pg_class c_child ON c_child.oid = con.conrelid
+       JOIN pg_class c_parent ON c_parent.oid = con.confrelid
+       JOIN pg_namespace n ON n.oid = c_child.relnamespace
+       WHERE con.contype = 'f' AND n.nspname = 'public'`
+    );
+    const truncSet = new Set(truncatableTables);
+    const deps = new Map();
+    const children = new Map();
+    for (const tbl of truncatableTables) {
+      deps.set(tbl, new Set());
+      children.set(tbl, new Set());
+    }
+    for (const row of fkRes.rows) {
+      if (row.child_table === row.parent_table) continue;
+      if (truncSet.has(row.child_table) && truncSet.has(row.parent_table)) {
+        deps.get(row.child_table).add(row.parent_table);
+        children.get(row.parent_table).add(row.child_table);
+      }
+    }
+    const orderedTruncatableTables = [];
+    const ready = truncatableTables.filter((tbl) => deps.get(tbl).size === 0);
+    const seen = new Set(ready);
+    while (ready.length > 0) {
+      const curr = ready.shift();
+      orderedTruncatableTables.push(curr);
+      for (const ch of children.get(curr)) {
+        const d = deps.get(ch);
+        d.delete(curr);
+        if (d.size === 0 && !seen.has(ch)) {
+          seen.add(ch);
+          ready.push(ch);
+        }
+      }
+    }
+    for (const tbl of truncatableTables) {
+      if (!seen.has(tbl)) orderedTruncatableTables.push(tbl);
+    }
+
     if (targetTables.includes('developer_accounts')) {
       const devEntry = parsed.tables.developer_accounts;
       const devRows = Array.isArray(devEntry?.rows) ? devEntry.rows : [];
@@ -1096,7 +1250,7 @@ async function restoreBackupToDatabase(developer, backupId, { totpCode, confirma
       rowsRestored += devRows.length;
     }
 
-    for (const tbl of truncatableTables) {
+    for (const tbl of orderedTruncatableTables) {
       const entry = parsed.tables[tbl];
       const rows = Array.isArray(entry?.rows) ? entry.rows : [];
       if (rows.length > 0) {
