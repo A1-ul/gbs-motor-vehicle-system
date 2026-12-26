@@ -10,6 +10,7 @@ const { verifyDemoDatabaseConnection } = require('../backend/src/config/demo-dat
 const { verifyRedisConnection, closeRedis } = require('../backend/src/config/redis');
 const { getEnvironmentStatus, resolveAppEnvironment } = require('../backend/src/config/environment');
 const { evaluateWorkingSystemStatus } = require('../backend/src/monitoring/working-system.service');
+const { runLiveHttpMatrixProbe } = require('../backend/src/monitoring/http-matrix.service');
 const { verifyStorageSubsystems } = require('../storage/storage-manager');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -86,12 +87,13 @@ async function runStartupVerification(options = {}) {
   const storage = verifyStorageSubsystems();
   const frontendBundle = verifyFrontendBundle();
 
-  const [database, demoDatabase, redis, envStatus, workingSystem] = await Promise.all([
+  const [database, demoDatabase, redis, envStatus, workingSystem, httpMatrix] = await Promise.all([
     verifyDatabaseConnection(),
     verifyDemoDatabaseConnection(),
     verifyRedisConnection(),
     getEnvironmentStatus(),
-    evaluateWorkingSystemStatus()
+    evaluateWorkingSystemStatus(),
+    runLiveHttpMatrixProbe({ useCache: true })
   ]);
 
   const activeModules = MODULE_REGISTRY.filter((m) => m.status === 'ACTIVE');
@@ -165,6 +167,11 @@ async function runStartupVerification(options = {}) {
       item: '12. Working System & HTTP Status Engine',
       status: workingSystem.overallWorkingStatus === 'VERIFIED_WORKING_MANAGEMENT_SYSTEM' ? 'OK' : 'WARN',
       details: `status=${workingSystem.overallWorkingStatus} | 12Phases=${workingSystem.twelvePhasesVerified}/${workingSystem.twelvePhasesTotal} | layers=${workingSystem.layersCount} | conditions=${workingSystem.supportedResponseConditions.length} | httpCodes=${workingSystem.liveTelemetry.catalogueCodesCount}`
+    },
+    {
+      item: '13. Request HTTP Status Engine (200-504)',
+      status: httpMatrix.allPassed ? 'OK' : 'FAIL',
+      details: `passed=${httpMatrix.passedChecks}/${httpMatrix.totalChecks} | statuses=${httpMatrix.results.map((r) => r.actualStatus).join(',')}`
     }
   ];
 

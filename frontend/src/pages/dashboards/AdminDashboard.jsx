@@ -14,6 +14,7 @@ import AttendanceClockPanel from '../../components/AttendanceClockPanel';
 import CctvSurveillancePanel from '../../components/CctvSurveillancePanel';
 import DeveloperSupportChannelPanel from '../../components/DeveloperSupportChannelPanel';
 import StaffIdAndBrandingPanel from '../../components/StaffIdAndBrandingPanel';
+import PaymentCommandHubPanel from '../../components/PaymentCommandHubPanel';
 import EmptyState from '../../components/EmptyState';
 import { useListState, useDashboardContextState } from '../../hooks/useListState';
 import { useDashboardModuleRoute } from '../../hooks/useDashboardModuleRoute';
@@ -424,47 +425,51 @@ export default function AdminDashboard() {
       {tab === 'migration' && <DataMigrationPanel />}
 
       {tab === 'billing' && (
-        <div className="grid lg:grid-cols-2 gap-6 text-xs">
-          <div className="gbs-panel p-4 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <h4 className="font-bold text-white text-sm">Active Tenant Subscription &amp; Plan</h4>
-              <Link to="/dashboard/subscription" state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2.5 text-[11px]">
-                Full Billing Page <ArrowRight className="w-3 h-3" />
-              </Link>
-            </div>
-            {subErr ? (
-              <p className="text-red-300">{subErr}</p>
-            ) : subInfo?.tenant ? (
-              <div className="space-y-1 text-slate-300">
-                <div>Plan: <strong className="text-sky-300">{subInfo.tenant.planName || subInfo.tenant.planCode}</strong> ({subInfo.tenant.billingCycle})</div>
-                <div>Status: <strong className="text-emerald-300">{subInfo.tenant.status}</strong></div>
-                <div>Quota: {subInfo.tenant.maxUsers} users / {subInfo.tenant.maxMachines} machines</div>
-                <div>Countdown: {subInfo.countdown?.remainingDays ?? 0}d {subInfo.countdown?.remainingHours ?? 0}h</div>
+        <div className="space-y-6">
+          <div className="grid lg:grid-cols-2 gap-6 text-xs">
+            <div className="gbs-panel p-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="font-bold text-white text-sm">Active Tenant Subscription &amp; Plan</h4>
+                <Link to="/dashboard/subscription" state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2.5 text-[11px]">
+                  Full Billing Page <ArrowRight className="w-3 h-3" />
+                </Link>
               </div>
-            ) : <p className="text-slate-400">Loading subscription...</p>}
-          </div>
-          <div className="gbs-panel p-4 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <h4 className="font-bold text-white text-sm">Immutable Audit Logs ({auditLogs.length})</h4>
-              <Link to="/dashboard/audit" state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2.5 text-[11px]">
-                Full Audit Trail <ArrowRight className="w-3 h-3" />
-              </Link>
+              {subErr ? (
+                <p className="text-red-300">{subErr}</p>
+              ) : subInfo?.tenant ? (
+                <div className="space-y-1 text-slate-300">
+                  <div>Plan: <strong className="text-sky-300">{subInfo.tenant.planName || subInfo.tenant.planCode}</strong> ({subInfo.tenant.billingCycle})</div>
+                  <div>Status: <strong className="text-emerald-300">{subInfo.tenant.status}</strong></div>
+                  <div>Quota: {subInfo.tenant.maxUsers} users / {subInfo.tenant.maxMachines} machines</div>
+                  <div>Countdown: {subInfo.countdown?.remainingDays ?? 0}d {subInfo.countdown?.remainingHours ?? 0}h</div>
+                </div>
+              ) : <p className="text-slate-400">Loading subscription...</p>}
             </div>
-            <div data-scroll-container="admin-audit-list" className="max-h-56 overflow-y-auto space-y-1.5">
-              {auditLogs.length === 0 ? (
-                <EmptyState
-                  title="No records available"
-                  description="No audit trail entries recorded yet."
-                />
-              ) : (
-                auditLogs.slice(0, 15).map((a) => (
-                  <div key={a.id} className="p-2 rounded bg-slate-950/70 border border-slate-800">
-                    <span className="font-mono text-sky-300">{a.action}</span> — <span className="text-slate-400">{a.entity_type}</span>
-                  </div>
-                ))
-              )}
+            <div className="gbs-panel p-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="font-bold text-white text-sm">Immutable Audit Logs ({auditLogs.length})</h4>
+                <Link to="/dashboard/audit" state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2.5 text-[11px]">
+                  Full Audit Trail <ArrowRight className="w-3 h-3" />
+                </Link>
+              </div>
+              <div data-scroll-container="admin-audit-list" className="max-h-56 overflow-y-auto space-y-1.5">
+                {auditLogs.length === 0 ? (
+                  <EmptyState
+                    title="No records available"
+                    description="No audit trail entries recorded yet."
+                  />
+                ) : (
+                  auditLogs.slice(0, 15).map((a) => (
+                    <div key={a.id} className="p-2 rounded bg-slate-950/70 border border-slate-800">
+                      <span className="font-mono text-sky-300">{a.action}</span> — <span className="text-slate-400">{a.entity_type}</span>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
           </div>
+
+          <PaymentCommandHubPanel roleMode="ADMIN" machines={machines} defaultChannel="WORKSHOP_SERVICE" />
         </div>
       )}
     </AppShell>

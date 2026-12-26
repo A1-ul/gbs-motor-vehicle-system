@@ -61,12 +61,180 @@ const RESPONSE_CATALOGUE = Object.freeze({
     severity: 'SUCCESS',
     message: 'Payment received successfully.'
   },
+  PAYMENT_INITIATED: {
+    code: 'PAYMENT_INITIATED',
+    category: 'PAYMENT',
+    httpStatus: 201,
+    severity: 'INFO',
+    message: 'Payment invoice initialized cleanly.'
+  },
+  PAYMENT_CREATED: {
+    code: 'PAYMENT_CREATED',
+    category: 'PAYMENT',
+    httpStatus: 201,
+    severity: 'INFO',
+    message: 'Payment transaction created cleanly.'
+  },
+  PAYMENT_PENDING: {
+    code: 'PAYMENT_PENDING',
+    category: 'PAYMENT',
+    httpStatus: 202,
+    severity: 'INFO',
+    message: 'Payment is pending gateway authorization.'
+  },
+  PAYMENT_REQUIRES_CUSTOMER_ACTION: {
+    code: 'PAYMENT_REQUIRES_CUSTOMER_ACTION',
+    category: 'PAYMENT',
+    httpStatus: 202,
+    severity: 'INFO',
+    message: 'Customer authorization required via phone prompt, USSD, or checkout page.'
+  },
+  PAYMENT_PROCESSING: {
+    code: 'PAYMENT_PROCESSING',
+    category: 'PAYMENT',
+    httpStatus: 202,
+    severity: 'INFO',
+    message: 'Payment is currently being processed by the provider.'
+  },
+  PAYMENT_UNDER_REVIEW: {
+    code: 'PAYMENT_UNDER_REVIEW',
+    category: 'PAYMENT',
+    httpStatus: 202,
+    severity: 'INFO',
+    message: 'Payment submission recorded and under verification review.'
+  },
+  BANK_REFERENCE_SUBMITTED: {
+    code: 'BANK_REFERENCE_SUBMITTED',
+    category: 'PAYMENT',
+    httpStatus: 202,
+    severity: 'INFO',
+    message: 'Bank payment reference submitted cleanly for finance verification.'
+  },
+  PAYMENT_SUCCESSFUL: {
+    code: 'PAYMENT_SUCCESSFUL',
+    category: 'PAYMENT',
+    httpStatus: 200,
+    severity: 'SUCCESS',
+    message: 'Payment verified by provider and settled cleanly.'
+  },
+  PAYMENT_PARTIAL_RECORDED: {
+    code: 'PAYMENT_PARTIAL_RECORDED',
+    category: 'PAYMENT',
+    httpStatus: 200,
+    severity: 'SUCCESS',
+    message: 'Partial payment verified and remaining balance updated.'
+  },
+  PAYMENT_DUPLICATE_IGNORED: {
+    code: 'PAYMENT_DUPLICATE_IGNORED',
+    category: 'PAYMENT',
+    httpStatus: 200,
+    severity: 'INFO',
+    message: 'Duplicate payment notification ignored idempotently without double-crediting.'
+  },
+  PAYMENT_CANCELLED: {
+    code: 'PAYMENT_CANCELLED',
+    category: 'PAYMENT',
+    httpStatus: 200,
+    severity: 'WARNING',
+    message: 'Payment transaction was cancelled cleanly.'
+  },
+  PAYMENT_REVERSED: {
+    code: 'PAYMENT_REVERSED',
+    category: 'PAYMENT',
+    httpStatus: 200,
+    severity: 'WARNING',
+    message: 'Payment transaction was reversed cleanly.'
+  },
+  PAYMENT_REFUNDED: {
+    code: 'PAYMENT_REFUNDED',
+    category: 'PAYMENT',
+    httpStatus: 200,
+    severity: 'INFO',
+    message: 'Payment transaction was refunded cleanly.'
+  },
+  PAYMENT_EXPIRED: {
+    code: 'PAYMENT_EXPIRED',
+    category: 'PAYMENT',
+    httpStatus: 408,
+    severity: 'WARNING',
+    message: 'Payment authorization window expired before confirmation.'
+  },
+  PAYMENT_AMOUNT_MISMATCH: {
+    code: 'PAYMENT_AMOUNT_MISMATCH',
+    category: 'PAYMENT',
+    httpStatus: 422,
+    severity: 'ERROR',
+    message: 'Payment amount does not match the authoritative database balance.'
+  },
+  INVALID_WEBHOOK_SIGNATURE: {
+    code: 'INVALID_WEBHOOK_SIGNATURE',
+    category: 'PAYMENT',
+    httpStatus: 401,
+    severity: 'CRITICAL',
+    message: 'Payment webhook signature verification failed.'
+  },
+  GATEWAY_UNCONFIGURED: {
+    code: 'GATEWAY_UNCONFIGURED',
+    category: 'PAYMENT',
+    httpStatus: 503,
+    severity: 'WARNING',
+    message: 'Payment gateway credentials are not yet configured in environment.'
+  },
+  PAYSTACK_INITIALIZE_FAILED: {
+    code: 'PAYSTACK_INITIALIZE_FAILED',
+    category: 'PAYMENT',
+    httpStatus: 502,
+    severity: 'ERROR',
+    message: 'Upstream Paystack gateway failed to initialize transaction.'
+  },
+  PAYSTACK_PAYMENT_NOT_CONFIRMED: {
+    code: 'PAYSTACK_PAYMENT_NOT_CONFIRMED',
+    category: 'PAYMENT',
+    httpStatus: 402,
+    severity: 'WARNING',
+    message: 'Paystack transaction has not been confirmed as paid.'
+  },
   PAYMENT_FAILED: {
     code: 'PAYMENT_FAILED',
     category: 'PAYMENT',
     httpStatus: 402,
     severity: 'ERROR',
     message: 'Payment could not be completed. Please verify your payment details.'
+  },
+  INVALID_GHANA_MOMO_NUMBER: {
+    code: 'INVALID_GHANA_MOMO_NUMBER',
+    category: 'PAYMENT',
+    httpStatus: 400,
+    severity: 'WARNING',
+    message: 'Please enter a valid 10-digit Ghanaian mobile money phone number matching the selected network.'
+  },
+  INVALID_PAYMENT_METHOD: {
+    code: 'INVALID_PAYMENT_METHOD',
+    category: 'PAYMENT',
+    httpStatus: 400,
+    severity: 'WARNING',
+    message: 'Selected payment method is not enabled or supported by this provider.'
+  },
+  PAYMENT_SENSITIVE_FIELD_FORBIDDEN: {
+    code: 'PAYMENT_SENSITIVE_FIELD_FORBIDDEN',
+    category: 'AUTHORIZATION',
+    httpStatus: 400,
+    severity: 'CRITICAL',
+    message: 'Never submit MoMo PINs, card numbers, CVVs, or OTP banking credentials inside GBS.'
+  },
+  PAYLOAD_TOO_LARGE: {
+    code: 'PAYLOAD_TOO_LARGE',
+    category: 'VALIDATION',
+    httpStatus: 413,
+    severity: 'WARNING',
+    message: 'Request payload exceeds the maximum permitted limit.'
+  },
+  ACCOUNT_LOCKED: {
+    code: 'ACCOUNT_LOCKED',
+    category: 'AUTH',
+    httpStatus: 423,
+    severity: 'CRITICAL',
+    message: 'Account or security resource is temporarily locked.'
   },
   PENDING_APPROVAL: {
     code: 'PENDING_APPROVAL',
@@ -247,12 +415,15 @@ function resolveCatalogueEntry(code, fallbackStatus = 200) {
   if (fallbackStatus === 204) return RESPONSE_CATALOGUE.NO_CONTENT_SUCCESS;
   if (fallbackStatus === 304) return RESPONSE_CATALOGUE.NOT_MODIFIED;
   if (fallbackStatus === 401) return RESPONSE_CATALOGUE.AUTHENTICATION_REQUIRED;
+  if (fallbackStatus === 402) return RESPONSE_CATALOGUE.PAYMENT_FAILED;
   if (fallbackStatus === 403) return RESPONSE_CATALOGUE.UNAUTHORIZED_ACTION;
   if (fallbackStatus === 404) return RESPONSE_CATALOGUE.RECORD_NOT_FOUND;
   if (fallbackStatus === 405) return RESPONSE_CATALOGUE.METHOD_NOT_ALLOWED;
   if (fallbackStatus === 408) return RESPONSE_CATALOGUE.REQUEST_TIMEOUT;
   if (fallbackStatus === 409) return RESPONSE_CATALOGUE.DUPLICATE_SUBMISSION;
+  if (fallbackStatus === 413) return RESPONSE_CATALOGUE.PAYLOAD_TOO_LARGE;
   if (fallbackStatus === 422) return RESPONSE_CATALOGUE.BUSINESS_RULE_VIOLATION;
+  if (fallbackStatus === 423) return RESPONSE_CATALOGUE.ACCOUNT_LOCKED;
   if (fallbackStatus === 429) return RESPONSE_CATALOGUE.RATE_LIMIT_EXCEEDED;
   if (fallbackStatus === 501) return RESPONSE_CATALOGUE.NOT_IMPLEMENTED;
   if (fallbackStatus === 502) return RESPONSE_CATALOGUE.BAD_GATEWAY;

@@ -32,7 +32,8 @@ async function maintenanceGuard(req, res, next) {
     relPath.startsWith('/health') ||
     relPath.startsWith('/dev-control') ||
     relPath.startsWith('/central-control') ||
-    relPath.startsWith('/integration-adapter')
+    relPath.startsWith('/integration-adapter') ||
+    relPath.startsWith('/payments/webhooks')
   ) {
     return next();
   }
@@ -93,6 +94,7 @@ function createApp() {
     })
   );
   app.use(createCorsMiddleware());
+  app.use(rcceEnvelopeMiddleware);
   app.use(
     express.json({
       limit: '10mb',
@@ -104,7 +106,6 @@ function createApp() {
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
   app.use(blockConfidentialSourceMiddleware);
   app.use(securityHardeningMiddleware);
-  app.use(rcceEnvelopeMiddleware);
 
   app.use(
     config.apiPrefix,

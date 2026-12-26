@@ -148,6 +148,7 @@ async function createSubscriptionCheckout(tenantId, { planCode, billingCycle = '
   // STRICT NO-MOCK RULE: If payment gateway secrets are NOT configured, expose truthful UNCONFIGURED state!
   if (!config.integrations.payments.configured) {
     return {
+      code: 'PAYMENT_INITIATED',
       gatewayConfigured: false,
       gatewayStatus: 'UNCONFIGURED',
       provider: activeProvider,
@@ -201,6 +202,7 @@ async function createSubscriptionCheckout(tenantId, { planCode, billingCycle = '
     );
 
     return {
+      code: 'PAYMENT_INITIATED',
       gatewayConfigured: true,
       gatewayStatus: 'INITIATED',
       provider: 'paystack',
@@ -221,6 +223,7 @@ async function createSubscriptionCheckout(tenantId, { planCode, billingCycle = '
   );
 
   return {
+    code: 'PAYMENT_INITIATED',
     gatewayConfigured: true,
     gatewayStatus: 'INITIATED',
     provider: activeProvider,
@@ -286,6 +289,7 @@ async function settlePaidInvoice({ invoiceId, externalReference, provider, rawGa
   const inv = invRes.rows[0];
   if (inv.status === 'PAID') {
     return {
+      code: 'PAYMENT_DUPLICATE_IGNORED',
       alreadyProcessed: true,
       paymentStatus: 'PAYMENT_SUCCESSFUL',
       receiptNumber: inv.receipt_number,
@@ -368,6 +372,7 @@ async function settlePaidInvoice({ invoiceId, externalReference, provider, rawGa
   }
 
   return {
+    code: 'PAYMENT_SUCCESSFUL',
     processed: true,
     paymentStatus: 'PAYMENT_SUCCESSFUL',
     receiptNumber,
@@ -392,7 +397,7 @@ async function processPaymentWebhook({ rawBody, signature, payload, isPaystackHe
   // Native Paystack webhook event format: { event: 'charge.success', data: { reference, metadata: { invoiceId } } }
   if (payload && payload.event) {
     if (payload.event !== 'charge.success') {
-      return { ignored: true, event: payload.event };
+      return { code: 'PAYMENT_PENDING', ignored: true, event: payload.event };
     }
     const psData = payload.data || {};
     const invoiceId = psData.metadata?.invoiceId;
@@ -432,7 +437,7 @@ async function verifyPaystackTransaction(tenantId, reference) {
   });
   const json = await resp.json().catch(() => ({}));
   if (!resp.ok || !json.status || json.data?.status !== 'success') {
-    throw httpError(400, 'PAYSTACK_PAYMENT_NOT_CONFIRMED', json.message || 'Paystack transaction has not succeeded.');
+    throw httpError(402, 'PAYSTACK_PAYMENT_NOT_CONFIRMED', json.message || 'Paystack transaction has not succeeded.');
   }
 
   const invoiceId = json.data?.metadata?.invoiceId;

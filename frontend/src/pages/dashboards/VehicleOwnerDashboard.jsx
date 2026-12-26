@@ -6,6 +6,7 @@ import { KpiStatGrid, AnalyticsOverviewCard, QuickActionsCard, SystemStatusCard,
 import RepairAndVerificationPanel from '../../components/RepairAndVerificationPanel';
 import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
 import AiMediaDiagnosticsPanel from '../../components/AiMediaDiagnosticsPanel';
+import PaymentCommandHubPanel from '../../components/PaymentCommandHubPanel';
 import EmptyState from '../../components/EmptyState';
 import { useDashboardModuleRoute } from '../../hooks/useDashboardModuleRoute';
 import { useDashboardContextState } from '../../hooks/useListState';
@@ -219,32 +220,36 @@ export default function VehicleOwnerDashboard() {
       {tab === 'repair' && <RepairAndVerificationPanel machineId={selectedMachineId} canCertifyReport={false} />}
 
       {tab === 'reports' && (
-        <div className="grid lg:grid-cols-2 gap-4 text-xs">
-          <div className="gbs-panel p-4 space-y-2">
-            <h4 className="font-bold text-white text-sm">Verified Service History ({history.length})</h4>
-            {history.length === 0 ? <EmptyState title="No records available" description="No completed service logs recorded yet." /> : history.map((h) => (
-              <div key={h.id} className="p-2.5 rounded bg-slate-950/75 border border-slate-800">
-                <div className="font-semibold text-white">{h.service_summary}</div>
-                <div className="text-emerald-300">Verified Resolved: {String(h.verified_resolved)}</div>
-              </div>
-            ))}
-          </div>
-          <div className="gbs-panel p-4 space-y-2">
-            <h4 className="font-bold text-white text-sm">Official PDF Reports ({reports.length})</h4>
-            {reports.length === 0 ? <EmptyState title="No records available" description="No engineering PDF reports issued yet." /> : reports.map((r) => (
-              <div key={r.id} className="p-2.5 rounded bg-slate-950/75 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-sky-300">{r.report_number}</span>
-                <div className="flex items-center gap-2">
-                  <Link to={`/dashboard/reports/${r.id}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2 text-xs">
-                    View Details <ArrowRight className="w-3 h-3" />
-                  </Link>
-                  <button onClick={() => downloadProtectedFile(`/reports/${r.id}/download`, `${r.report_number}.pdf`)} className="gbs-btn-secondary py-1 px-2 text-xs">
-                    Download PDF
-                  </button>
+        <div className="space-y-6">
+          <div className="grid lg:grid-cols-2 gap-4 text-xs">
+            <div className="gbs-panel p-4 space-y-2">
+              <h4 className="font-bold text-white text-sm">Verified Service History ({history.length})</h4>
+              {history.length === 0 ? <EmptyState title="No records available" description="No completed service logs recorded yet." /> : history.map((h) => (
+                <div key={h.id} className="p-2.5 rounded bg-slate-950/75 border border-slate-800">
+                  <div className="font-semibold text-white">{h.service_summary}</div>
+                  <div className="text-emerald-300">Verified Resolved: {String(h.verified_resolved)}</div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
+            <div className="gbs-panel p-4 space-y-2">
+              <h4 className="font-bold text-white text-sm">Official PDF Reports ({reports.length})</h4>
+              {reports.length === 0 ? <EmptyState title="No records available" description="No engineering PDF reports issued yet." /> : reports.map((r) => (
+                <div key={r.id} className="p-2.5 rounded bg-slate-950/75 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-sky-300">{r.report_number}</span>
+                  <div className="flex items-center gap-2">
+                    <Link to={`/dashboard/reports/${r.id}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2 text-xs">
+                      View Details <ArrowRight className="w-3 h-3" />
+                    </Link>
+                    <button onClick={() => downloadProtectedFile(`/reports/${r.id}/download`, `${r.report_number}.pdf`)} className="gbs-btn-secondary py-1 px-2 text-xs">
+                      Download PDF
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
+
+          <PaymentCommandHubPanel roleMode="OWNER" machines={machines} defaultChannel="WORKSHOP_SERVICE" />
         </div>
       )}
 

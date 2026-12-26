@@ -102,17 +102,31 @@ const config = {
       fromNumber: process.env.TWILIO_FROM_NUMBER || ''
     },
     payments: {
-      provider: process.env.PAYMENT_PROVIDER || (process.env.PAYSTACK_SECRET_KEY ? 'paystack' : (process.env.STRIPE_SECRET_KEY ? 'stripe' : 'paystack')),
-      configured: Boolean(process.env.PAYSTACK_SECRET_KEY || process.env.STRIPE_SECRET_KEY),
+      provider: process.env.PAYMENT_PROVIDER || (process.env.PAYSTACK_SECRET_KEY ? 'paystack' : (process.env.HUBTEL_CLIENT_ID ? 'hubtel' : (process.env.STRIPE_SECRET_KEY ? 'stripe' : 'paystack'))),
+      configured: Boolean(
+        process.env.PAYSTACK_SECRET_KEY ||
+        process.env.STRIPE_SECRET_KEY ||
+        (process.env.HUBTEL_CLIENT_ID && process.env.HUBTEL_CLIENT_SECRET) ||
+        (process.env.MTN_MOMO_SUBSCRIPTION_KEY && process.env.MTN_MOMO_API_USER)
+      ),
       paystackConfigured: Boolean(process.env.PAYSTACK_SECRET_KEY),
       paystackSecretKey: process.env.PAYSTACK_SECRET_KEY || '',
       paystackPublicKey: process.env.PAYSTACK_PUBLIC_KEY || '',
       paystackCurrency: (process.env.PAYSTACK_CURRENCY || 'GHS').toUpperCase(),
       paystackUsdToGhsRate: Number.parseFloat(process.env.PAYSTACK_USD_TO_GHS_RATE || '15.0'),
       paystackCallbackUrl: process.env.PAYSTACK_CALLBACK_URL || '',
+      hubtelConfigured: Boolean(process.env.HUBTEL_CLIENT_ID && process.env.HUBTEL_CLIENT_SECRET && process.env.HUBTEL_MERCHANT_ACCOUNT),
+      hubtelClientId: process.env.HUBTEL_CLIENT_ID || '',
+      hubtelClientSecret: process.env.HUBTEL_CLIENT_SECRET || '',
+      hubtelMerchantAccount: process.env.HUBTEL_MERCHANT_ACCOUNT || '',
+      mtnMomoConfigured: Boolean(process.env.MTN_MOMO_SUBSCRIPTION_KEY && process.env.MTN_MOMO_API_USER),
+      mtnMomoEnvironment: process.env.MTN_MOMO_TARGET_ENVIRONMENT || 'sandbox',
+      agentMomoNumber: process.env.GBS_AGENT_MOMO_NUMBER || '0554594193',
+      agentMomoName: process.env.GBS_AGENT_MOMO_NAME || 'Gabriel Kubi Osei-Appiah',
       stripeConfigured: Boolean(process.env.STRIPE_SECRET_KEY),
       stripeSecretKey: process.env.STRIPE_SECRET_KEY || '',
-      stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || ''
+      stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
+      webhookSecret: process.env.PAYMENT_WEBHOOK_SECRET || process.env.STRIPE_WEBHOOK_SECRET || ''
     },
     maps: {
       provider: process.env.GOOGLE_MAPS_API_KEY ? 'google_maps' : 'openstreetmap_leaflet',

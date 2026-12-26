@@ -6,6 +6,7 @@ const { getHealth, getStartupReport, getCentralEngineHealth } = require('./healt
 const { recordReliabilityError } = require('./error-telemetry.service');
 const { buildIntegrationInventory } = require('./integration-honesty.service');
 const { evaluateWorkingSystemStatus } = require('./working-system.service');
+const { runLiveHttpMatrixProbe } = require('./http-matrix.service');
 const { validateRequest } = require('../middleware/validation.middleware');
 
 const router = express.Router();
@@ -33,6 +34,14 @@ router.get('/working-system', async (_req, res, next) => {
   try {
     const workingSystem = await evaluateWorkingSystemStatus();
     res.status(200).json({ success: true, ...workingSystem });
+  } catch (err) {
+    next(err);
+  }
+});
+router.get('/http-matrix', async (req, res, next) => {
+  try {
+    const report = await runLiveHttpMatrixProbe({ useCache: req.query.refresh !== 'true' });
+    res.status(report.allPassed ? 200 : 503).json({ success: report.allPassed, ...report });
   } catch (err) {
     next(err);
   }

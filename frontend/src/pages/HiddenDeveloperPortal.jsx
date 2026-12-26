@@ -17,6 +17,7 @@ import EmptyState from '../components/EmptyState';
 import DeveloperTenantsSection from './developer/DeveloperTenantsSection';
 import DeveloperUsersSection from './developer/DeveloperUsersSection';
 import DeveloperCountdownsSection from './developer/DeveloperCountdownsSection';
+import DeveloperPaymentsConsoleSection from './developer/DeveloperPaymentsConsoleSection';
 import DeveloperMapSection from './developer/DeveloperMapSection';
 import DeveloperSystemOpsSection from './developer/DeveloperSystemOpsSection';
 import DeveloperBackupsSection from './developer/DeveloperBackupsSection';
@@ -710,13 +711,16 @@ export default function HiddenDeveloperPortal() {
           )}
 
           {activeTab === 'countdowns' && (
-            <DeveloperCountdownsSection
-              countdowns={countdowns}
-              analytics={analytics}
-              onRefresh={loadDeveloperData}
-              onFeedback={setMsg}
-              onError={setErr}
-            />
+            <div>
+              <DeveloperCountdownsSection
+                countdowns={countdowns}
+                analytics={analytics}
+                onRefresh={loadDeveloperData}
+                onFeedback={setMsg}
+                onError={setErr}
+              />
+              <DeveloperPaymentsConsoleSection onFeedback={setMsg} onError={setErr} />
+            </div>
           )}
 
           {activeTab === 'map' && (

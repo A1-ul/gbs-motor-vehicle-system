@@ -133,11 +133,19 @@ export async function apiRequest(
 export async function downloadProtectedFile(path, fallbackFilename = 'report.pdf', isDeveloper = false) {
   const url = path.startsWith('/api/') ? path : `${API_BASE}${path}`;
   const authToken = getStoredToken(isDeveloper);
-  const res = await fetch(url, {
-    headers: authToken ? { Authorization: `Bearer ${authToken}` } : {}
-  });
+  const headers = {};
+  if (authToken) headers.Authorization = `Bearer ${authToken}`;
+  if (!isDeveloper && sessionStorage.getItem('gbs_demo_sandbox')) {
+    headers['X-GBS-Mode'] = 'demo';
+  }
+  const res = await fetch(url, { headers });
   if (!res.ok) {
-    throw new Error(`Failed to download file (${res.status})`);
+    let errMsg = `Failed to download file (${res.status})`;
+    try {
+      const json = await res.json();
+      if (json?.message) errMsg = json.message;
+    } catch (_) {}
+    throw new Error(errMsg);
   }
   const blob = await res.blob();
   const objUrl = window.URL.createObjectURL(blob);

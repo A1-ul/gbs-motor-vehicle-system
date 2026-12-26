@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import DetailPageLayout from '../../layouts/DetailPageLayout';
 import EmptyState from '../../components/EmptyState';
+import PaymentCommandHubPanel from '../../components/PaymentCommandHubPanel';
 import { apiRequest } from '../../services/api';
 
 const RENEWAL_OPTIONS = [
@@ -381,6 +382,8 @@ export default function SubscriptionDetailPage() {
               </div>
             )}
           </div>
+
+          <PaymentCommandHubPanel roleMode="ADMIN" defaultChannel="GBS_SUBSCRIPTION" />
         </div>
       )}
     </DetailPageLayout>

@@ -32,6 +32,7 @@ const integrationAdapterRoutes = require('../integration_adapter/layer-b-adapter
 const rcceRoutes = require('../rcce/rcce.routes');
 const translatorRoutes = require('../localization/translator.routes');
 const cctvRoutes = require('../cctv/cctv.routes');
+const paymentRoutes = require('../payments/payment.routes');
 const { MODULE_REGISTRY } = require('../config/constants');
 const { config } = require('../config/env');
 
@@ -78,6 +79,7 @@ router.use('/onboarding', onboardingRoutes);
 router.use('/rcce', rcceRoutes);
 router.use('/translator', translatorRoutes);
 router.use('/cctv', cctvRoutes);
+router.use('/payments', paymentRoutes);
 // Hidden Developer Control Center & Layer A Central Control Plane (excluded from tenant/public discovery payloads)
 router.use('/dev-control', developerRoutes);
 router.use('/central-control', centralControlRoutes);
