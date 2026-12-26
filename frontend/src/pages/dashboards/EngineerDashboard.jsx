@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Home, Activity, HardHat, Box, Wrench, Video, ArrowRight, Gauge, Truck, Camera, ShieldCheck, AlertTriangle, MapPin } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import { KpiStatGrid, AnalyticsOverviewCard, QuickActionsCard, SystemStatusCard, BottomActivityRow } from '../../components/DashboardOverviewWidgets';
@@ -35,6 +35,7 @@ const NAV = [
 ];
 
 export default function EngineerDashboard() {
+  const navigate = useNavigate();
   const { tab, setTab, homePath, homeTab, currentUrl } = useDashboardModuleRoute({
     basePath: '/dashboard/engineer',
     homeTab: 'home',
@@ -44,7 +45,7 @@ export default function EngineerDashboard() {
   const [faults, setFaults] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [loadErr, setLoadErr] = useState('');
-  const { data: machinesRes } = useLiveQuery(() => apiRequest('/machines'), {
+  const { data: machinesRes, error: machinesErr } = useLiveQuery(() => apiRequest('/machines'), {
     socketNamespace: '/telemetry',
     socketEvents: ['tenant:machine-registered', 'telemetry:scan-completed', 'telemetry:heavy-safety-alert', 'telemetry:repair-verified'],
     initialData: { machines: [] }
@@ -110,7 +111,11 @@ export default function EngineerDashboard() {
       homePath={homePath}
       machines={machines}
     >
-      {loadErr && <div className="p-3 rounded-lg bg-red-500/15 border border-red-500/40 text-xs text-red-200">{loadErr}</div>}
+      {(loadErr || machinesErr) && (
+        <div className="p-3 rounded-lg bg-red-500/15 border border-red-500/40 text-xs text-red-200">
+          {loadErr || machinesErr}
+        </div>
+      )}
 
       {tab === 'home' && (
         <div className="space-y-6">
@@ -146,7 +151,7 @@ export default function EngineerDashboard() {
                 sub: 'Engineering Notifications',
                 icon: Activity,
                 accent: 'gold',
-                onClick: () => setTab('consultation')
+                onClick: () => navigate('/dashboard/notifications', { state: { from: currentUrl } })
               }
             ]}
           />
@@ -209,11 +214,34 @@ export default function EngineerDashboard() {
           description="No vehicles or heavy machines are registered in your organization yet. Once your Organization Administrator registers a machine, live diagnostics appear here automatically."
         />
       )}
-      {tab !== 'home' && selectedMachineId && (
-        <div className="flex justify-end">
-          <Link to={`/dashboard/machines/${selectedMachineId}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1.5 px-3 text-xs">
-            Open Selected Machine Details Page <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+      {tab !== 'home' && machines.length > 0 && (
+        <div className="gbs-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+          {['heavy', 'anatomy', 'repair', 'consultation'].includes(tab) ? (
+            <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
+              <span className="font-bold text-white shrink-0">Active Machine:</span>
+              <select
+                aria-label="Select Active Engineering Machine"
+                value={selectedMachineId}
+                onChange={(e) => setSelectedMachineId(e.target.value)}
+                className="gbs-input max-w-md py-1.5 text-xs"
+              >
+                {machines.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.manufacturer_name} {m.model_name} ({m.production_year}) — {m.vin_or_serial}{m.registration_plate ? ` [${m.registration_plate}]` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <span className="text-slate-400">
+              Active Machine: <strong className="text-white">{selectedMachine ? `${selectedMachine.manufacturer_name} ${selectedMachine.model_name} (${selectedMachine.vin_or_serial})` : 'None'}</strong>
+            </span>
+          )}
+          {selectedMachineId && (
+            <Link to={`/dashboard/machines/${selectedMachineId}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1.5 px-3 text-xs shrink-0">
+              Open Selected Machine Details Page <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          )}
         </div>
       )}
       {tab === 'diagnostics' && <CableAndDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
