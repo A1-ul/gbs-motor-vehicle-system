@@ -3,7 +3,7 @@
 const { getPrimaryPool } = require('../config/database');
 const { getHttpMetricsSnapshot } = require('./http-metrics.middleware');
 
-const SECRET_KEY_RE = /(password|secret|token|authorization|cookie|api_key|apikey|totp|credential)/i;
+const SECRET_KEY_RE = /(password|secret|token|authorization|cookie|api_key|apikey|totp|credential|pin|cvv|cvc|card_number|cardnumber|otp|passcode)/i;
 
 function scrubObject(input, depth = 0) {
   if (depth > 4 || input === null || input === undefined) return input;

@@ -7,6 +7,9 @@ function buildIntegrationInventory() {
   const emailConfigured = Boolean(config.integrations.smtp.configured);
   const smsConfigured = Boolean(config.integrations.sms.configured);
   const paystackConfigured = Boolean(config.integrations.payments.paystackConfigured);
+  const hubtelConfigured = Boolean(config.integrations.payments.hubtelConfigured);
+  const mtnMomoConfigured = Boolean(config.integrations.payments.mtnMomoConfigured);
+  const flutterwaveConfigured = Boolean(process.env.FLUTTERWAVE_SECRET_KEY);
   const stripeConfigured = Boolean(config.integrations.payments.stripeConfigured);
   const geminiConfigured = Boolean(config.integrations.ai.configured);
   const googleMapsConfigured = Boolean(config.integrations.maps.googleMapsConfigured);
@@ -40,11 +43,39 @@ function buildIntegrationInventory() {
       honestyPolicy: 'Requires HMAC-SHA512 webhook + server-verified transaction amount before marking invoice paid.'
     },
     {
+      adapter: 'HUBTEL_MOMO_PAYMENTS',
+      provider: 'hubtel',
+      configured: hubtelConfigured,
+      status: hubtelConfigured ? 'CONFIGURED' : 'UNCONFIGURED',
+      honestyPolicy: 'Dispatches Ghana Mobile Money (MTN/Telecel/AT) prompts via Hubtel only when live merchant credentials exist.'
+    },
+    {
+      adapter: 'MTN_MOMO_DIRECT',
+      provider: 'mtn_momo',
+      configured: mtnMomoConfigured,
+      status: mtnMomoConfigured ? 'CONFIGURED' : 'UNCONFIGURED',
+      honestyPolicy: 'Direct MTN MoMo Collections API requires live subscription key & API user; never simulates MoMo approval.'
+    },
+    {
+      adapter: 'FLUTTERWAVE_PAYMENTS',
+      provider: 'flutterwave',
+      configured: flutterwaveConfigured,
+      status: flutterwaveConfigured ? 'CONFIGURED' : 'UNCONFIGURED',
+      honestyPolicy: 'Requires live Flutterwave secret key and signed webhook verification before settlement.'
+    },
+    {
       adapter: 'STRIPE_PAYMENTS',
       provider: 'stripe',
       configured: stripeConfigured,
       status: stripeConfigured ? 'CONFIGURED' : 'UNCONFIGURED',
       honestyPolicy: 'Requires signed Stripe webhook settlement before tenant activation.'
+    },
+    {
+      adapter: 'BANK_AGENT_MOMO_VERIFICATION',
+      provider: 'gbs_finance_verification',
+      configured: true,
+      status: 'AUTHORITY_SEPARATED_REVIEW_ACTIVE',
+      honestyPolicy: 'Manual bank transfers & Agent MoMo submissions stay UNDER_REVIEW until an authorized reviewer verifies settlement.'
     },
     {
       adapter: 'AI_VISION_AUDIO_GEMINI',

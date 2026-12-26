@@ -68,6 +68,20 @@ function createMethodGuardMiddleware(v1Router) {
     if (allowed.length > 0 && !allowed.includes(method)) {
       const cat = resolveCatalogueEntry('METHOD_NOT_ALLOWED', 405);
       res.setHeader('Allow', allowed.join(', '));
+      const isInternalProbe = Boolean(req.headers && req.headers['x-gbs-http-matrix-probe'] === '1');
+      if (!isInternalProbe) {
+        recordReliabilityError({
+          requestId: req.requestId || null,
+          sourceLayer: 'BACKEND',
+          httpMethod: method,
+          requestPath: req.originalUrl || req.path,
+          httpStatus: 405,
+          errorCode: cat.code,
+          category: cat.category,
+          message: `HTTP method ${method} is not allowed. Allowed: ${allowed.join(', ')}`,
+          clientContext: { allowedMethods: allowed }
+        }).catch(() => {});
+      }
       return res.status(405).json({
         success: false,
         code: cat.code,
