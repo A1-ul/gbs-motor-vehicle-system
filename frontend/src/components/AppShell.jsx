@@ -585,7 +585,7 @@ export default function AppShell({
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#48060E]/92 via-[#6B0D18]/78 to-[#48060E]/35 flex items-end p-4 sm:px-6">
             <div>
               <span className="gbs-keep-white inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#D49A2A] text-[#28050A] uppercase tracking-wide mb-1">
-                {user?.organizationName || (demoSandbox ? 'Isolated Demo Sandbox' : 'Verified Organization')}
+                {user?.tenantName || user?.organizationName || (demoSandbox ? 'Isolated Demo Sandbox' : 'Verified Organization')}
               </span>
               <h3 className="gbs-keep-white text-lg sm:text-xl font-extrabold text-white leading-tight">{title}</h3>
               <p className="gbs-keep-white text-xs text-[#FCE8B2] max-w-2xl truncate">{subtitle}</p>

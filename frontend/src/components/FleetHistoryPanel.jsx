@@ -10,15 +10,18 @@ export default function FleetHistoryPanel() {
   const [data, setData] = useState(null);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
+    setErr('');
     try {
       const q = search.trim() ? `?search=${encodeURIComponent(search.trim())}` : '';
       const res = await apiRequest(`/engineering/fleet/history${q}`);
       setData(res);
-    } catch {
+    } catch (e) {
       setData(null);
+      setErr(e.message || 'Unable to load fleet service history.');
     } finally {
       setLoading(false);
     }
@@ -33,6 +36,7 @@ export default function FleetHistoryPanel() {
 
   return (
     <div className="space-y-5 text-xs">
+      {err && <div className="p-3 rounded-lg bg-red-500/15 border border-red-500/40 text-red-200">{err}</div>}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <div className="gbs-panel p-3"><div className="text-slate-400">Fleet Machines</div><div className="text-lg font-extrabold text-white">{s.totalMachines ?? 0}</div></div>
         <div className="gbs-panel p-3"><div className="text-slate-400">Active Faults</div><div className="text-lg font-extrabold text-amber-300">{s.totalActiveFaults ?? 0}</div></div>

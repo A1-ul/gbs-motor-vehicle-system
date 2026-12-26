@@ -162,7 +162,7 @@ export default function SubscriptionDetailPage() {
         { label: 'Admin Dashboard', to: '/dashboard/admin' },
         { label: 'Subscription & Billing' }
       ]}
-      fallbackTo="/dashboard/admin?tab=billing"
+      fallbackTo="/dashboard/admin/billing"
       loading={loading}
       error={err}
       isEmpty={!loading && !subInfo?.tenant}

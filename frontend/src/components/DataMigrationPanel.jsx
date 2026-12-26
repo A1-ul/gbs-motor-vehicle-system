@@ -16,9 +16,13 @@ export default function DataMigrationPanel() {
   const [err, setErr] = useState('');
 
   const loadJobs = async () => {
-    const res = await apiRequest('/migrations/jobs').catch(() => ({ jobs: [] }));
-    setJobs(res.jobs || []);
-    setQueueHealth(res.queueHealth || null);
+    try {
+      const res = await apiRequest('/migrations/jobs');
+      setJobs(res.jobs || []);
+      setQueueHealth(res.queueHealth || null);
+    } catch (e) {
+      setErr(e.message || 'Unable to load data migration jobs.');
+    }
   };
 
   useEffect(() => {

@@ -62,55 +62,78 @@ export default function AdminDashboard() {
   const [err, setErr] = useState('');
 
   const loadRoleCountsAndUsers = async (roleFilter = '') => {
-    const [rc, u] = await Promise.all([
-      apiRequest('/users/role-counts').catch(() => null),
-      apiRequest(`/users${roleFilter ? `?role=${encodeURIComponent(roleFilter)}` : ''}`).catch(() => ({ users: [] }))
-    ]);
-    setRoleCounts(rc);
-    setUsers(u.users || []);
-  };
-
-  const loadMachines = async () => {
-    const [m, c] = await Promise.all([
-      apiRequest('/machines').catch(() => ({ machines: [] })),
-      apiRequest('/machines/catalog').catch(() => ({ generations: [] }))
-    ]);
-    setMachines(m.machines || []);
-    setCatalog(c.generations || []);
-    if (m.machines?.[0] && !selectedMachineId) setSelectedMachineId(m.machines[0].id);
-    if (c.generations?.[0] && !newMachine.generationId) {
-      setNewMachine((p) => ({ ...p, generationId: c.generations[0].id }));
+    try {
+      const [rc, u] = await Promise.all([
+        apiRequest('/users/role-counts'),
+        apiRequest(`/users${roleFilter ? `?role=${encodeURIComponent(roleFilter)}` : ''}`)
+      ]);
+      setRoleCounts(rc);
+      setUsers(u.users || []);
+    } catch (e) {
+      setErr(e.message || 'Unable to load staff directory and role counts.');
     }
   };
 
-  useEffect(() => {
-    loadRoleCountsAndUsers(selectedRoleDrop);
-    loadMachines();
+  const loadMachines = async () => {
+    try {
+      const [m, c] = await Promise.all([
+        apiRequest('/machines'),
+        apiRequest('/machines/catalog')
+      ]);
+      setMachines(m.machines || []);
+      setCatalog(c.generations || []);
+      if (m.machines?.[0] && !selectedMachineId) setSelectedMachineId(m.machines[0].id);
+      if (c.generations?.[0] && !newMachine.generationId) {
+        setNewMachine((p) => ({ ...p, generationId: c.generations[0].id }));
+      }
+    } catch (e) {
+      setErr(e.message || 'Unable to load organization fleet and catalog.');
+    }
+  };
+
+  const loadSubscriptionAndAudit = () => {
     apiRequest('/tenants/me/subscription')
       .then((res) => {
         setSubInfo(res);
         setSubErr('');
       })
       .catch((e) => setSubErr(e.message || 'Unable to load subscription details.'));
-    apiRequest('/audit').then((r) => setAuditLogs(r.auditLogs || [])).catch(() => {});
-    apiRequest('/notifications').then((r) => setNotifications(r.notifications || [])).catch(() => {});
+    apiRequest('/audit')
+      .then((r) => setAuditLogs(r.auditLogs || []))
+      .catch((e) => setErr((prev) => prev || e.message || 'Unable to load audit logs.'));
+    apiRequest('/notifications')
+      .then((r) => setNotifications(r.notifications || []))
+      .catch((e) => setErr((prev) => prev || e.message || 'Unable to load notifications.'));
+  };
+
+  useEffect(() => {
+    loadRoleCountsAndUsers(selectedRoleDrop);
+    loadMachines();
+    loadSubscriptionAndAudit();
 
     const sock = connectNamespace('/telemetry', false);
     const onStaffRegistered = () => {
       loadRoleCountsAndUsers(selectedRoleDrop);
-      apiRequest('/audit').then((r) => setAuditLogs(r.auditLogs || [])).catch(() => {});
-      apiRequest('/notifications').then((r) => setNotifications(r.notifications || [])).catch(() => {});
+      loadSubscriptionAndAudit();
     };
     const onMachineUpdated = () => {
       loadMachines();
+      loadSubscriptionAndAudit();
+    };
+    const onPaymentUpdated = () => {
+      loadSubscriptionAndAudit();
     };
     sock.on('tenant:user-registered', onStaffRegistered);
     sock.on('tenant:machine-registered', onMachineUpdated);
     sock.on('telemetry:repair-verified', onMachineUpdated);
+    sock.on('billing:payment-successful', onPaymentUpdated);
+    sock.on('rcce:domain-event', onPaymentUpdated);
     return () => {
       sock.off('tenant:user-registered', onStaffRegistered);
       sock.off('tenant:machine-registered', onMachineUpdated);
       sock.off('telemetry:repair-verified', onMachineUpdated);
+      sock.off('billing:payment-successful', onPaymentUpdated);
+      sock.off('rcce:domain-event', onPaymentUpdated);
       sock.disconnect();
     };
   }, [selectedRoleDrop]);

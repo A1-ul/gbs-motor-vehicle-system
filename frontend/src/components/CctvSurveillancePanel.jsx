@@ -133,7 +133,11 @@ export default function CctvSurveillancePanel({ machines = [] }) {
         setActiveFeedId(res.feed.id);
       }
       await loadData();
-    } catch (_) {}
+      return true;
+    } catch (e) {
+      setErrMsg(e.message || 'Unable to register CCTV camera feed on server.');
+      return false;
+    }
   };
 
   const startLiveCamera = async () => {

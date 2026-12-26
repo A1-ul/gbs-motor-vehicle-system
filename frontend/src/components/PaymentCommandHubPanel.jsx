@@ -14,6 +14,7 @@ import {
   Receipt
 } from 'lucide-react';
 import { apiRequest, downloadProtectedFile } from '../services/api';
+import { connectNamespace } from '../services/socket';
 import EmptyState from './EmptyState';
 
 const STATUS_BADGE = {
@@ -129,6 +130,19 @@ export default function PaymentCommandHubPanel({
 
   useEffect(() => {
     loadAll();
+    const sock = connectNamespace('/telemetry', false);
+    const onLivePayment = (evt) => {
+      if (!evt || !evt.sourceModule || evt.sourceModule === 'PAYMENT_ENGINE') {
+        loadAll();
+      }
+    };
+    sock.on('billing:payment-successful', onLivePayment);
+    sock.on('rcce:domain-event', onLivePayment);
+    return () => {
+      sock.off('billing:payment-successful', onLivePayment);
+      sock.off('rcce:domain-event', onLivePayment);
+      sock.disconnect();
+    };
   }, [loadAll]);
 
   const providers = channelsData?.providers || [];
