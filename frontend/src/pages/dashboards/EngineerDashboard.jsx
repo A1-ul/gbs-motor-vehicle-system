@@ -12,11 +12,13 @@ import EngineeringExpansionPanel from '../../components/EngineeringExpansionPane
 import FleetHistoryPanel from '../../components/FleetHistoryPanel';
 import AiMediaDiagnosticsPanel from '../../components/AiMediaDiagnosticsPanel';
 import AttendanceClockPanel from '../../components/AttendanceClockPanel';
+import CctvSurveillancePanel from '../../components/CctvSurveillancePanel';
 import EmptyState from '../../components/EmptyState';
 import { useLiveQuery } from '../../hooks/useLiveQuery';
 import { useDashboardModuleRoute } from '../../hooks/useDashboardModuleRoute';
 import { useDashboardContextState } from '../../hooks/useListState';
 import { apiRequest } from '../../services/api';
+import { connectNamespace } from '../../services/socket';
 
 const NAV = [
   { id: 'home', label: 'Home Overview', icon: Home },
@@ -28,7 +30,8 @@ const NAV = [
   { id: 'anatomy', label: '3D Vehicle Digital Twin', icon: Box },
   { id: 'repair', label: 'Repairs & PDF Reports', icon: Wrench },
   { id: 'consultation', label: 'Live Video Consultations', icon: Video },
-  { id: 'attendance', label: 'Attendance & Clock-In', icon: MapPin }
+  { id: 'attendance', label: 'Attendance & Clock-In', icon: MapPin },
+  { id: 'cctv', label: 'Workshop CCTV', icon: Video }
 ];
 
 export default function EngineerDashboard() {
@@ -51,16 +54,31 @@ export default function EngineerDashboard() {
     if (machines[0] && !selectedMachineId) setSelectedMachineId(machines[0].id);
   }, [machines, selectedMachineId]);
 
-  useEffect(() => {
+  const loadFaultsAndAlerts = () => {
     apiRequest('/notifications').then((r) => setNotifications(r.notifications || [])).catch(() => {});
-  }, []);
-
-  useEffect(() => {
     if (!selectedMachineId) {
       setFaults([]);
       return;
     }
-    apiRequest(`/diagnostics/faults?machineId=${selectedMachineId}`).then((r) => setFaults(r.faults || [])).catch(() => setFaults([]));
+    apiRequest(`/diagnostics/faults?machineId=${selectedMachineId}`)
+      .then((r) => setFaults(r.faults || []))
+      .catch(() => setFaults([]));
+  };
+
+  useEffect(() => {
+    loadFaultsAndAlerts();
+  }, [selectedMachineId]);
+
+  useEffect(() => {
+    const sock = connectNamespace('/telemetry', false);
+    const refresh = () => loadFaultsAndAlerts();
+    sock.on('telemetry:repair-verified', refresh);
+    sock.on('tenant:machine-registered', refresh);
+    return () => {
+      sock.off('telemetry:repair-verified', refresh);
+      sock.off('tenant:machine-registered', refresh);
+      sock.disconnect();
+    };
   }, [selectedMachineId]);
 
   const selectedMachine = machines.find((m) => m.id === selectedMachineId) || machines[0] || null;
@@ -192,6 +210,7 @@ export default function EngineerDashboard() {
       {tab === 'repair' && <RepairAndVerificationPanel machineId={selectedMachineId} canCertifyReport={true} />}
       {tab === 'consultation' && <ConsultationMeshPanel machineId={selectedMachineId} canHost={true} />}
       {tab === 'attendance' && <AttendanceClockPanel />}
+      {tab === 'cctv' && <CctvSurveillancePanel machines={machines} />}
     </AppShell>
   );
 }

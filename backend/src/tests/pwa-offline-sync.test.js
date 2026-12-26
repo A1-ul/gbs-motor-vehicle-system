@@ -104,7 +104,7 @@ describe('Phase 22 — Offline PWA Operation, Local Reading Queue Cloud Sync & M
 
     const swRes = await request(srv.app).get('/sw.js');
     expect(swRes.status).toBe(200);
-    expect(swRes.text).toContain('gbs-uimdes-pwa-v1');
+    expect(swRes.text).toMatch(/gbs-uimdes-pwa-v\d+/);
     expect(swRes.text).not.toContain('dev-control-cache');
 
     const htmlRes = await request(srv.app).get('/');

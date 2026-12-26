@@ -214,7 +214,18 @@ async function loginUser({ tenantCode = null, roleCode = null, email, password, 
     throw createHttpError(403, 'ACCOUNT_NOT_ACTIVE', `Your account is currently ${user.account_status}. Contact your organization administrator.`);
   }
 
-  if (tenant.is_locked || ['SUSPENDED', 'LOCKED', 'CANCELLED', 'ARCHIVED', 'TRIAL_EXPIRED'].includes(tenant.status)) {
+  const PENDING_APPROVAL_TENANT_STATUSES = ['PENDING', 'VERIFICATION_REQUIRED', 'APPROVED', 'PROVISIONING'];
+  const ACTIVE_TENANT_STATUSES = ['ACTIVE_TRIAL', 'TRIAL_EXPIRING', 'ACTIVE_PAID', 'GRACE_PERIOD'];
+
+  if (PENDING_APPROVAL_TENANT_STATUSES.includes(tenant.status)) {
+    throw createHttpError(
+      403,
+      'TENANT_DEVELOPER_APPROVAL_REQUIRED',
+      `Your organization (${tenant.name}) is currently ${tenant.status}. Platform Developer approval is strictly required before Administrator and staff access is unlocked 100%.`
+    );
+  }
+
+  if (tenant.is_locked || !ACTIVE_TENANT_STATUSES.includes(tenant.status)) {
     throw createHttpError(403, 'TENANT_ACCESS_RESTRICTED', `Organization access is restricted (status: ${tenant.status}).`);
   }
 
@@ -282,9 +293,15 @@ async function refreshSession({ refreshToken, deviceFingerprint, ipAddress, user
     throw createHttpError(401, 'INVALID_REFRESH_TOKEN', 'Refresh session is invalid, expired, or revoked.');
   }
 
-  if (session.approval_status !== 'APPROVED' || session.account_status !== 'ACTIVE' || session.tenant_locked) {
+  const ACTIVE_TENANT_STATUSES = ['ACTIVE_TRIAL', 'TRIAL_EXPIRING', 'ACTIVE_PAID', 'GRACE_PERIOD'];
+  if (
+    session.approval_status !== 'APPROVED' ||
+    session.account_status !== 'ACTIVE' ||
+    session.tenant_locked ||
+    !ACTIVE_TENANT_STATUSES.includes(session.tenant_status)
+  ) {
     await repo.revokeSessionById(session.id);
-    throw createHttpError(403, 'SESSION_REVOKED_STATUS_CHANGED', 'Account or organization status is no longer active.');
+    throw createHttpError(403, 'SESSION_REVOKED_STATUS_CHANGED', 'Account or organization status is no longer active or awaiting Developer approval.');
   }
 
   await repo.revokeSessionById(session.id);

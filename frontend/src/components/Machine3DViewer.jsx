@@ -9,16 +9,21 @@ export default function Machine3DViewer({ machineId }) {
   const [modelData, setModelData] = useState(null);
   const [selectedComp, setSelectedComp] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [loadErr, setLoadErr] = useState('');
 
   useEffect(() => {
     if (!machineId) return;
     setLoading(true);
+    setLoadErr('');
     apiRequest(`/anatomy/machines/${machineId}/3d-model`)
       .then((res) => {
         setModelData(res);
         if (res?.components?.[0]) setSelectedComp(res.components[0]);
       })
-      .catch(() => setModelData(null))
+      .catch((e) => {
+        setModelData(null);
+        setLoadErr(e.message || 'Unable to load 3D digital twin geometry.');
+      })
       .finally(() => setLoading(false));
   }, [machineId]);
 
@@ -257,6 +262,7 @@ export default function Machine3DViewer({ machineId }) {
         </div>
       )}
 
+      {loadErr && <div className="p-3 rounded-lg bg-red-500/15 border border-red-500/40 text-xs text-red-200">{loadErr}</div>}
       {loading && <div className="text-xs text-slate-400">Synchronizing 3D geometry...</div>}
     </div>
   );

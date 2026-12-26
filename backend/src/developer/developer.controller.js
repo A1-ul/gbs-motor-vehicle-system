@@ -646,6 +646,46 @@ async function updatePortfolioProject(req, res, next) {
   }
 }
 
+async function getSourceConfidentialityPosture(_req, res, next) {
+  try {
+    const sourceSvc = require('./source-confidentiality.service');
+    res.status(200).json({ success: true, posture: sourceSvc.getConfidentialityPostureSummary() });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function unlockSourceCodeVault(req, res, next) {
+  try {
+    const sourceSvc = require('./source-confidentiality.service');
+    const out = await sourceSvc.unlockDeveloperSourceVault({
+      developer: req.developer,
+      password: req.body?.password,
+      ipAddress: req.ip,
+      deviceFingerprint: req.body?.deviceFingerprint || req.headers['x-device-fingerprint'] || 'web-console-workstation',
+      userAgent: req.headers['user-agent'] || null
+    });
+    res.status(200).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getSourceCodeManifest(req, res, next) {
+  try {
+    const sourceSvc = require('./source-confidentiality.service');
+    const unlockToken = req.headers['x-gbs-source-unlock-token'] || req.query.unlockToken || '';
+    const data = sourceSvc.getProtectedSourceManifest({
+      developer: req.developer,
+      unlockToken,
+      filePath: req.query.file || null
+    });
+    res.status(200).json({ success: true, ...data });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   login,
   lockoutStatus,
@@ -706,5 +746,8 @@ module.exports = {
   listReliabilityErrors,
   resolveReliabilityError,
   listPortfolio,
-  updatePortfolioProject
+  updatePortfolioProject,
+  getSourceConfidentialityPosture,
+  unlockSourceCodeVault,
+  getSourceCodeManifest
 };

@@ -1,6 +1,6 @@
 {
-  "totalRequirements": 129,
-  "satisfiedCount": 129,
+  "totalRequirements": 131,
+  "satisfiedCount": 131,
   "pendingCount": 0,
   "requirements": {
     "REQ-001": {
@@ -646,6 +646,16 @@
     "REQ-129": {
       "phase": 91,
       "title": "34 Paired SQL Migrations/Rollbacks, .build/ CP-091 Reconciliation & Live Cloud CI/Render Verification",
+      "status": "COMPLETE"
+    },
+    "REQ-130": {
+      "phase": 92,
+      "title": "Times New Roman Deeper-Ink Standard Typography & PWA Auto-Upgrade Detection",
+      "status": "COMPLETE"
+    },
+    "REQ-131": {
+      "phase": 92,
+      "title": "Working System 12-Phase / 20-Layer / 13-Condition Live Verification Endpoint (/health/working-system)",
       "status": "COMPLETE"
     }
   },

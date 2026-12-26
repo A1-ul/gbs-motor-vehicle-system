@@ -2,7 +2,7 @@
  * Enables offline app-shell loading, cached OEM reference catalogs/guides,
  * and smooth recovery when workshop tablets/phones go offline and reconnect.
  */
-const CACHE_NAME = 'gbs-uimdes-pwa-v1';
+const CACHE_NAME = 'gbs-uimdes-pwa-v2';
 const APP_SHELL_URLS = [
   '/',
   '/index.html',
@@ -34,6 +34,12 @@ self.addEventListener('activate', (event) => {
       Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('fetch', (event) => {

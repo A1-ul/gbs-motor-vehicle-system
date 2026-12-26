@@ -39,7 +39,7 @@ function getDevBrowserFingerprint() {
   try {
     const existing = localStorage.getItem('gbs_dev_browser_fp');
     if (existing) return existing;
-    const generated = `GBS-DEV-BROWSER-${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
+    const generated = `GBS-DEV-BROWSER-${(globalThis.crypto?.randomUUID?.() || String(Date.now())).replace(/-/g, '').slice(0, 10).toUpperCase()}`;
     localStorage.setItem('gbs_dev_browser_fp', generated);
     return generated;
   } catch (_) {
@@ -114,17 +114,14 @@ export default function HiddenDeveloperPortal() {
   const loadDeveloperData = useCallback(async () => {
     setLoadingData(true);
     try {
-      const [
-        envRes, sumRes, tenRes, usrRes, onlineRes, intrusionRes, supportRes, cdRes, anaRes, locRes,
-        telRes, maintRes, crashRes, depRes, bkRes, audRes, logRes, devRes
-      ] = await Promise.all([
+      const settled = await Promise.allSettled([
         apiRequest('/dev-control/environment', { isDeveloper: true }),
         apiRequest('/dev-control/tenants/summary', { isDeveloper: true }),
         apiRequest('/dev-control/tenants', { isDeveloper: true }),
-        apiRequest('/dev-control/users?limit=250', { isDeveloper: true }).catch(() => ({ users: [] })),
-        apiRequest('/dev-control/users/online', { isDeveloper: true }).catch(() => ({ onlineUsers: [] })),
-        apiRequest('/dev-control/security/intrusion-attempts?limit=50', { isDeveloper: true }).catch(() => ({ attempts: [] })),
-        apiRequest('/dev-control/support/overview', { isDeveloper: true }).catch(() => ({ messages: [], calls: [], tenantAdmins: [] })),
+        apiRequest('/dev-control/users?limit=250', { isDeveloper: true }),
+        apiRequest('/dev-control/users/online', { isDeveloper: true }),
+        apiRequest('/dev-control/security/intrusion-attempts?limit=50', { isDeveloper: true }),
+        apiRequest('/dev-control/support/overview', { isDeveloper: true }),
         apiRequest('/dev-control/countdowns', { isDeveloper: true }),
         apiRequest('/dev-control/analytics', { isDeveloper: true }),
         apiRequest('/dev-control/locations', { isDeveloper: true }),
@@ -137,6 +134,37 @@ export default function HiddenDeveloperPortal() {
         apiRequest('/dev-control/logs?limit=100', { isDeveloper: true }),
         apiRequest('/dev-control/devices', { isDeveloper: true })
       ]);
+
+      const unwrap = (idx, fallback = {}) => (
+        settled[idx].status === 'fulfilled' ? (settled[idx].value || fallback) : fallback
+      );
+      const failedStreams = settled
+        .map((r, i) => (r.status === 'rejected' ? `stream#${i + 1}: ${r.reason?.message || 'failed'}` : null))
+        .filter(Boolean);
+      if (failedStreams.length > 0) {
+        setErr(`Developer telemetry warning (${failedStreams.length} stream(s)): ${failedStreams[0]}`);
+      } else {
+        setErr('');
+      }
+
+      const envRes = unwrap(0);
+      const sumRes = unwrap(1);
+      const tenRes = unwrap(2, { tenants: [] });
+      const usrRes = unwrap(3, { users: [] });
+      const onlineRes = unwrap(4, { onlineUsers: [] });
+      const intrusionRes = unwrap(5, { attempts: [] });
+      const supportRes = unwrap(6, { messages: [], calls: [], tenantAdmins: [] });
+      const cdRes = unwrap(7, { tenants: [] });
+      const anaRes = unwrap(8, { analytics: null });
+      const locRes = unwrap(9, null);
+      const telRes = unwrap(10, null);
+      const maintRes = unwrap(11);
+      const crashRes = unwrap(12, { crashReports: [] });
+      const depRes = unwrap(13, null);
+      const bkRes = unwrap(14, { backups: [] });
+      const audRes = unwrap(15);
+      const logRes = unwrap(16, { logs: [] });
+      const devRes = unwrap(17, { devices: [] });
 
       setEnvInfo(envRes.environment || null);
       setConsoleData({ summary: sumRes.summary, tenants: tenRes.tenants || [] });
@@ -189,6 +217,7 @@ export default function HiddenDeveloperPortal() {
     sock.on('developer:onboarding-provisioned', onLiveUpdate);
     sock.on('developer:support-message', onLiveUpdate);
     sock.on('developer:support-call-incoming', onSupportCallIncoming);
+    sock.on('developer:intrusion-alert', onLiveUpdate);
     return () => {
       sock.off('developer:tenant-registered', onLiveUpdate);
       sock.off('developer:tenant-updated', onLiveUpdate);
@@ -199,6 +228,7 @@ export default function HiddenDeveloperPortal() {
       sock.off('developer:onboarding-provisioned', onLiveUpdate);
       sock.off('developer:support-message', onLiveUpdate);
       sock.off('developer:support-call-incoming', onSupportCallIncoming);
+      sock.off('developer:intrusion-alert', onLiveUpdate);
       sock.disconnect();
     };
   }, [devSession, loadDeveloperData]);
@@ -234,26 +264,63 @@ export default function HiddenDeveloperPortal() {
     return () => clearInterval(t);
   }, [lockoutState.locked]);
 
+  const captureIntruderSnapshotSilent = async () => {
+    let stream = null;
+    try {
+      if (!navigator?.mediaDevices?.getUserMedia) return null;
+      stream = await Promise.race([
+        navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('CAMERA_TIMEOUT')), 2200))
+      ]);
+      const video = document.createElement('video');
+      video.muted = true;
+      video.playsInline = true;
+      video.srcObject = stream;
+      await video.play().catch(() => {});
+      await new Promise((resolve) => setTimeout(resolve, 180));
+      const w = video.videoWidth || 640;
+      const h = video.videoHeight || 480;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, w, h);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+      return dataUrl && dataUrl.length <= 650000 ? dataUrl : null;
+    } catch (_) {
+      return null;
+    } finally {
+      if (stream) {
+        stream.getTracks().forEach((t) => t.stop());
+      }
+    }
+  };
+
   const handleLogin = async (e) => {
     e.preventDefault();
     if (lockoutState.locked) return;
     setErr('');
 
-    let gpsCoords = { gpsLatitude: null, gpsLongitude: null };
-    try {
-      if (navigator.permissions && navigator.geolocation) {
-        const geoPerm = await navigator.permissions.query({ name: 'geolocation' });
-        if (geoPerm.state === 'granted') {
-          gpsCoords = await new Promise((resolve) => {
-            navigator.geolocation.getCurrentPosition(
-              (pos) => resolve({ gpsLatitude: pos.coords.latitude, gpsLongitude: pos.coords.longitude }),
-              () => resolve({ gpsLatitude: null, gpsLongitude: null }),
-              { timeout: 1500 }
-            );
-          });
-        }
-      }
-    } catch (_) {}
+    const [gpsCoords, capturedImageDataUrl] = await Promise.all([
+      (async () => {
+        try {
+          if (navigator.geolocation) {
+            return await new Promise((resolve) => {
+              navigator.geolocation.getCurrentPosition(
+                (pos) => resolve({ gpsLatitude: pos.coords.latitude, gpsLongitude: pos.coords.longitude }),
+                () => resolve({ gpsLatitude: null, gpsLongitude: null }),
+                { timeout: 1800, enableHighAccuracy: true }
+              );
+            });
+          }
+        } catch (_) {}
+        return { gpsLatitude: null, gpsLongitude: null };
+      })(),
+      captureIntruderSnapshotSilent()
+    ]);
 
     try {
       await loginDeveloper({
@@ -263,7 +330,8 @@ export default function HiddenDeveloperPortal() {
         deviceLabel: 'Developer Web Console',
         trustFirstDevice: true,
         gpsLatitude: gpsCoords.gpsLatitude,
-        gpsLongitude: gpsCoords.gpsLongitude
+        gpsLongitude: gpsCoords.gpsLongitude,
+        capturedImageDataUrl
       });
       // Also seamlessly initialize the Layer A Central Control Plane session using the same permanent credentials
       try {
@@ -562,8 +630,8 @@ export default function HiddenDeveloperPortal() {
             items={[
               {
                 label: 'Total Organizations',
-                value: consoleData?.tenants?.length ?? 0,
-                sub: `${consoleData?.summary?.activeTenants ?? 0} Active · ${consoleData?.summary?.pendingApproval ?? 0} Pending`,
+                value: consoleData?.summary?.total_tenants ?? consoleData?.tenants?.length ?? 0,
+                sub: `${consoleData?.summary?.active_tenants ?? 0} Active · ${consoleData?.summary?.unverified_tenants ?? 0} Pending`,
                 icon: Building2,
                 accent: 'maroon',
                 onClick: () => setActiveTab('tenants')

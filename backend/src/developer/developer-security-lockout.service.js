@@ -1,6 +1,7 @@
 'use strict';
 
 const { getPrimaryPool } = require('../config/database');
+const { getSocketServer } = require('../realtime/socket.server');
 
 const LOCKOUT_DURATION_MS = 30 * 60 * 1000;
 const MAX_FAILED_ATTEMPTS = 2;
@@ -153,6 +154,23 @@ async function recordIntrusionAndEvaluateLockout({
   const remainingSeconds = lockedUntilDate
     ? Math.max(1, Math.ceil((lockedUntilDate.getTime() - Date.now()) / 1000))
     : 0;
+
+  try {
+    const io = getSocketServer();
+    if (io) {
+      io.of('/developer').emit('developer:intrusion-alert', {
+        attempt: {
+          ...insRes.rows[0],
+          gps_latitude: coords.gpsLatitude,
+          gps_longitude: coords.gpsLongitude,
+          has_captured_photo: Boolean(cleanImage)
+        },
+        locked: shouldLock,
+        remainingSeconds,
+        emittedAt: new Date().toISOString()
+      });
+    }
+  } catch (_) {}
 
   return {
     locked: shouldLock,

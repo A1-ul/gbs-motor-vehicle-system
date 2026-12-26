@@ -164,6 +164,11 @@ export default function DeveloperUsersSection({ users = [], onlineUsers = [], in
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
+                  {Number.isFinite(Number(att.gps_latitude)) && Number.isFinite(Number(att.gps_longitude)) && (
+                    <span className="text-[11px] font-mono text-slate-300">
+                      {Number(att.gps_latitude).toFixed(5)}, {Number(att.gps_longitude).toFixed(5)}
+                    </span>
+                  )}
                   {att.google_maps_url && (
                     <a
                       href={att.google_maps_url}
@@ -178,7 +183,8 @@ export default function DeveloperUsersSection({ users = [], onlineUsers = [], in
                     <img
                       src={att.captured_image_data_url}
                       alt="Captured security snapshot"
-                      className="w-10 h-10 rounded-lg object-cover border border-red-500/50"
+                      data-previewable="true"
+                      className="w-12 h-12 rounded-lg object-cover border border-red-500/60 cursor-pointer"
                     />
                   )}
                 </div>

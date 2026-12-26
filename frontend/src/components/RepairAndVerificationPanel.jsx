@@ -10,6 +10,7 @@ export default function RepairAndVerificationPanel({ machineId, canCertifyReport
   const [cases, setCases] = useState([]);
   const [parts, setParts] = useState([]);
   const [reports, setReports] = useState([]);
+  const [firmwareLogs, setFirmwareLogs] = useState([]);
   const [activeWorkflow, setActiveWorkflow] = useState(null);
   const [firmwareVoltage, setFirmwareVoltage] = useState('13.4');
   const [msg, setMsg] = useState('');
@@ -17,16 +18,18 @@ export default function RepairAndVerificationPanel({ machineId, canCertifyReport
 
   const loadAll = async () => {
     if (!machineId) return;
-    const [f, c, p, r] = await Promise.all([
+    const [f, c, p, r, fw] = await Promise.all([
       apiRequest(`/diagnostics/faults?machineId=${machineId}`).catch(() => ({ faults: [] })),
       apiRequest(`/repair/cases?machineId=${machineId}`).catch(() => ({ cases: [] })),
       apiRequest('/parts/catalog').catch(() => ({ parts: [] })),
-      apiRequest(`/reports?machineId=${machineId}`).catch(() => ({ reports: [] }))
+      apiRequest(`/reports?machineId=${machineId}`).catch(() => ({ reports: [] })),
+      apiRequest(`/firmware/machines/${machineId}`).catch(() => ({ updateLogs: [] }))
     ]);
     setFaults(f.faults || []);
     setCases(c.cases || []);
     setParts(p.parts || []);
     setReports(r.reports || []);
+    setFirmwareLogs(fw.updateLogs || []);
   };
 
   useEffect(() => {
@@ -111,6 +114,7 @@ export default function RepairAndVerificationPanel({ machineId, canCertifyReport
         }
       });
       setMsg(`Firmware safety gate PASSED (${res.updateLog.status}) at ${firmwareVoltage}V!`);
+      await loadAll();
     } catch (e) {
       setErr(e.message);
     }
@@ -240,6 +244,18 @@ export default function RepairAndVerificationPanel({ machineId, canCertifyReport
             </div>
             <button onClick={handleFirmwarePrecheck} className="gbs-btn-primary">Validate &amp; Flash</button>
           </div>
+          {firmwareLogs.length > 0 && (
+            <div className="space-y-1.5 pt-2 border-t border-slate-800 max-h-32 overflow-y-auto text-[11px]">
+              {firmwareLogs.slice(0, 5).map((fw) => (
+                <div key={fw.id} className="p-2 rounded bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-2">
+                  <span className="font-mono text-sky-300">{fw.ecu_module_name} · {fw.target_version}</span>
+                  <span className={fw.status === 'APPLIED_VERIFIED' ? 'text-emerald-300 font-bold' : 'text-amber-300 font-bold'}>
+                    {fw.status} ({fw.precheck_battery_voltage_v}V)
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="gbs-panel p-4 space-y-3">

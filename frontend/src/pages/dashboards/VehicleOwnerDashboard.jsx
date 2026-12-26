@@ -10,6 +10,7 @@ import EmptyState from '../../components/EmptyState';
 import { useDashboardModuleRoute } from '../../hooks/useDashboardModuleRoute';
 import { useDashboardContextState } from '../../hooks/useListState';
 import { apiRequest, downloadProtectedFile } from '../../services/api';
+import { connectNamespace } from '../../services/socket';
 
 const NAV = [
   { id: 'summary', label: 'Home & Vehicle Health', icon: Home },
@@ -32,20 +33,20 @@ export default function VehicleOwnerDashboard() {
   const [history, setHistory] = useState([]);
   const [notifications, setNotifications] = useState([]);
 
-  useEffect(() => {
+  const loadMachinesAndAlerts = () => {
     apiRequest('/machines')
       .then((res) => {
         const list = res.machines || [];
         setMachines(list);
-        if (list[0]) {
+        if (list[0] && !selectedMachineId) {
           setSelectedMachineId(list[0].id);
         }
       })
       .catch(() => {});
     apiRequest('/notifications').then((r) => setNotifications(r.notifications || [])).catch(() => {});
-  }, []);
+  };
 
-  useEffect(() => {
+  const loadSelectedVehicleRecords = () => {
     if (!selectedMachineId) {
       setFaults([]);
       setReports([]);
@@ -55,6 +56,29 @@ export default function VehicleOwnerDashboard() {
     apiRequest(`/diagnostics/faults?machineId=${selectedMachineId}`).then((f) => setFaults(f.faults || [])).catch(() => setFaults([]));
     apiRequest(`/reports?machineId=${selectedMachineId}`).then((r) => setReports(r.reports || [])).catch(() => setReports([]));
     apiRequest(`/maintenance/machines/${selectedMachineId}/service-history`).then((h) => setHistory(h.serviceHistory || [])).catch(() => setHistory([]));
+  };
+
+  useEffect(() => {
+    loadMachinesAndAlerts();
+  }, []);
+
+  useEffect(() => {
+    loadSelectedVehicleRecords();
+  }, [selectedMachineId]);
+
+  useEffect(() => {
+    const sock = connectNamespace('/telemetry', false);
+    const refresh = () => {
+      loadMachinesAndAlerts();
+      loadSelectedVehicleRecords();
+    };
+    sock.on('tenant:machine-registered', refresh);
+    sock.on('telemetry:repair-verified', refresh);
+    return () => {
+      sock.off('tenant:machine-registered', refresh);
+      sock.off('telemetry:repair-verified', refresh);
+      sock.disconnect();
+    };
   }, [selectedMachineId]);
 
   const activeIssues = faults.filter((f) => f.status !== 'RESOLVED_VERIFIED');
@@ -134,7 +158,9 @@ export default function VehicleOwnerDashboard() {
                     <span className="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-xs font-bold">{m.diagnostic_status}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2 pt-1">
-                    <div className="text-xs text-slate-400 font-mono">VIN: {m.vin_or_serial} • Health Score: {m.health_score ?? 'Not yet scanned'}%</div>
+                    <div className="text-xs text-slate-400 font-mono">
+                      VIN: {m.vin_or_serial} • Health Score: {m.health_score != null ? `${m.health_score}%` : 'Not yet scanned'}
+                    </div>
                     <Link
                       to={`/dashboard/machines/${m.id}`}
                       state={{ from: currentUrl }}

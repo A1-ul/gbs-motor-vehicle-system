@@ -12,6 +12,15 @@ export default function DeveloperMapSection({ locationsData = null, tenants = []
   const [fenceForm, setFenceForm] = useState({ tenantId: '', name: '', centerLatitude: '5.6037', centerLongitude: '-0.1870', radiusMeters: '5000' });
 
   useEffect(() => {
+    return () => {
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     if (!mapContainerRef.current) return undefined;
     if (!mapRef.current) {
       mapRef.current = L.map(mapContainerRef.current).setView([7.9465, -1.0232], 3);

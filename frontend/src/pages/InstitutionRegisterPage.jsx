@@ -134,6 +134,9 @@ export default function InstitutionRegisterPage() {
                   Tenant Code: <span className="font-mono font-bold text-white">{activeTenantCode}</span>
                 </div>
                 <div>Status: <strong>{result.status || result.tenant?.status}</strong> (Awaiting Platform Developer Verification &amp; Approval)</div>
+                <div className="pt-1 text-emerald-100/90">
+                  Access Gate: Your organization Administrator and staff accounts remain locked until approved &amp; provisioned by the Platform Developer, at which point 100% access unlocks immediately.
+                </div>
               </div>
 
               {/* Real Email & Phone OTP Verification Card (REQ-075) */}

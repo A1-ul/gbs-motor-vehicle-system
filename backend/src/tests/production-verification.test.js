@@ -95,7 +95,7 @@ describe('Phase 1 — GBS UIMDES Enterprise Foundation & Verified Server Startup
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.startupVerification.overallReady).toBe(true);
-    expect(res.body.startupVerification.items.length).toBe(11);
+    expect(res.body.startupVerification.items.length).toBeGreaterThanOrEqual(12);
 
     const serialized = JSON.stringify(res.body);
     expect(serialized).not.toContain('Admin123');

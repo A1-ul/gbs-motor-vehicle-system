@@ -1,17 +1,17 @@
 # GBS UIMDES — Automated Deployment Verification Report
 
-> Generated automatically at `2026-12-24T17:31:37.561Z` by `scripts/deploy-report.js` (REQ-070 & Second Command Section 5.5).
+> Generated automatically at `2026-12-26T09:38:38.507Z` by `scripts/deploy-report.js` (REQ-070 & Second Command Section 5.5).
 
 ## 1. Mandatory 8-Field Automatic Deployment Report
 
 | # | Required Field | Verified Value |
 |---|---|---|
-| 1 | **Completed Changes** | feat(cp080): complete Option A 13-phase Universal AI Voice Engine, external connector, step-up auth & Developer AI Voice monitoring |
+| 1 | **Completed Changes** | feat(CP-087..CP-091): Complete Universal Software Reliability, HTTP Status Matrix (200..504), Root-Cause Error Telemetry, React ErrorBoundary, Integration Honesty & Portfolio Isolation Engine |
 | 2 | **GitHub Push Status** | `COMMITTED_ON_MAIN` |
-| 3 | **Commit ID** | `b2213e2 (b2213e21c10723a1250eec1365f71069883711cf)` on `main` |
+| 3 | **Commit ID** | `09a19ae (09a19ae52f3ae7efc77ab30883bf53b5fd32c6a5)` on `main` |
 | 4 | **Render Deployment Status** | `AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN` (`gbs-motor-vehicle-system` / `srv-dchiillg1s2s73ert8ug`) |
 | 5 | **Frontend Deployment Status** | `COMPILED_READY (2 dist assets)` |
-| 6 | **Backend Deployment Status** | `VERIFIED_LOCAL_OR_CI (migrations=33, pairedRollbacks=33)` |
+| 6 | **Backend Deployment Status** | `VERIFIED_LOCAL_OR_CI (migrations=35, pairedRollbacks=35)` |
 | 7 | **Production Website URL** | https://gbs-motor-vehicle-system.onrender.com |
 | 8 | **Any Errors Encountered** | None |
 
@@ -26,10 +26,10 @@
 
 ## 3. Database Migration & Traceability Safety
 
-- **Forward Migrations:** `33` (latest: `033_staff_id_cards_and_tenant_branding.sql`)
-- **Paired Rollback Scripts (`database/rollbacks/*_down.sql`):** `33` (all paired: `true`)
-- **Build Phases Completed:** `86 / 86`
-- **Core Requirements Complete:** `119 / 119` (Pending: `0`)
+- **Forward Migrations:** `35` (latest: `035_cctv_surveillance_and_intruder_verification.sql`)
+- **Paired Rollback Scripts (`database/rollbacks/*_down.sql`):** `35` (all paired: `true`)
+- **Build Phases Completed:** `92 / 100`
+- **Core Requirements Complete:** `131 / 131` (Pending: `0`)
 
 ## 4. Live Production Probe Details
 

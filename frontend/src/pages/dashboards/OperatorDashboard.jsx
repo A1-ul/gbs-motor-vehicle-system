@@ -8,10 +8,12 @@ import HeavyDutyPanel from '../../components/HeavyDutyPanel';
 import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
 import AiMediaDiagnosticsPanel from '../../components/AiMediaDiagnosticsPanel';
 import AttendanceClockPanel from '../../components/AttendanceClockPanel';
+import CctvSurveillancePanel from '../../components/CctvSurveillancePanel';
 import EmptyState from '../../components/EmptyState';
 import { useDashboardModuleRoute } from '../../hooks/useDashboardModuleRoute';
 import { useDashboardContextState } from '../../hooks/useListState';
 import { apiRequest } from '../../services/api';
+import { connectNamespace } from '../../services/socket';
 
 const NAV = [
   { id: 'safety', label: 'Home & Safety Status', icon: Home },
@@ -19,7 +21,8 @@ const NAV = [
   { id: 'aiMedia', label: 'Photo / Sound AI Check', icon: Camera },
   { id: 'heavy', label: 'Pre-Operation Heavy Check', icon: HardHat },
   { id: 'consultation', label: 'Emergency Video Help', icon: Video },
-  { id: 'attendance', label: 'Attendance & Clock-In', icon: MapPin }
+  { id: 'attendance', label: 'Attendance & Clock-In', icon: MapPin },
+  { id: 'cctv', label: 'Workshop CCTV', icon: Video }
 ];
 
 export default function OperatorDashboard() {
@@ -33,20 +36,20 @@ export default function OperatorDashboard() {
   const [faults, setFaults] = useState([]);
   const [notifications, setNotifications] = useState([]);
 
-  useEffect(() => {
+  const loadMachinesAndAlerts = () => {
     apiRequest('/machines')
       .then((res) => {
         const list = res.machines || [];
         setMachines(list);
-        if (list[0]) {
+        if (list[0] && !selectedMachineId) {
           setSelectedMachineId(list[0].id);
         }
       })
       .catch(() => {});
     apiRequest('/notifications').then((r) => setNotifications(r.notifications || [])).catch(() => {});
-  }, []);
+  };
 
-  useEffect(() => {
+  const loadSelectedFaults = () => {
     if (!selectedMachineId) {
       setFaults([]);
       return;
@@ -54,6 +57,31 @@ export default function OperatorDashboard() {
     apiRequest(`/diagnostics/faults?machineId=${selectedMachineId}`)
       .then((f) => setFaults(f.faults || []))
       .catch(() => setFaults([]));
+  };
+
+  useEffect(() => {
+    loadMachinesAndAlerts();
+  }, []);
+
+  useEffect(() => {
+    loadSelectedFaults();
+  }, [selectedMachineId]);
+
+  useEffect(() => {
+    const sock = connectNamespace('/telemetry', false);
+    const refresh = () => {
+      loadMachinesAndAlerts();
+      loadSelectedFaults();
+    };
+    sock.on('tenant:machine-registered', refresh);
+    sock.on('telemetry:repair-verified', refresh);
+    sock.on('telemetry:heavy-safety-alert', refresh);
+    return () => {
+      sock.off('tenant:machine-registered', refresh);
+      sock.off('telemetry:repair-verified', refresh);
+      sock.off('telemetry:heavy-safety-alert', refresh);
+      sock.disconnect();
+    };
   }, [selectedMachineId]);
 
   const criticalFaults = faults.filter((f) => f.severity === 'CRITICAL' && f.status !== 'RESOLVED_VERIFIED');
@@ -192,6 +220,7 @@ export default function OperatorDashboard() {
       {tab === 'heavy' && <HeavyDutyPanel machineId={selectedMachineId} />}
       {tab === 'consultation' && <ConsultationMeshPanel machineId={selectedMachineId} canHost={false} />}
       {tab === 'attendance' && <AttendanceClockPanel />}
+      {tab === 'cctv' && <CctvSurveillancePanel machines={machines} />}
     </AppShell>
   );
 }

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Home, Users, Truck, Box, Wrench, Database, CreditCard, ShieldCheck, ChevronDown, ArrowRight, BookOpen, Camera, FileText, MapPin, Headphones, IdCard } from 'lucide-react';
+import { Home, Users, Truck, Box, Wrench, Database, CreditCard, ShieldCheck, ChevronDown, ArrowRight, BookOpen, Camera, FileText, MapPin, Headphones, IdCard, Video } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import { KpiStatGrid, AnalyticsOverviewCard, QuickActionsCard, SystemStatusCard, BottomActivityRow } from '../../components/DashboardOverviewWidgets';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
@@ -11,6 +11,7 @@ import EngineeringExpansionPanel from '../../components/EngineeringExpansionPane
 import FleetHistoryPanel from '../../components/FleetHistoryPanel';
 import AiMediaDiagnosticsPanel from '../../components/AiMediaDiagnosticsPanel';
 import AttendanceClockPanel from '../../components/AttendanceClockPanel';
+import CctvSurveillancePanel from '../../components/CctvSurveillancePanel';
 import DeveloperSupportChannelPanel from '../../components/DeveloperSupportChannelPanel';
 import StaffIdAndBrandingPanel from '../../components/StaffIdAndBrandingPanel';
 import EmptyState from '../../components/EmptyState';
@@ -29,6 +30,7 @@ const NAV = [
   { id: 'anatomy', label: '3D Vehicle Twin', icon: Box },
   { id: 'repair', label: 'Repairs & PDF Reports', icon: ShieldCheck },
   { id: 'attendance', label: 'Attendance & Clock-In', icon: MapPin },
+  { id: 'cctv', label: 'Workshop CCTV', icon: Video },
   { id: 'brandingIds', label: 'Branding & Staff IDs', icon: IdCard },
   { id: 'support', label: 'Developer Support', icon: Headphones },
   { id: 'migration', label: 'Data Import & Migration', icon: Database },
@@ -51,6 +53,7 @@ export default function AdminDashboard() {
   const [catalog, setCatalog] = useState([]);
   const [selectedMachineId, setSelectedMachineId] = useDashboardContextState('admin:selectedMachineId', '');
   const [subInfo, setSubInfo] = useState(null);
+  const [subErr, setSubErr] = useState('');
   const [auditLogs, setAuditLogs] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [newMachine, setNewMachine] = useState({ generationId: '', vinOrSerial: '', productionYear: '2024', registrationPlate: '' });
@@ -82,7 +85,12 @@ export default function AdminDashboard() {
   useEffect(() => {
     loadRoleCountsAndUsers(selectedRoleDrop);
     loadMachines();
-    apiRequest('/tenants/me/subscription').then(setSubInfo).catch(() => {});
+    apiRequest('/tenants/me/subscription')
+      .then((res) => {
+        setSubInfo(res);
+        setSubErr('');
+      })
+      .catch((e) => setSubErr(e.message || 'Unable to load subscription details.'));
     apiRequest('/audit').then((r) => setAuditLogs(r.auditLogs || [])).catch(() => {});
     apiRequest('/notifications').then((r) => setNotifications(r.notifications || [])).catch(() => {});
 
@@ -90,10 +98,18 @@ export default function AdminDashboard() {
     const onStaffRegistered = () => {
       loadRoleCountsAndUsers(selectedRoleDrop);
       apiRequest('/audit').then((r) => setAuditLogs(r.auditLogs || [])).catch(() => {});
+      apiRequest('/notifications').then((r) => setNotifications(r.notifications || [])).catch(() => {});
+    };
+    const onMachineUpdated = () => {
+      loadMachines();
     };
     sock.on('tenant:user-registered', onStaffRegistered);
+    sock.on('tenant:machine-registered', onMachineUpdated);
+    sock.on('telemetry:repair-verified', onMachineUpdated);
     return () => {
       sock.off('tenant:user-registered', onStaffRegistered);
+      sock.off('tenant:machine-registered', onMachineUpdated);
+      sock.off('telemetry:repair-verified', onMachineUpdated);
       sock.disconnect();
     };
   }, [selectedRoleDrop]);
@@ -129,6 +145,7 @@ export default function AdminDashboard() {
       });
       setMsg(`Registered ${res.machine.vin_or_serial} with auto-provisioned 3D Digital Twin!`);
       setSelectedMachineId(res.machine.id);
+      setNewMachine((p) => ({ ...p, vinOrSerial: '', registrationPlate: '' }));
       await loadMachines();
     } catch (ex) {
       setErr(ex.message);
@@ -281,7 +298,14 @@ export default function AdminDashboard() {
                 users.map((u) => (
                   <div key={u.id} className="p-3 rounded-lg bg-slate-950/70 border border-slate-800 text-xs flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <div className="font-bold text-white">{u.full_name} <span className="text-sky-300 font-mono">[{u.role_code}]</span></div>
+                      <div className="font-bold text-white flex items-center gap-2 flex-wrap">
+                        <span>{u.full_name} <span className="text-sky-300 font-mono">[{u.role_code}]</span></span>
+                        {u.online_status === 'ONLINE' && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> ONLINE
+                          </span>
+                        )}
+                      </div>
                       <div className="text-slate-400">{u.email} • Approval: {u.approval_status} • Status: {u.account_status}</div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -335,7 +359,7 @@ export default function AdminDashboard() {
       {tab === 'fleet' && (
         <div className="gbs-panel p-4 space-y-4">
           <h4 className="font-bold text-white text-sm">Version-Controlled Machine Registration</h4>
-          <form onSubmit={handleRegisterMachine} className="grid sm:grid-cols-4 gap-3 items-end text-xs">
+          <form onSubmit={handleRegisterMachine} className="grid sm:grid-cols-5 gap-3 items-end text-xs">
             <div>
               <label className="gbs-label">Reference Generation</label>
               <select value={newMachine.generationId} onChange={(e) => setNewMachine((p) => ({ ...p, generationId: e.target.value }))} className="gbs-input">
@@ -345,6 +369,7 @@ export default function AdminDashboard() {
               </select>
             </div>
             <div><label className="gbs-label">VIN / Serial #</label><input required value={newMachine.vinOrSerial} onChange={(e) => setNewMachine((p) => ({ ...p, vinOrSerial: e.target.value }))} className="gbs-input" /></div>
+            <div><label className="gbs-label">Registration Plate</label><input value={newMachine.registrationPlate} onChange={(e) => setNewMachine((p) => ({ ...p, registrationPlate: e.target.value }))} placeholder="e.g. GR-2026-GBS" className="gbs-input" /></div>
             <div><label className="gbs-label">Production Year</label><input required type="number" value={newMachine.productionYear} onChange={(e) => setNewMachine((p) => ({ ...p, productionYear: e.target.value }))} className="gbs-input" /></div>
             <button type="submit" className="gbs-btn-primary">Register &amp; Provision Twin</button>
           </form>
@@ -393,6 +418,7 @@ export default function AdminDashboard() {
       {tab === 'anatomy' && <Machine3DViewer machineId={selectedMachineId} />}
       {tab === 'repair' && <RepairAndVerificationPanel machineId={selectedMachineId} canCertifyReport={true} />}
       {tab === 'attendance' && <AttendanceClockPanel />}
+      {tab === 'cctv' && <CctvSurveillancePanel machines={machines} />}
       {tab === 'brandingIds' && <StaffIdAndBrandingPanel users={users} />}
       {tab === 'support' && <DeveloperSupportChannelPanel />}
       {tab === 'migration' && <DataMigrationPanel />}
@@ -406,7 +432,9 @@ export default function AdminDashboard() {
                 Full Billing Page <ArrowRight className="w-3 h-3" />
               </Link>
             </div>
-            {subInfo?.tenant ? (
+            {subErr ? (
+              <p className="text-red-300">{subErr}</p>
+            ) : subInfo?.tenant ? (
               <div className="space-y-1 text-slate-300">
                 <div>Plan: <strong className="text-sky-300">{subInfo.tenant.planName || subInfo.tenant.planCode}</strong> ({subInfo.tenant.billingCycle})</div>
                 <div>Status: <strong className="text-emerald-300">{subInfo.tenant.status}</strong></div>

@@ -11,11 +11,13 @@ import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
 import EngineeringExpansionPanel from '../../components/EngineeringExpansionPanel';
 import AiMediaDiagnosticsPanel from '../../components/AiMediaDiagnosticsPanel';
 import AttendanceClockPanel from '../../components/AttendanceClockPanel';
+import CctvSurveillancePanel from '../../components/CctvSurveillancePanel';
 import EmptyState from '../../components/EmptyState';
 import { useLiveQuery } from '../../hooks/useLiveQuery';
 import { useDashboardModuleRoute } from '../../hooks/useDashboardModuleRoute';
 import { useDashboardContextState } from '../../hooks/useListState';
 import { apiRequest } from '../../services/api';
+import { connectNamespace } from '../../services/socket';
 
 const NAV = [
   { id: 'home', label: 'Home Overview', icon: Home },
@@ -26,7 +28,8 @@ const NAV = [
   { id: 'heavy', label: 'Heavy-Duty OEM Checks', icon: HardHat },
   { id: 'anatomy', label: '3D Blueprints & Tolerances', icon: Box },
   { id: 'consultation', label: 'Live OEM Video Host', icon: Video },
-  { id: 'attendance', label: 'Attendance & Clock-In', icon: MapPin }
+  { id: 'attendance', label: 'Attendance & Clock-In', icon: MapPin },
+  { id: 'cctv', label: 'Workshop CCTV', icon: Video }
 ];
 
 export default function ManufacturerTechDashboard() {
@@ -49,16 +52,31 @@ export default function ManufacturerTechDashboard() {
     if (machines[0] && !selectedMachineId) setSelectedMachineId(machines[0].id);
   }, [machines, selectedMachineId]);
 
-  useEffect(() => {
+  const loadFaultsAndAlerts = () => {
     apiRequest('/notifications').then((r) => setNotifications(r.notifications || [])).catch(() => {});
-  }, []);
-
-  useEffect(() => {
     if (!selectedMachineId) {
       setFaults([]);
       return;
     }
-    apiRequest(`/diagnostics/faults?machineId=${selectedMachineId}`).then((r) => setFaults(r.faults || [])).catch(() => setFaults([]));
+    apiRequest(`/diagnostics/faults?machineId=${selectedMachineId}`)
+      .then((r) => setFaults(r.faults || []))
+      .catch(() => setFaults([]));
+  };
+
+  useEffect(() => {
+    loadFaultsAndAlerts();
+  }, [selectedMachineId]);
+
+  useEffect(() => {
+    const sock = connectNamespace('/telemetry', false);
+    const refresh = () => loadFaultsAndAlerts();
+    sock.on('telemetry:repair-verified', refresh);
+    sock.on('tenant:machine-registered', refresh);
+    return () => {
+      sock.off('telemetry:repair-verified', refresh);
+      sock.off('tenant:machine-registered', refresh);
+      sock.disconnect();
+    };
   }, [selectedMachineId]);
 
   const openFaults = faults.filter((f) => f.status !== 'RESOLVED_VERIFIED');
@@ -160,6 +178,7 @@ export default function ManufacturerTechDashboard() {
       {tab === 'anatomy' && <Machine3DViewer machineId={selectedMachineId} />}
       {tab === 'consultation' && <ConsultationMeshPanel machineId={selectedMachineId} canHost={true} />}
       {tab === 'attendance' && <AttendanceClockPanel />}
+      {tab === 'cctv' && <CctvSurveillancePanel machines={machines} />}
     </AppShell>
   );
 }

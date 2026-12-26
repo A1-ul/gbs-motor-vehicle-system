@@ -9,6 +9,7 @@ const { verifyDatabaseConnection, closePool } = require('../backend/src/config/d
 const { verifyDemoDatabaseConnection } = require('../backend/src/config/demo-database');
 const { verifyRedisConnection, closeRedis } = require('../backend/src/config/redis');
 const { getEnvironmentStatus, resolveAppEnvironment } = require('../backend/src/config/environment');
+const { evaluateWorkingSystemStatus } = require('../backend/src/monitoring/working-system.service');
 const { verifyStorageSubsystems } = require('../storage/storage-manager');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -85,11 +86,12 @@ async function runStartupVerification(options = {}) {
   const storage = verifyStorageSubsystems();
   const frontendBundle = verifyFrontendBundle();
 
-  const [database, demoDatabase, redis, envStatus] = await Promise.all([
+  const [database, demoDatabase, redis, envStatus, workingSystem] = await Promise.all([
     verifyDatabaseConnection(),
     verifyDemoDatabaseConnection(),
     verifyRedisConnection(),
-    getEnvironmentStatus()
+    getEnvironmentStatus(),
+    evaluateWorkingSystemStatus()
   ]);
 
   const activeModules = MODULE_REGISTRY.filter((m) => m.status === 'ACTIVE');
@@ -158,6 +160,11 @@ async function runStartupVerification(options = {}) {
       item: '11. Environment & Database Identity',
       status: envStatus.criticalMismatch ? 'FAIL' : 'OK',
       details: `appEnv=${envStatus.appEnvironment} | dbEnv=${envStatus.databaseEnvironment} | db=${envStatus.databaseName} | host#=${envStatus.hostFingerprint} | matched=${envStatus.matched} | demoDb=${demoDatabase.status === 'CONNECTED' ? `ISOLATED(${demoDatabase.database})` : demoDatabase.mode}`
+    },
+    {
+      item: '12. Working System & HTTP Status Engine',
+      status: workingSystem.overallWorkingStatus === 'VERIFIED_WORKING_MANAGEMENT_SYSTEM' ? 'OK' : 'WARN',
+      details: `status=${workingSystem.overallWorkingStatus} | 12Phases=${workingSystem.twelvePhasesVerified}/${workingSystem.twelvePhasesTotal} | layers=${workingSystem.layersCount} | conditions=${workingSystem.supportedResponseConditions.length} | httpCodes=${workingSystem.liveTelemetry.catalogueCodesCount}`
     }
   ];
 

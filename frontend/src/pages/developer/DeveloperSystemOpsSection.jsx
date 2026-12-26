@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Activity, Wrench, AlertTriangle, Terminal, Server, CheckCircle2, ArrowRight, Wifi, RefreshCw, Mic } from 'lucide-react';
+import { Activity, Wrench, AlertTriangle, Terminal, Server, CheckCircle2, ArrowRight, Wifi, RefreshCw, Mic, Lock, ShieldCheck } from 'lucide-react';
 import { apiRequest } from '../../services/api';
 import { subscribeConnectionState, probeCentralEngineNow } from '../../services/connectionMonitor';
 import EmptyState from '../../components/EmptyState';
@@ -35,6 +35,10 @@ export default function DeveloperSystemOpsSection({
   const [aiVoiceMon, setAiVoiceMon] = useState(null);
   const [reliabilityData, setReliabilityData] = useState(null);
   const [portfolioData, setPortfolioData] = useState(null);
+  const [sourcePosture, setSourcePosture] = useState(null);
+  const [sourcePassword, setSourcePassword] = useState('');
+  const [sourceManifest, setSourceManifest] = useState(null);
+  const [sourceErr, setSourceErr] = useState('');
 
   useEffect(() => subscribeConnectionState(setConnState), []);
 
@@ -56,7 +60,36 @@ export default function DeveloperSystemOpsSection({
       .catch(() => {});
     loadReliability();
     loadPortfolio();
+    apiRequest('/dev-control/security/source-code/posture', { isDeveloper: true })
+      .then((res) => setSourcePosture(res.posture || null))
+      .catch(() => {});
   }, []);
+
+  const handleUnlockSourceVault = async (e) => {
+    e.preventDefault();
+    setSourceErr('');
+    if (!sourcePassword.trim()) return;
+    setBusyAction('SOURCE_UNLOCK');
+    try {
+      const unlockRes = await apiRequest('/dev-control/security/source-code/unlock', {
+        method: 'POST',
+        isDeveloper: true,
+        body: { password: sourcePassword }
+      });
+      setSourcePassword('');
+      const manRes = await apiRequest('/dev-control/security/source-code/manifest', {
+        isDeveloper: true,
+        headers: { 'x-gbs-source-unlock-token': unlockRes.unlockToken }
+      });
+      setSourceManifest(manRes.manifest || []);
+      if (manRes.posture) setSourcePosture(manRes.posture);
+      onFeedback('Encrypted source code integrity vault unlocked cleanly for this verified Developer session.');
+    } catch (err) {
+      setSourceErr(err.message || 'Source code vault password verification failed.');
+    } finally {
+      setBusyAction('');
+    }
+  };
 
   const handleToggleMaintenance = async (enabled) => {
     setBusyAction('MAINT');
@@ -681,6 +714,60 @@ export default function DeveloperSystemOpsSection({
             </div>
           ))}
         </div>
+      </div>
+
+      {/* Section 16: Source Code Confidentiality & Encrypted Lock Vault */}
+      <div className="gbs-panel p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-emerald-300 font-bold text-sm">
+            <Lock className="w-4 h-4" />
+            <span>Encrypted Source Code Confidentiality Vault (Developer Password Protected)</span>
+          </div>
+          <div className="flex items-center gap-2 text-[11px] font-mono">
+            <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">
+              HTTP Source Block: {sourcePosture?.publicHttpSourceBlocked ? 'ACTIVE (403)' : 'ACTIVE'}
+            </span>
+            <span className="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">
+              SourceMaps: {sourcePosture?.sourceMapsDisabled ? 'DISABLED' : 'OFF'}
+            </span>
+          </div>
+        </div>
+
+        <p className="text-[11px] text-slate-300">
+          Public users and organization tenants receive <strong>403 SOURCE_CODE_CONFIDENTIAL</strong> on all source tree or map requests. Only the verified Platform Developer may unlock the encrypted SHA-256 integrity manifest using the same permanent Developer password.
+        </p>
+
+        {sourceErr && (
+          <div className="p-2.5 rounded-lg bg-red-500/15 border border-red-500/40 text-[11px] text-red-200">{sourceErr}</div>
+        )}
+
+        <form onSubmit={handleUnlockSourceVault} className="flex flex-wrap items-center gap-2">
+          <input
+            type="password"
+            value={sourcePassword}
+            onChange={(e) => setSourcePassword(e.target.value)}
+            placeholder="Re-enter Developer Password to unlock source vault..."
+            className="gbs-input py-1.5 text-xs flex-1 min-w-[240px]"
+          />
+          <button
+            type="submit"
+            disabled={busyAction === 'SOURCE_UNLOCK' || !sourcePassword.trim()}
+            className="gbs-btn-primary py-1.5 px-3.5 text-xs inline-flex items-center gap-1.5"
+          >
+            <ShieldCheck className="w-3.5 h-3.5" /> Unlock Encrypted Manifest
+          </button>
+        </form>
+
+        {Array.isArray(sourceManifest) && sourceManifest.length > 0 && (
+          <div className="space-y-1.5 pt-2">
+            {sourceManifest.map((item) => (
+              <div key={item.path} className="p-2.5 rounded-lg bg-slate-950/75 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                <span className="text-white">{item.path}</span>
+                <span className="text-emerald-300">{item.sha256 ? `${item.sha256.slice(0, 18)}…` : 'MISSING'} ({item.sizeBytes} B)</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

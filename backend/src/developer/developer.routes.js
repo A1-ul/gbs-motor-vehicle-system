@@ -110,6 +110,11 @@ const devSupportCallSchema = z.object({
   callMode: z.enum(['VIDEO', 'VOICE']).optional().default('VIDEO')
 });
 
+const sourceUnlockSchema = z.object({
+  password: z.string().min(1).max(200),
+  deviceFingerprint: z.string().max(160).optional()
+});
+
 // Hidden Developer Auth (never exposed in tenant navigation)
 router.get('/auth/lockout-status', controller.lockoutStatus);
 router.post('/auth/login', authRateLimiter, validateRequest(devLoginSchema), controller.login);
@@ -142,6 +147,9 @@ router.get('/users', controller.listSystemUsers);
 router.get('/users/online', controller.listOnlineUsers);
 router.get('/users/:userId', controller.getSystemUserDetail);
 router.get('/security/intrusion-attempts', controller.listIntrusionAttempts);
+router.get('/security/source-code/posture', controller.getSourceConfidentialityPosture);
+router.post('/security/source-code/unlock', validateRequest(sourceUnlockSchema), controller.unlockSourceCodeVault);
+router.get('/security/source-code/manifest', controller.getSourceCodeManifest);
 
 // Developer-Only Live Tenant GPS Map & Geofencing
 router.get('/locations', controller.liveLocations);

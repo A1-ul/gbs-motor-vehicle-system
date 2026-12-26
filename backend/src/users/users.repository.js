@@ -44,6 +44,7 @@ async function listTenantUsers(tenantId, filters = {}) {
     `SELECT u.id, u.tenant_id, u.role_code, r.display_name AS role_display_name, r.competence_tier,
             u.full_name, u.email, u.phone, u.certification_ref, u.email_verified,
             u.approval_status, u.account_status, u.approved_by, u.approved_at,
+            u.online_status, u.last_seen_at,
             u.last_login_at, u.created_at, u.updated_at
      FROM users u
      JOIN roles r ON r.code = u.role_code
@@ -59,6 +60,7 @@ async function findTenantUserById(tenantId, userId) {
     `SELECT u.id, u.tenant_id, u.role_code, r.display_name AS role_display_name, r.competence_tier,
             u.full_name, u.email, u.phone, u.certification_ref, u.email_verified,
             u.approval_status, u.account_status, u.approved_by, u.approved_at,
+            u.online_status, u.last_seen_at,
             u.last_login_at, u.created_at, u.updated_at
      FROM users u
      JOIN roles r ON r.code = u.role_code

@@ -5,6 +5,7 @@ const { z } = require('zod');
 const { getHealth, getStartupReport, getCentralEngineHealth } = require('./health.controller');
 const { recordReliabilityError } = require('./error-telemetry.service');
 const { buildIntegrationInventory } = require('./integration-honesty.service');
+const { evaluateWorkingSystemStatus } = require('./working-system.service');
 const { validateRequest } = require('../middleware/validation.middleware');
 
 const router = express.Router();
@@ -27,6 +28,14 @@ router.get('/integrations', (_req, res) => {
     success: true,
     ...buildIntegrationInventory()
   });
+});
+router.get('/working-system', async (_req, res, next) => {
+  try {
+    const workingSystem = await evaluateWorkingSystemStatus();
+    res.status(200).json({ success: true, ...workingSystem });
+  } catch (err) {
+    next(err);
+  }
 });
 
 router.post('/client-errors', validateRequest(clientErrorSchema), async (req, res, next) => {

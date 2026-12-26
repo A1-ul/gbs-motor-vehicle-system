@@ -22,13 +22,20 @@ const EXCAVATOR_15_POINTS = [
 
 export default function HeavyDutyPanel({ machineId }) {
   const [dash, setDash] = useState(null);
+  const [dashErr, setDashErr] = useState('');
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
   const loadDash = async () => {
     if (!machineId) return;
-    const d = await apiRequest(`/heavy-duty/machines/${machineId}/dashboard`).catch(() => null);
-    setDash(d);
+    setDashErr('');
+    try {
+      const d = await apiRequest(`/heavy-duty/machines/${machineId}/dashboard`);
+      setDash(d);
+    } catch (e) {
+      setDash(null);
+      setDashErr(e.message || 'Unable to load heavy-duty telemetry.');
+    }
   };
 
   useEffect(() => {
@@ -109,6 +116,8 @@ export default function HeavyDutyPanel({ machineId }) {
             <div className="text-amber-300 flex items-center gap-1"><AlertOctagon className="w-3.5 h-3.5" /> Crack &amp; Overload Guard</div>
           </div>
         </div>
+      ) : dashErr ? (
+        <div className="gbs-panel p-4 text-xs text-red-300 border-red-500/40">{dashErr}</div>
       ) : (
         <div className="gbs-panel p-4 text-xs text-slate-400">Loading heavy-duty records...</div>
       )}

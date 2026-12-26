@@ -11,7 +11,7 @@ const { demoContextMiddleware } = require('./middleware/demo-context.middleware'
 const { demoTrialLimitMiddleware } = require('./demo/demo-trial-limit.service');
 const { httpMetricsMiddleware } = require('./monitoring/http-metrics.middleware');
 const { notFoundHandler, errorHandler } = require('./middleware/error-handler.middleware');
-const { securityHardeningMiddleware } = require('./middleware/security-hardening.middleware');
+const { securityHardeningMiddleware, blockConfidentialSourceMiddleware } = require('./middleware/security-hardening.middleware');
 const { rcceEnvelopeMiddleware } = require('./rcce/rcce.envelope.middleware');
 const { rcceIdempotencyMiddleware } = require('./rcce/rcce.idempotency.middleware');
 const { createMethodGuardMiddleware, createMethodAwareNotFoundHandler, requestTimeoutGuard } = require('./middleware/http-reliability.middleware');
@@ -102,6 +102,7 @@ function createApp() {
     })
   );
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+  app.use(blockConfidentialSourceMiddleware);
   app.use(securityHardeningMiddleware);
   app.use(rcceEnvelopeMiddleware);
 

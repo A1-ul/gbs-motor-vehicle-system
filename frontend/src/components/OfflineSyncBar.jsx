@@ -31,6 +31,7 @@ export default function OfflineSyncBar() {
   const [syncing, setSyncing] = useState(false);
   const [syncMsg, setSyncMsg] = useState('');
   const [installPrompt, setInstallPrompt] = useState(null);
+  const [swWaiting, setSwWaiting] = useState(null);
   const [showNoteForm, setShowNoteForm] = useState(false);
   const [noteTitle, setNoteTitle] = useState('');
   const [noteBody, setNoteBody] = useState('');
@@ -67,6 +68,23 @@ export default function OfflineSyncBar() {
     };
     window.addEventListener('beforeinstallprompt', onInstallPrompt);
 
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistration().then((reg) => {
+        if (!reg) return;
+        if (reg.waiting) setSwWaiting(reg.waiting);
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              setSwWaiting(nw);
+            }
+          });
+        });
+        reg.update().catch(() => {});
+      }).catch(() => {});
+    }
+
     return () => {
       unsubConn();
       unsubRecover();
@@ -96,10 +114,17 @@ export default function OfflineSyncBar() {
     setSyncMsg('Saved to local Offline Vault — will automatically back up to cloud host once Central Engine is ONLINE.');
   };
 
+  const handleUpgradeApp = () => {
+    if (!swWaiting) return;
+    swWaiting.postMessage({ type: 'SKIP_WAITING' });
+    setSwWaiting(null);
+    setTimeout(() => window.location.reload(), 250);
+  };
+
   const isOnline = conn.overallState === 'ONLINE';
   const isDegraded = conn.overallState === 'DEGRADED';
 
-  if (isOnline && queuedCount === 0 && !syncMsg && !installPrompt && !showNoteForm) {
+  if (isOnline && queuedCount === 0 && !syncMsg && !installPrompt && !swWaiting && !showNoteForm) {
     return null;
   }
 
@@ -152,6 +177,11 @@ export default function OfflineSyncBar() {
           {installPrompt && (
             <button type="button" onClick={handleInstallPwa} className="gbs-btn-secondary py-1 px-2.5 text-[11px] border-sky-500/40 text-sky-300">
               <Download className="w-3 h-3" /> Install PWA
+            </button>
+          )}
+          {swWaiting && (
+            <button type="button" onClick={handleUpgradeApp} className="px-2.5 py-1 rounded bg-[#D49A2A] hover:brightness-110 text-[#28050A] font-bold text-[11px]">
+              Upgrade App Ready (Reload)
             </button>
           )}
         </div>

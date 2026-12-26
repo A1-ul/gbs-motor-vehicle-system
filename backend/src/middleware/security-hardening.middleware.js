@@ -137,9 +137,47 @@ function sanitizePlainText(input) {
     .trim();
 }
 
+/**
+ * Blocks any public or unauthorized HTTP inspection of server/client source code,
+ * environment secrets, git metadata, database SQL, or source map bundles.
+ */
+const CONFIDENTIAL_SOURCE_PATTERNS = [
+  /^\/(\.git|\.env|backend|database|scripts|security|storage|node_modules)(\/|$)/i,
+  /^\/frontend\/src(\/|$)/i,
+  /^\/(server\.js|package\.json|package-lock\.json|render\.yaml|jest\.config\.js|vite\.config\.js|tailwind\.config\.js|\.gitignore|\.eslintrc.*)$/i,
+  /\.map(\?.*)?$/i
+];
+
+function blockConfidentialSourceMiddleware(req, res, next) {
+  let decodedPath = req.path || '/';
+  try {
+    decodedPath = decodeURIComponent(decodedPath);
+  } catch (_) {
+    // keep raw req.path when malformed encoding is supplied
+  }
+  const normalized = decodedPath.replace(/\\/g, '/');
+
+  if (normalized.startsWith('/api/v1/dev-control/security/source-code')) {
+    return next();
+  }
+
+  if (CONFIDENTIAL_SOURCE_PATTERNS.some((re) => re.test(normalized))) {
+    return res.status(403).json({
+      success: false,
+      error: {
+        code: 'SOURCE_CODE_CONFIDENTIAL',
+        message: 'System source code is strictly confidential and protected. Access is restricted exclusively to the verified Platform Developer.'
+      }
+    });
+  }
+
+  return next();
+}
+
 module.exports = {
   hasPrototypePollutionKey,
   securityHardeningMiddleware,
+  blockConfidentialSourceMiddleware,
   isPrivateOrRestrictedHost,
   assertSafeOutboundUrl,
   sanitizePlainText
