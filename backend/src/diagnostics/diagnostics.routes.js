@@ -103,7 +103,15 @@ const confirmEvidenceSchema = z.object({
   conclusion: z.string().min(5).max(1000)
 });
 
+const dtcLookupSchema = z.object({
+  faultCode: z.string().min(2).max(40),
+  machineId: z.string().uuid().optional().nullable()
+});
+
 router.use(authenticate, enforceTenantIsolation);
+
+// Instant Intelligent OBD-II / J1939 / OEM Heavy-Duty Fault & Fix Lookup
+router.post('/dtc-lookup', validateRequest(dtcLookupSchema), controller.postDtcLookup);
 
 // Automatic Full-System Scan & Engine Health Restoration (M03 / REQ-022)
 router.post('/scans/auto-full', requirePermission('diagnostics:full_scan'), validateRequest(autoScanSchema), controller.postAutoFullScan);

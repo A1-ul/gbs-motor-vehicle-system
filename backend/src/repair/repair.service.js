@@ -4,7 +4,82 @@ const { getPool, query } = require('../config/database');
 const { recordAuditLog, recordActivity } = require('../audit/audit.service');
 const { notifyTenantAdmins } = require('../notifications/notification.service');
 const { getSocketServer } = require('../realtime/socket.server');
+const { enrichDtcMetadata } = require('../../../workshop-bridge/obd2-protocol');
 const repo = require('./repair.repository');
+
+function pickRealVisualForMachine(fc) {
+  const cat = String(fc.machine_category || '').toUpperCase();
+  const sub = `${fc.fault_title || ''} ${fc.fault_code || ''}`.toLowerCase();
+  if (sub.includes('ecu') || sub.includes('can') || sub.includes('ecm') || sub.includes('u01') || sub.includes('spn639')) {
+    return '/assets/images/dashboard-motherboard-ecu.png';
+  }
+  if (['HEAVY_EQUIPMENT', 'EXCAVATION', 'EARTHMOVING', 'CONSTRUCTION', 'MINING', 'TRUCK'].includes(cat) || sub.includes('hydraul') || sub.includes('excavat') || sub.includes('spn')) {
+    return '/assets/images/dashboard-heavy-excavator.png';
+  }
+  if (['INDUSTRIAL', 'GENERATOR', 'AGRICULTURE'].includes(cat)) {
+    return '/assets/images/dashboard-industrial-motor.png';
+  }
+  return '/assets/images/dashboard-automotive.png';
+}
+
+function buildIntelligentFaultSteps(fc) {
+  const meta = enrichDtcMetadata(fc.fault_code, fc.confirmation_status === 'SUSPECTED_FAULT');
+  const visualUrl = pickRealVisualForMachine(fc);
+  const rawSteps = Array.isArray(meta.fixSteps) && meta.fixSteps.length > 0 ? meta.fixSteps : [];
+  const tools = Array.isArray(meta.tools) && meta.tools.length > 0
+    ? meta.tools
+    : ['Safety PPE', 'GBS Diagnostic Interface', 'Digital Multimeter', 'Torque Wrench'];
+
+  const built = [
+    {
+      stepNumber: 1,
+      stageCategory: 'SAFETY_PREPARATION',
+      title: `Safety Isolation & Pre-Repair Snapshot (${fc.fault_code})`,
+      simpleInstruction: fc.immediate_safety_instruction || meta.safetyInstruction,
+      technicalInstruction: `Verify safe operating state for ${fc.manufacturer_name} ${fc.model_name} (${fc.vin_or_serial}). ${meta.safetyInstruction} Capture pre-repair freeze-frame & live bus voltage before touching harness or pressurized circuits.`,
+      toolsRequired: ['Safety PPE', 'GBS Diagnostic Interface', 'Infrared Thermometer'],
+      fastenersAndTorque: [],
+      visualReferenceUrl: visualUrl,
+      highlightedComponentId: fc.component_id || null
+    }
+  ];
+
+  const categories = ['INSPECT_COMPONENT', 'REMOVE_REPLACE_REPAIR', 'CALIBRATION', 'REASSEMBLY'];
+  rawSteps.forEach((stepText, idx) => {
+    const isLast = idx === rawSteps.length - 1;
+    built.push({
+      stepNumber: idx + 2,
+      stageCategory: isLast ? 'VERIFICATION_PREP' : (categories[Math.min(idx, categories.length - 1)]),
+      title: idx === 0
+        ? `Pinpoint Inspection — ${meta.subsystemName}`
+        : isLast
+          ? `Post-Repair Functional Test & Verification (${fc.fault_code})`
+          : `Guided Resolution Step ${idx + 1} (${fc.fault_code})`,
+      simpleInstruction: stepText,
+      technicalInstruction: `${stepText} [Probable Causes Checked: ${(meta.rootCauses || []).slice(0, 2).join('; ') || meta.recommendedCheck}]`,
+      toolsRequired: tools,
+      fastenersAndTorque: [],
+      visualReferenceUrl: visualUrl,
+      highlightedComponentId: fc.component_id || null
+    });
+  });
+
+  if (built.length < 4) {
+    built.push({
+      stepNumber: built.length + 1,
+      stageCategory: 'VERIFICATION_PREP',
+      title: 'Post-Repair Diagnostic Verification Scan',
+      simpleInstruction: 'Operate machine under normal load, check for leaks/warnings, and submit post-repair measurements.',
+      technicalInstruction: `Verify ${fc.fault_code} does not recur under full operating conditions and submit verification measurements to close case.`,
+      toolsRequired: ['GBS Diagnostic Interface'],
+      fastenersAndTorque: [],
+      visualReferenceUrl: visualUrl,
+      highlightedComponentId: fc.component_id || null
+    });
+  }
+
+  return built;
+}
 
 function httpError(statusCode, code, message, details = null) {
   const err = new Error(message);
@@ -243,6 +318,9 @@ async function generateRepairWorkflow(tenantId, actor, caseId, payload = {}) {
 
   const customSteps = Array.isArray(payload.steps) && payload.steps.length > 0 ? payload.steps : null;
 
+  const meta = enrichDtcMetadata(fc.fault_code, fc.confirmation_status === 'SUSPECTED_FAULT');
+  const visualUrl = pickRealVisualForMachine(fc);
+
   let stepBlueprints;
   if (customSteps) {
     stepBlueprints = customSteps;
@@ -252,11 +330,12 @@ async function generateRepairWorkflow(tenantId, actor, caseId, payload = {}) {
       {
         stepNumber: idx++,
         stageCategory: 'SAFETY_PREPARATION',
-        title: 'Safety Preparation & Isolation Verification',
-        simpleInstruction: fc.immediate_safety_instruction,
+        title: `Safety Preparation & Isolation Verification (${fc.fault_code})`,
+        simpleInstruction: fc.immediate_safety_instruction || meta.safetyInstruction,
         technicalInstruction: `Verify safe temperature/pressure, isolate battery/power if indicated, and record pre-repair baseline readings for ${fc.vin_or_serial}.`,
         toolsRequired: ['PPE Gloves & Eye Protection', 'Infrared Thermometer', 'Multimeter'],
         fastenersAndTorque: [],
+        visualReferenceUrl: visualUrl,
         highlightedComponentId: fc.component_id || null
       },
       ...seqRes.rows.map((s) => ({
@@ -269,6 +348,7 @@ async function generateRepairWorkflow(tenantId, actor, caseId, payload = {}) {
         technicalInstruction: s.technical_instruction,
         toolsRequired: s.required_tools || [],
         fastenersAndTorque: s.torque_specs || [],
+        visualReferenceUrl: visualUrl,
         highlightedComponentId: s.component_id
       })),
       {
@@ -279,62 +359,12 @@ async function generateRepairWorkflow(tenantId, actor, caseId, payload = {}) {
         technicalInstruction: 'Execute Repair Verification Engine check comparing after-repair readings against OEM specifications.',
         toolsRequired: ['GBS Diagnostic Interface'],
         fastenersAndTorque: [],
+        visualReferenceUrl: visualUrl,
         highlightedComponentId: fc.component_id || null
       }
     ];
   } else {
-    stepBlueprints = [
-      {
-        stepNumber: 1,
-        stageCategory: 'SAFETY_PREPARATION',
-        title: 'Safety Preparation & Pre-Check',
-        simpleInstruction: fc.immediate_safety_instruction,
-        technicalInstruction: `Perform pre-repair isolation and verify physical access for ${fc.fault_title}.`,
-        toolsRequired: ['Safety PPE', 'Basic Hand Tool Set', 'Digital Multimeter'],
-        fastenersAndTorque: [],
-        highlightedComponentId: fc.component_id || null
-      },
-      {
-        stepNumber: 2,
-        stageCategory: 'INSPECT_COMPONENT',
-        title: 'Inspect Target Component & Connectors',
-        simpleInstruction: 'Locate the faulty component, check wire plugs, seals, and hoses before removing anything.',
-        technicalInstruction: `Test supply voltage, ground continuity, and physical condition of ${fc.component_id ? 'targeted component' : fc.fault_title}.`,
-        toolsRequired: ['Multimeter', 'Inspection Light'],
-        fastenersAndTorque: [],
-        highlightedComponentId: fc.component_id || null
-      },
-      {
-        stepNumber: 3,
-        stageCategory: 'REMOVE_REPLACE_REPAIR',
-        title: 'Repair, Clean, Calibrate or Replace Component',
-        simpleInstruction: 'Perform the simplest effective repair or install verified compatible part without unnecessary disassembly.',
-        technicalInstruction: 'Execute repair/replacement using verified compatible parts and OEM sealing surfaces.',
-        toolsRequired: ['Torque Wrench', 'Socket Set'],
-        fastenersAndTorque: [],
-        highlightedComponentId: fc.component_id || null
-      },
-      {
-        stepNumber: 4,
-        stageCategory: 'REASSEMBLY',
-        title: 'Reassemble & Secure Fasteners/Connectors',
-        simpleInstruction: 'Reinstall removed parts in reverse order, reconnect wiring plugs securely, and refill fluids if drained.',
-        technicalInstruction: 'Torque fasteners to specification and confirm connector locking tabs click cleanly.',
-        toolsRequired: ['Torque Wrench'],
-        fastenersAndTorque: [],
-        highlightedComponentId: fc.component_id || null
-      },
-      {
-        stepNumber: 5,
-        stageCategory: 'VERIFICATION_PREP',
-        title: 'Run Post-Repair Diagnostic Verification',
-        simpleInstruction: 'Test the machine under normal operating conditions and submit measurements to verify the fix.',
-        technicalInstruction: 'Submit post-repair measurements to Repair Verification Engine before closing case.',
-        toolsRequired: ['GBS Diagnostic Interface'],
-        fastenersAndTorque: [],
-        highlightedComponentId: fc.component_id || null
-      }
-    ];
+    stepBlueprints = buildIntelligentFaultSteps(fc);
   }
 
   const alternativeSolutions = payload.alternativeSolutions || [
@@ -388,7 +418,7 @@ async function generateRepairWorkflow(tenantId, actor, caseId, payload = {}) {
           s.technicalInstruction,
           JSON.stringify(s.toolsRequired || []),
           JSON.stringify(s.fastenersAndTorque || []),
-          s.visualReferenceUrl || '/assets/images/dashboard-automotive.png',
+          s.visualReferenceUrl || visualUrl,
           s.highlightedComponentId || fc.component_id || null
         ]
       );

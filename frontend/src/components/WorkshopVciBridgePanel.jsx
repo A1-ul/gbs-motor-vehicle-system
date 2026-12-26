@@ -28,7 +28,7 @@ import {
   WebBluetoothObd2Session
 } from '../services/vciHardwareBridge';
 
-export default function WorkshopVciBridgePanel({ selectedMachineId, onScanIngested }) {
+export default function WorkshopVciBridgePanel({ selectedMachineId, activeConnectionId = null, onScanIngested }) {
   const caps = getBrowserHardwareCapabilities();
   const serialRef = useRef(null);
   const bleRef = useRef(null);
@@ -161,6 +161,7 @@ export default function WorkshopVciBridgePanel({ selectedMachineId, onScanIngest
       method: 'POST',
       body: {
         machineId: selectedMachineId,
+        connectionId: activeConnectionId || undefined,
         ...hardwareScan
       }
     });
@@ -391,23 +392,33 @@ export default function WorkshopVciBridgePanel({ selectedMachineId, onScanIngest
       {detectedFaults.length > 0 && (
         <div className="pt-3 border-t border-[#D49A2A]/25 space-y-2">
           <div className="text-xs font-extrabold text-red-600 dark:text-red-300 flex items-center gap-1.5">
-            <AlertTriangle className="w-4 h-4" /> Auto-Detected Vehicle Faults ({detectedFaults.length})
+            <AlertTriangle className="w-4 h-4" /> Auto-Detected Vehicle &amp; Heavy-Duty Faults ({detectedFaults.length})
           </div>
           <div className="grid md:grid-cols-2 gap-2">
-            {detectedFaults.map((f) => (
-              <div key={f.id} className="p-2.5 rounded-xl border border-red-500/35 bg-red-500/5 text-xs flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="font-mono font-extrabold text-red-700 dark:text-red-300">
-                    {f.fault_code} · {f.severity}
+            {detectedFaults.map((f) => {
+              const guide = (liveIngestResult?.intelligentFixGuides || []).find((g) => g.faultCode === f.fault_code);
+              return (
+                <div key={f.id} className="p-3 rounded-xl border border-red-500/35 bg-red-500/5 text-xs space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-mono font-extrabold text-red-700 dark:text-red-300">
+                        {f.fault_code} · {f.severity}
+                      </div>
+                      <div className="font-bold truncate">{f.title}</div>
+                    </div>
+                    <Link to={`/dashboard/faults/${f.id}`} className="gbs-btn-primary py-1.5 px-2.5 text-[11px] shrink-0">
+                      Inspect &amp; Fix <ArrowRight className="w-3 h-3" />
+                    </Link>
                   </div>
-                  <div className="font-bold truncate">{f.title}</div>
-                  <div className="text-[11px] opacity-75 truncate">{f.simple_explanation}</div>
+                  <div className="text-[11px] opacity-80">{f.simple_explanation}</div>
+                  {guide?.fixSteps?.[0] && (
+                    <div className="text-[11px] text-emerald-700 dark:text-emerald-300 pt-1 border-t border-red-500/20">
+                      <strong>First Fix Step:</strong> {guide.fixSteps[0]}
+                    </div>
+                  )}
                 </div>
-                <Link to={`/dashboard/faults/${f.id}`} className="gbs-btn-primary py-1.5 px-2.5 text-[11px] shrink-0">
-                  Inspect &amp; Fix <ArrowRight className="w-3 h-3" />
-                </Link>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

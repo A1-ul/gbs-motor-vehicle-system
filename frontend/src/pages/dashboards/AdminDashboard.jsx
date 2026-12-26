@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Home, Users, Truck, Box, Wrench, Database, CreditCard, ShieldCheck, ChevronDown, ArrowRight, BookOpen, Camera, FileText, MapPin, Headphones, IdCard, Video } from 'lucide-react';
+import { Home, Users, Truck, Box, Wrench, Database, CreditCard, ShieldCheck, ChevronDown, ArrowRight, BookOpen, Camera, FileText, MapPin, Headphones, IdCard, Video, HardHat } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import { KpiStatGrid, AnalyticsOverviewCard, QuickActionsCard, SystemStatusCard, BottomActivityRow } from '../../components/DashboardOverviewWidgets';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
+import HeavyDutyPanel from '../../components/HeavyDutyPanel';
 import Machine3DViewer from '../../components/Machine3DViewer';
 import RepairAndVerificationPanel from '../../components/RepairAndVerificationPanel';
 import DataMigrationPanel from '../../components/DataMigrationPanel';
@@ -26,6 +27,7 @@ const NAV = [
   { id: 'fleet', label: 'Vehicles & Machines', icon: Truck },
   { id: 'fleetHistory', label: 'Fleet Service History', icon: FileText },
   { id: 'diagnostics', label: 'Diagnostics & Cables', icon: Wrench },
+  { id: 'heavy', label: 'Heavy-Duty & Hydraulics', icon: HardHat },
   { id: 'engineering', label: 'Tests & Knowledge Base', icon: BookOpen },
   { id: 'aiMedia', label: 'AI Photo & Sound Lab', icon: Camera },
   { id: 'anatomy', label: '3D Vehicle Twin', icon: Box },
@@ -125,12 +127,18 @@ export default function AdminDashboard() {
     };
     sock.on('tenant:user-registered', onStaffRegistered);
     sock.on('tenant:machine-registered', onMachineUpdated);
+    sock.on('telemetry:scan-completed', onMachineUpdated);
+    sock.on('telemetry:sensors', onMachineUpdated);
+    sock.on('telemetry:heavy-safety-alert', onMachineUpdated);
     sock.on('telemetry:repair-verified', onMachineUpdated);
     sock.on('billing:payment-successful', onPaymentUpdated);
     sock.on('rcce:domain-event', onPaymentUpdated);
     return () => {
       sock.off('tenant:user-registered', onStaffRegistered);
       sock.off('tenant:machine-registered', onMachineUpdated);
+      sock.off('telemetry:scan-completed', onMachineUpdated);
+      sock.off('telemetry:sensors', onMachineUpdated);
+      sock.off('telemetry:heavy-safety-alert', onMachineUpdated);
       sock.off('telemetry:repair-verified', onMachineUpdated);
       sock.off('billing:payment-successful', onPaymentUpdated);
       sock.off('rcce:domain-event', onPaymentUpdated);
@@ -437,6 +445,7 @@ export default function AdminDashboard() {
 
       {tab === 'fleetHistory' && <FleetHistoryPanel />}
       {tab === 'diagnostics' && <CableAndDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
+      {tab === 'heavy' && <HeavyDutyPanel machineId={selectedMachineId} />}
       {tab === 'engineering' && <EngineeringExpansionPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
       {tab === 'aiMedia' && <AiMediaDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
       {tab === 'anatomy' && <Machine3DViewer machineId={selectedMachineId} />}

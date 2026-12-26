@@ -44,7 +44,7 @@ export default function ManufacturerTechDashboard() {
   const [loadErr, setLoadErr] = useState('');
   const { data: machinesRes } = useLiveQuery(() => apiRequest('/machines'), {
     socketNamespace: '/telemetry',
-    socketEvents: ['tenant:machine-registered', 'telemetry:repair-verified'],
+    socketEvents: ['tenant:machine-registered', 'telemetry:scan-completed', 'telemetry:heavy-safety-alert', 'telemetry:repair-verified'],
     initialData: { machines: [] }
   });
   const machines = machinesRes?.machines || [];
@@ -77,9 +77,15 @@ export default function ManufacturerTechDashboard() {
   useEffect(() => {
     const sock = connectNamespace('/telemetry', false);
     const refresh = () => loadFaultsAndAlerts();
+    sock.on('telemetry:scan-completed', refresh);
+    sock.on('telemetry:sensors', refresh);
+    sock.on('telemetry:heavy-safety-alert', refresh);
     sock.on('telemetry:repair-verified', refresh);
     sock.on('tenant:machine-registered', refresh);
     return () => {
+      sock.off('telemetry:scan-completed', refresh);
+      sock.off('telemetry:sensors', refresh);
+      sock.off('telemetry:heavy-safety-alert', refresh);
       sock.off('telemetry:repair-verified', refresh);
       sock.off('tenant:machine-registered', refresh);
       sock.disconnect();

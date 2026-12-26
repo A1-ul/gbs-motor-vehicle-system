@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Home, Cable, Wrench, Box, Video, ArrowRight, Gauge, Camera, Truck, AlertTriangle, ShieldCheck, MapPin } from 'lucide-react';
+import { Home, Cable, Wrench, Box, Video, ArrowRight, Gauge, Camera, Truck, AlertTriangle, ShieldCheck, MapPin, HardHat } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import { KpiStatGrid, AnalyticsOverviewCard, QuickActionsCard, SystemStatusCard, BottomActivityRow } from '../../components/DashboardOverviewWidgets';
 import CableAndDiagnosticsPanel from '../../components/CableAndDiagnosticsPanel';
+import HeavyDutyPanel from '../../components/HeavyDutyPanel';
 import RepairAndVerificationPanel from '../../components/RepairAndVerificationPanel';
 import Machine3DViewer from '../../components/Machine3DViewer';
 import ConsultationMeshPanel from '../../components/ConsultationMeshPanel';
@@ -21,6 +22,7 @@ import { connectNamespace } from '../../services/socket';
 const NAV = [
   { id: 'home', label: 'Home Overview', icon: Home },
   { id: 'cables', label: 'Cable Match & Auto Scan', icon: Cable },
+  { id: 'heavy', label: 'Heavy-Duty & Hydraulics', icon: HardHat },
   { id: 'engineering', label: 'Physical Tests & Wiring', icon: Gauge },
   { id: 'aiMedia', label: 'Photo & Sound AI Check', icon: Camera },
   { id: 'repair', label: 'Step-by-Step Repair & Parts', icon: Wrench },
@@ -42,7 +44,7 @@ export default function MechanicDashboard() {
   const [loadErr, setLoadErr] = useState('');
   const { data: machinesRes } = useLiveQuery(() => apiRequest('/machines'), {
     socketNamespace: '/telemetry',
-    socketEvents: ['tenant:machine-registered', 'telemetry:repair-verified'],
+    socketEvents: ['tenant:machine-registered', 'telemetry:scan-completed', 'telemetry:heavy-safety-alert', 'telemetry:repair-verified'],
     initialData: { machines: [] }
   });
   const machines = machinesRes?.machines || [];
@@ -75,9 +77,15 @@ export default function MechanicDashboard() {
   useEffect(() => {
     const sock = connectNamespace('/telemetry', false);
     const refresh = () => loadFaultsAndAlerts();
+    sock.on('telemetry:scan-completed', refresh);
+    sock.on('telemetry:sensors', refresh);
+    sock.on('telemetry:heavy-safety-alert', refresh);
     sock.on('telemetry:repair-verified', refresh);
     sock.on('tenant:machine-registered', refresh);
     return () => {
+      sock.off('telemetry:scan-completed', refresh);
+      sock.off('telemetry:sensors', refresh);
+      sock.off('telemetry:heavy-safety-alert', refresh);
       sock.off('telemetry:repair-verified', refresh);
       sock.off('tenant:machine-registered', refresh);
       sock.disconnect();
@@ -164,7 +172,7 @@ export default function MechanicDashboard() {
         </div>
       )}
 
-      {['cables', 'repair', 'anatomy', 'aiMedia'].includes(tab) && machines.length === 0 && (
+      {['cables', 'heavy', 'repair', 'anatomy', 'aiMedia'].includes(tab) && machines.length === 0 && (
         <EmptyState
           title="No records available"
           description="No vehicles or machines registered in your organization yet. Once registered, assigned repairs and cable guides appear here automatically."
@@ -178,6 +186,7 @@ export default function MechanicDashboard() {
         </div>
       )}
       {tab === 'cables' && <CableAndDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
+      {tab === 'heavy' && <HeavyDutyPanel machineId={selectedMachineId} />}
       {tab === 'engineering' && <EngineeringExpansionPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
       {tab === 'aiMedia' && <AiMediaDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
       {tab === 'repair' && <RepairAndVerificationPanel machineId={selectedMachineId} canCertifyReport={true} />}

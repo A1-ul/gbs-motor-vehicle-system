@@ -119,16 +119,20 @@ const vciBridgeScanSchema = z.object({
     'WEBBLUETOOTH_BLE',
     'LOCAL_BRIDGE_WIFI',
     'LOCAL_BRIDGE_J2534',
-    'LOCAL_BRIDGE_SERIAL'
+    'LOCAL_BRIDGE_SERIAL',
+    'LOCAL_BRIDGE_J1939',
+    'LOCAL_BRIDGE_CAN',
+    'LOCAL_BRIDGE_DOIP',
+    'LOCAL_BRIDGE_RP1210'
   ]),
   adapterName: z.string().min(2).max(160),
   protocolDetected: z.string().max(80).optional(),
   busVoltageV: z.number().nullable().optional(),
   vinDetected: z.string().max(32).nullable().optional(),
-  activeDtcs: z.array(z.union([z.string().min(4).max(12), z.object({ dtcCode: z.string().min(4).max(12) }).passthrough()])).optional(),
-  pendingDtcs: z.array(z.union([z.string().min(4).max(12), z.object({ dtcCode: z.string().min(4).max(12) }).passthrough()])).optional(),
+  activeDtcs: z.array(z.union([z.string().min(2).max(40), z.object({ dtcCode: z.string().min(2).max(40) }).passthrough()])).optional(),
+  pendingDtcs: z.array(z.union([z.string().min(2).max(40), z.object({ dtcCode: z.string().min(2).max(40) }).passthrough()])).optional(),
   liveSensors: z.array(z.object({
-    pid: z.string().max(16).optional(),
+    pid: z.string().max(24).optional(),
     sensorName: z.string().min(1).max(120),
     value: z.number(),
     unit: z.string().max(24).optional(),
@@ -137,7 +141,8 @@ const vciBridgeScanSchema = z.object({
   })).optional(),
   rawDtcHex: z.object({
     mode03: z.string().max(2000).optional(),
-    mode07: z.string().max(2000).optional()
+    mode07: z.string().max(2000).optional(),
+    j1939Dm1: z.string().max(4000).optional()
   }).optional(),
   rawPidResponses: z.record(z.string().max(500)).optional()
 });

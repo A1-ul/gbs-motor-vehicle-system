@@ -81,10 +81,14 @@ export default function OperatorDashboard() {
       loadSelectedFaults();
     };
     sock.on('tenant:machine-registered', refresh);
+    sock.on('telemetry:scan-completed', refresh);
+    sock.on('telemetry:sensors', refresh);
     sock.on('telemetry:repair-verified', refresh);
     sock.on('telemetry:heavy-safety-alert', refresh);
     return () => {
       sock.off('tenant:machine-registered', refresh);
+      sock.off('telemetry:scan-completed', refresh);
+      sock.off('telemetry:sensors', refresh);
       sock.off('telemetry:repair-verified', refresh);
       sock.off('telemetry:heavy-safety-alert', refresh);
       sock.disconnect();

@@ -93,10 +93,14 @@ export default function VehicleOwnerDashboard() {
       loadSelectedVehicleRecords();
     };
     sock.on('tenant:machine-registered', refresh);
+    sock.on('telemetry:scan-completed', refresh);
+    sock.on('telemetry:heavy-safety-alert', refresh);
     sock.on('telemetry:repair-verified', refresh);
     sock.on('billing:payment-successful', refresh);
     return () => {
       sock.off('tenant:machine-registered', refresh);
+      sock.off('telemetry:scan-completed', refresh);
+      sock.off('telemetry:heavy-safety-alert', refresh);
       sock.off('telemetry:repair-verified', refresh);
       sock.off('billing:payment-successful', refresh);
       sock.disconnect();

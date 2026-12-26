@@ -4,6 +4,7 @@ const { getPool, query } = require('../config/database');
 const { recordAuditLog, recordActivity } = require('../audit/audit.service');
 const { createNotification, notifyTenantAdmins } = require('../notifications/notification.service');
 const { getSocketServer } = require('../realtime/socket.server');
+const { enrichDtcMetadata } = require('../../../workshop-bridge/obd2-protocol');
 const repo = require('./diagnostics.repository');
 
 function httpError(statusCode, code, message, details = null) {
@@ -82,7 +83,7 @@ async function runAutomaticFullScan(tenantId, actor, payload) {
 
   if (payload.connectionId) {
     const connRes = await query(
-      `SELECT id, connection_status FROM device_connections WHERE id = $1 AND tenant_id = $2 AND machine_id = $3`,
+      `SELECT id, connection_status, protocol_code FROM device_connections WHERE id = $1 AND tenant_id = $2 AND machine_id = $3`,
       [payload.connectionId, tenantId, machine.id]
     );
     if (connRes.rows.length === 0) {
@@ -91,12 +92,61 @@ async function runAutomaticFullScan(tenantId, actor, payload) {
     if (connRes.rows[0].connection_status === 'CABLE_MISMATCH_BLOCKED') {
       throw httpError(422, 'BLOCKED_CONNECTION_CANNOT_SCAN', 'Cannot run diagnostic scan over a cable-mismatch blocked connection.');
     }
+    if (connRes.rows[0].connection_status === 'DISCONNECTED') {
+      throw httpError(422, 'DISCONNECTED_CHANNEL_CANNOT_SCAN', 'Cannot run diagnostic scan over a disconnected channel. Reconnect the diagnostic cable first.');
+    }
   }
+
+  const generationComponents = (
+    await query('SELECT id, component_code, name, function_description FROM components WHERE generation_id = $1', [machine.generation_id])
+  ).rows || [];
+
+  const matchComp = (subsystemName, title) => {
+    const hay = `${subsystemName || ''} ${title || ''}`.toLowerCase();
+    const groups = [
+      ['cool', 'radiator', 'thermostat', 'water pump', 'ect'],
+      ['hydraul', 'pump', 'cylinder', 'boom', 'valve'],
+      ['fuel', 'rail', 'injector'],
+      ['turbo', 'boost', 'intercooler'],
+      ['dpf', 'scr', 'def', 'nox', 'egr', 'exhaust'],
+      ['oil', 'lubricat'],
+      ['ecu', 'ecm', 'can', 'motherboard', 'battery', 'alternator', 'electr'],
+      ['brake', 'abs', 'wheel'],
+      ['transmiss', 'gear', 'tcm']
+    ];
+    for (const grp of groups) {
+      if (grp.some((k) => hay.includes(k))) {
+        const hit = generationComponents.find((c) => {
+          const ct = `${c.name || ''} ${c.component_code || ''} ${c.function_description || ''}`.toLowerCase();
+          return grp.some((k) => ct.includes(k));
+        });
+        if (hit) return hit.id;
+      }
+    }
+    return null;
+  };
 
   const subsystems = payload.subsystems || [];
   const unsupportedSystems = payload.unsupportedSystems || [];
   const incompleteTests = payload.incompleteTests || [];
-  const faultsInput = payload.detectedFaults || [];
+  const faultsInput = (payload.detectedFaults || []).map((f) => {
+    const meta = enrichDtcMetadata(f.faultCode, f.confirmationStatus === 'SUSPECTED_FAULT');
+    return {
+      ...f,
+      componentId: f.componentId || matchComp(f.subsystem || meta.subsystemName, f.title || meta.title),
+      subsystem: f.subsystem || meta.subsystemName,
+      title: f.title || meta.title,
+      simpleExplanation: f.simpleExplanation || `${meta.title}. ${meta.recommendedCheck}`,
+      technicalExplanation: f.technicalExplanation || `${meta.dtcCode} (${meta.protocolFamily}): ${meta.recommendedCheck}`,
+      evidenceSummary: {
+        ...(f.evidenceSummary || {}),
+        protocolFamily: meta.protocolFamily,
+        rootCauses: f.evidenceSummary?.rootCauses || meta.rootCauses,
+        fixSteps: f.evidenceSummary?.fixSteps || meta.fixSteps,
+        tools: f.evidenceSummary?.tools || meta.tools
+      }
+    };
+  });
 
   const hasUnsupported = unsupportedSystems.length > 0 || subsystems.some((s) => s.status === 'UNSUPPORTED_SYSTEM');
   const allSupportedTestsCompleted = incompleteTests.length === 0 && subsystems.length > 0;
@@ -318,13 +368,56 @@ async function runAutomaticFullScan(tenantId, actor, payload) {
     }
   });
 
+  const intelligentFixGuides = insertedFaults.map((f) => {
+    const meta = enrichDtcMetadata(f.fault_code, f.confirmation_status === 'SUSPECTED_FAULT');
+    return {
+      faultId: f.id,
+      faultCode: f.fault_code,
+      title: f.title,
+      severity: f.severity,
+      subsystem: f.subsystem,
+      safetyInstruction: meta.safetyInstruction,
+      rootCauses: meta.rootCauses,
+      fixSteps: meta.fixSteps,
+      tools: meta.tools,
+      partsToInspect: meta.partsToInspect
+    };
+  });
+
   return {
     scan: scanRow,
     engineHealth: healthRow,
     detectedFaults: insertedFaults,
+    intelligentFixGuides,
     safetyNotice: criticalFaults.length > 0
       ? 'CRITICAL FAULT: Advise operator to stop machine safely according to manufacturer instructions. GBS UIMDES never autonomously disables vehicle/machinery controls.'
       : null
+  };
+}
+
+async function lookupDtcIntelligence(tenantId, { faultCode, machineId = null }) {
+  const meta = enrichDtcMetadata(faultCode, false);
+  let machine = null;
+  if (machineId) {
+    machine = await repo.findTenantMachine(tenantId, machineId);
+  }
+  const kw = String(meta.subsystemName || '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3)[0] || '';
+  const [protocolsRes, partsRes] = await Promise.all([
+    query('SELECT id, test_code, title, category, spec_min, spec_max, unit, step_by_step_instructions FROM physical_test_protocols ORDER BY test_code ASC LIMIT 25'),
+    query('SELECT id, part_number, part_name, estimated_unit_cost_usd, pricing_verified FROM spare_parts_catalog ORDER BY part_name ASC LIMIT 30')
+  ]);
+  const recommendedTests = kw
+    ? protocolsRes.rows.filter((p) => `${p.title} ${p.category}`.toLowerCase().includes(kw)).slice(0, 4)
+    : protocolsRes.rows.slice(0, 3);
+  const recommendedParts = kw
+    ? partsRes.rows.filter((p) => `${p.part_name} ${p.part_number}`.toLowerCase().includes(kw)).slice(0, 5)
+    : partsRes.rows.slice(0, 4);
+
+  return {
+    guide: meta,
+    machine: machine ? { id: machine.id, vin_or_serial: machine.vin_or_serial, model_name: machine.model_name, manufacturer_name: machine.manufacturer_name } : null,
+    recommendedTests,
+    recommendedParts
   };
 }
 
@@ -758,6 +851,7 @@ module.exports = {
   listFaultInvestigations: repo.listFaultInvestigations,
   confirmInvestigationEvidence,
   evaluatePredictiveAndLifespan,
+  lookupDtcIntelligence,
   getPredictiveOverview: async (tenantId, machineId) => {
     const m = await repo.findTenantMachine(tenantId, machineId);
     if (!m) throw httpError(404, 'MACHINE_NOT_FOUND', 'Registered machine not found.');
