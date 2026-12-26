@@ -244,7 +244,7 @@ function formatStartupBanner(report, listenInfo = null) {
   if (listenInfo) {
     const appEnv = (report.details && report.details.environment && report.details.environment.appEnvironment)
       || resolveAppEnvironment();
-    lines.push('  [OK  ] 12. HTTP & WebSocket Server Listener');
+    lines.push('  [OK  ] 14. HTTP & WebSocket Server Listener');
     lines.push(`         -> bound=http://${listenInfo.host}:${listenInfo.port} | environment=${appEnv}`);
     lines.push(`         -> local      = http://localhost:${listenInfo.port}        (open in this computer's browser)`);
     if (listenInfo.host === '0.0.0.0' || listenInfo.host === '::') {

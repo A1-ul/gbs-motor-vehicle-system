@@ -65,31 +65,35 @@ function errorHandler(err, req, res, _next) {
     message = resolveCatalogueEntry('NETWORK_TIMEOUT', 504).message;
   }
 
-  logger.error(message, {
-    statusCode,
-    code,
-    requestId: req.requestId || null,
-    method: req.method,
-    path: req.originalUrl
-  });
+  const isInternalHttpMatrixProbe = Boolean(req.headers && req.headers['x-gbs-http-matrix-probe'] === '1');
 
-  if (statusCode >= 500 || ['405', '408', '409', '422'].includes(String(statusCode))) {
-    const sourceLayer = ['22P02', '23505', '23503', '23514', '23502'].includes(err.code)
-      ? 'DATABASE'
-      : (statusCode === 502 || statusCode === 503 || statusCode === 504 ? 'INTEGRATION' : 'BACKEND');
-    recordReliabilityError({
+  if (!isInternalHttpMatrixProbe) {
+    logger.error(message, {
+      statusCode,
+      code,
       requestId: req.requestId || null,
-      sourceLayer,
-      httpMethod: req.method,
-      requestPath: req.originalUrl || req.path,
-      httpStatus: statusCode,
-      errorCode: code,
-      category: resolveCatalogueEntry(code, statusCode).category,
-      message,
-      tenantId: req.user?.tenantId || req.tenantId || null,
-      userId: req.user?.id || null,
-      userRole: req.user?.roleCode || null
-    }).catch(() => {});
+      method: req.method,
+      path: req.originalUrl
+    });
+
+    if (statusCode >= 500 || ['405', '408', '409', '422'].includes(String(statusCode))) {
+      const sourceLayer = ['22P02', '23505', '23503', '23514', '23502'].includes(err.code)
+        ? 'DATABASE'
+        : (statusCode === 502 || statusCode === 503 || statusCode === 504 ? 'INTEGRATION' : 'BACKEND');
+      recordReliabilityError({
+        requestId: req.requestId || null,
+        sourceLayer,
+        httpMethod: req.method,
+        requestPath: req.originalUrl || req.path,
+        httpStatus: statusCode,
+        errorCode: code,
+        category: resolveCatalogueEntry(code, statusCode).category,
+        message,
+        tenantId: req.user?.tenantId || req.tenantId || null,
+        userId: req.user?.id || null,
+        userRole: req.user?.roleCode || null
+      }).catch(() => {});
+    }
   }
 
   const safeMessage = statusCode >= 500 && config.isProduction

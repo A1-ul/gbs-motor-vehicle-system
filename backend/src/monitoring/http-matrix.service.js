@@ -98,7 +98,10 @@ async function rawHttpCall(port, method, urlPath, { headers = {}, body = undefin
         port,
         path: urlPath,
         method,
-        headers
+        headers: {
+          'x-gbs-http-matrix-probe': '1',
+          ...headers
+        }
       },
       (res) => {
         const chunks = [];

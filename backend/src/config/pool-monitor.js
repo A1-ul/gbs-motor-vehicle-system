@@ -61,11 +61,14 @@ function isIdempotentReadQuery(sqlText) {
   return false;
 }
 
-function evaluatePoolThresholds({ utilizationPercent, waitingRequests = 0, warnPct = 80, critPct = 95 }) {
+function evaluatePoolThresholds({ utilizationPercent, waitingRequests = 0, totalConnections = null, maxConnections = null, warnPct = 80, critPct = 95 }) {
+  const poolAtCapacity = totalConnections !== null && maxConnections !== null
+    ? totalConnections >= maxConnections
+    : true;
   if (utilizationPercent >= critPct || (utilizationPercent >= warnPct && waitingRequests >= 5)) {
     return 'CRITICAL';
   }
-  if (utilizationPercent >= warnPct || waitingRequests > 0) {
+  if (utilizationPercent >= warnPct || (waitingRequests > 0 && poolAtCapacity)) {
     return 'WARNING';
   }
   return 'HEALTHY';
@@ -130,17 +133,18 @@ function instrumentPool(pool, options = {}) {
     state.recentAlerts.unshift(entry);
     if (state.recentAlerts.length > 25) state.recentAlerts.pop();
 
+    const logMeta = { pool: name, level, ...details };
     if (level === 'CRITICAL') {
       state.criticalAlertsCount += 1;
       if (now - state.lastAlertLoggedAt >= 5000) {
         state.lastAlertLoggedAt = now;
-        logger.error(`[DB_POOL_CRITICAL] ${message}`, entry);
+        logger.error(`[DB_POOL_CRITICAL] ${message}`, logMeta);
       }
     } else if (level === 'WARNING') {
       state.warningAlertsCount += 1;
       if (now - state.lastAlertLoggedAt >= 5000) {
         state.lastAlertLoggedAt = now;
-        logger.warn(`[DB_POOL_WARNING] ${message}`, entry);
+        logger.warn(`[DB_POOL_WARNING] ${message}`, logMeta);
       }
     }
   }
@@ -158,6 +162,8 @@ function instrumentPool(pool, options = {}) {
     const nextLevel = evaluatePoolThresholds({
       utilizationPercent: utilPct,
       waitingRequests: waiting,
+      totalConnections: total,
+      maxConnections: max,
       warnPct,
       critPct
     });
