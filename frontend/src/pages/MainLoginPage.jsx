@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   Code2,
+  Download,
   Eye,
   EyeOff,
   Globe,
@@ -16,7 +17,9 @@ import {
   LogIn,
   Mail,
   Play,
+  RefreshCw,
   ShieldCheck,
+  Smartphone,
   TrendingUp,
   User,
   UserPlus,
@@ -25,6 +28,12 @@ import {
 } from 'lucide-react';
 import { useAuth, ROLE_META, ROLE_ROUTE_MAP } from '../context/AuthContext';
 import GbsSystemLogo from '../components/GbsSystemLogo';
+import {
+  getPwaInstallState,
+  subscribePwaInstallState,
+  triggerPwaInstall,
+  applyPwaLiveUpgrade
+} from '../services/pwaInstall';
 
 const ROLE_OPTIONS = Object.entries(ROLE_META);
 const REMEMBER_KEY = 'gbs_login_remember_v1';
@@ -79,6 +88,9 @@ export default function MainLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [showRecoveryModal, setShowRecoveryModal] = useState(false);
+  const [showInstallModal, setShowInstallModal] = useState(false);
+  const [pwaState, setPwaState] = useState(() => getPwaInstallState());
+  const [installFeedback, setInstallFeedback] = useState('');
   const [errInfo, setErrInfo] = useState(null);
 
   useEffect(() => {
@@ -92,13 +104,38 @@ export default function MainLoginPage() {
   }, []);
 
   useEffect(() => {
-    if (!showRecoveryModal) return undefined;
+    return subscribePwaInstallState(setPwaState);
+  }, []);
+
+  useEffect(() => {
+    if (!showRecoveryModal && !showInstallModal) return undefined;
     const onKeyDown = (ev) => {
-      if (ev.key === 'Escape') setShowRecoveryModal(false);
+      if (ev.key === 'Escape') {
+        setShowRecoveryModal(false);
+        setShowInstallModal(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showRecoveryModal]);
+  }, [showRecoveryModal, showInstallModal]);
+
+  const handleInstallApp = async () => {
+    setInstallFeedback('');
+    const result = await triggerPwaInstall();
+    if (result.outcome === 'accepted') {
+      setInstallFeedback('GBS UIMDES has been installed on your device! It stays connected live and upgrades automatically.');
+      return;
+    }
+    if (result.outcome === 'already_installed') {
+      setInstallFeedback('GBS UIMDES is already installed on this device and receives automatic live cloud upgrades.');
+      return;
+    }
+    if (result.outcome === 'dismissed') {
+      setInstallFeedback('App installation was cancelled. Click "Install App" anytime to install on this device.');
+      return;
+    }
+    setShowInstallModal(true);
+  };
 
   const roleMeta = ROLE_META[roleCode] || ROLE_META.ENGINEER;
   const roleHint = ROLE_GUIDANCE[roleCode] || 'Role-verified workspace with live database records.';
@@ -217,8 +254,8 @@ export default function MainLoginPage() {
       <main className="relative z-10 flex-1 max-w-[1380px] w-full mx-auto px-4 sm:px-8 py-5 lg:py-8 grid lg:grid-cols-12 gap-8 items-center">
         {/* LEFT FULL-BLEED HERO BRANDING, WELCOME & 4-PILLAR TRUST BAR */}
         <section className="lg:col-span-7 flex flex-col justify-between space-y-6 lg:min-h-[600px]">
-          {/* Compact Top Navigation Links */}
-          <div className="flex flex-wrap items-center gap-3">
+          {/* Compact Top Navigation Links + Universal Install App Button */}
+          <div className="flex flex-wrap items-center gap-2.5">
             <Link
               to="/"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold bg-white/85 backdrop-blur border border-[#D49A2A]/60 text-[#5B0812] hover:bg-white shadow-sm transition"
@@ -231,7 +268,30 @@ export default function MainLoginPage() {
             >
               Track Onboarding Application →
             </Link>
+            <button
+              type="button"
+              onClick={handleInstallApp}
+              data-testid="main-login-install-app-btn"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-gradient-to-r from-[#FCE18D] to-[#D49A2A] border border-[#5B0812]/40 text-[#28050A] hover:brightness-105 shadow-md transition"
+            >
+              {pwaState.isInstalled ? <CheckCircle2 className="w-3.5 h-3.5 text-[#15803D]" /> : <Download className="w-3.5 h-3.5" />}
+              <span>{pwaState.isInstalled ? 'App Installed (Live Auto-Upgrade)' : 'Install App'}</span>
+            </button>
+            {pwaState.updateAvailable && (
+              <button
+                type="button"
+                onClick={applyPwaLiveUpgrade}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold bg-emerald-700 text-white border border-emerald-300 hover:bg-emerald-600 shadow-md transition"
+              >
+                <RefreshCw className="w-3.5 h-3.5" /> New System Upgrade Ready
+              </button>
+            )}
           </div>
+          {installFeedback && (
+            <div className="p-2.5 rounded-xl bg-emerald-50/95 border border-emerald-400 text-xs font-bold text-emerald-900 shadow-sm max-w-xl">
+              {installFeedback}
+            </div>
+          )}
 
           {/* Official System Brand Lockup — Actual GBS UIMDES System Logo Crest (NOT Blueprint Globe) */}
           <div className="space-y-4">
@@ -498,6 +558,15 @@ export default function MainLoginPage() {
                   <Play className="w-3.5 h-3.5" /> Try Demo Sandbox
                 </button>
               </div>
+
+              <button
+                type="button"
+                onClick={handleInstallApp}
+                className="w-full py-2 px-3 rounded-xl border border-[#D49A2A] bg-[#FDF6EA] hover:bg-[#FAF0DC] text-[#5B0812] font-extrabold text-xs inline-flex items-center justify-center gap-2 transition"
+              >
+                <Smartphone className="w-4 h-4 text-[#7C101E]" />
+                <span>{pwaState.isInstalled ? 'Installed on Device · Connected Live' : 'Install App on Phone, Tablet or PC'}</span>
+              </button>
             </div>
 
             {/* Developer Access (Matches Blueprint — Strictly Protected by Password + TOTP MFA + Device Verification) */}
@@ -618,6 +687,66 @@ export default function MainLoginPage() {
                   className="px-4 py-2 rounded-xl font-bold border border-[#D6C3A8] text-[#5B0812] hover:bg-[#FDF6EA] transition"
                 >
                   Return to Sign In
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* UNIVERSAL CROSS-DEVICE INSTALL APP MODAL (Android / iOS / Windows / macOS) */}
+      {showInstallModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="install-app-modal-title"
+          onClick={() => setShowInstallModal(false)}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-white rounded-2xl border-2 border-[#D49A2A] shadow-2xl overflow-hidden"
+          >
+            <div className="px-5 py-4 bg-gradient-to-r from-[#5B0812] to-[#7A1220] text-white flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <Smartphone className="w-5 h-5 text-[#FCE18D]" />
+                <h3 id="install-app-modal-title" className="text-sm font-black">
+                  Install GBS UIMDES on Your Device
+                </h3>
+              </div>
+              <button
+                type="button"
+                aria-label="Close Install Guide"
+                onClick={() => setShowInstallModal(false)}
+                className="p-1 rounded-lg hover:bg-white/15 text-amber-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-3 text-xs text-[#3D282C]">
+              <p className="font-semibold text-[#5B0812]">
+                Once installed, GBS UIMDES opens full-screen like a native app, stays connected to the live cloud database, and upgrades automatically whenever new updates are released.
+              </p>
+              <div className="p-3 rounded-xl bg-[#FDF6EA] border border-[#E6D5BC] space-y-1">
+                <div className="font-extrabold text-[#6B0D18]">Windows / macOS Laptop (Chrome or Edge)</div>
+                <p>Click the <strong>Install App</strong> icon on the right side of the browser address bar (or open Browser Menu ⋮ → <strong>Cast, save, and share → Install GBS UIMDES</strong>).</p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#FDF6EA] border border-[#E6D5BC] space-y-1">
+                <div className="font-extrabold text-[#6B0D18]">Android Phone / Workshop Tablet (Chrome)</div>
+                <p>Tap the <strong>⋮ Menu</strong> button at top-right → tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#FDF6EA] border border-[#E6D5BC] space-y-1">
+                <div className="font-extrabold text-[#6B0D18]">iPhone / iPad (Safari)</div>
+                <p>Tap the <strong>Share</strong> icon (square with upward arrow) at the bottom bar → scroll and tap <strong>Add to Home Screen → Add</strong>.</p>
+              </div>
+              <div className="flex justify-end pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowInstallModal(false)}
+                  className="px-4 py-2 rounded-xl font-extrabold text-white bg-[#6B0D18] hover:bg-[#8B1422] transition"
+                >
+                  Got It
                 </button>
               </div>
             </div>

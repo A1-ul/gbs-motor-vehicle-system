@@ -1,14 +1,14 @@
 # GBS UIMDES — Automated Deployment Verification Report
 
-> Generated automatically at `2026-12-26T11:03:21.212Z` by `scripts/deploy-report.js` (REQ-070 & Second Command Section 5.5).
+> Generated automatically at `2026-12-26T14:59:02.024Z` by `scripts/deploy-report.js` (REQ-070 & Second Command Section 5.5).
 
 ## 1. Mandatory 8-Field Automatic Deployment Report
 
 | # | Required Field | Verified Value |
 |---|---|---|
-| 1 | **Completed Changes** | fix(portal6-owner): complete post-live deepest cross-check (CP-111) and resolve 4 owner alert/PDF/UI issues |
+| 1 | **Completed Changes** | feat(cp113): intelligent heavy-duty/vehicle fault detector, real channel connection, guided repair workflows & all-dashboard live scan sync |
 | 2 | **GitHub Push Status** | `COMMITTED_ON_MAIN` |
-| 3 | **Commit ID** | `7573ad3 (7573ad3f1b4547d76f274c9f44d6da0175f7a55c)` on `main` |
+| 3 | **Commit ID** | `1aca5d3 (1aca5d3f7483750e0400204e6d2754fdbdd80d9f)` on `main` |
 | 4 | **Render Deployment Status** | `AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN` (`gbs-motor-vehicle-system` / `srv-dchiillg1s2s73ert8ug`) |
 | 5 | **Frontend Deployment Status** | `COMPILED_READY (2 dist assets)` |
 | 6 | **Backend Deployment Status** | `VERIFIED_LOCAL_OR_CI (migrations=37, pairedRollbacks=37)` |

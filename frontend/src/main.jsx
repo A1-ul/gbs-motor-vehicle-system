@@ -2,14 +2,9 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './index.css';
+import { initPwaInstallAndAutoUpgrade } from './services/pwaInstall';
 
-if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
-      // Service worker unavailable in restricted contexts; app continues normally online.
-    });
-  });
-}
+initPwaInstallAndAutoUpgrade();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

@@ -2,11 +2,13 @@
  * Enables offline app-shell loading, cached OEM reference catalogs/guides,
  * and smooth recovery when workshop tablets/phones go offline and reconnect.
  */
-const CACHE_NAME = 'gbs-uimdes-pwa-v2';
+const CACHE_NAME = 'gbs-uimdes-pwa-v3';
 const APP_SHELL_URLS = [
   '/',
+  '/login',
   '/index.html',
   '/manifest.webmanifest',
+  '/assets/images/login-hero-headquarters.jpg',
   '/assets/images/login-engineer.png',
   '/assets/images/dashboard-automotive.png',
   '/assets/images/cable-obd2-connector.png'

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "2.0.0",
-  "generatedAt": "2026-12-26T11:03:21.212Z",
+  "generatedAt": "2026-12-26T14:59:02.024Z",
   "hostingPolicy": {
     "officialCompanyEmail": "gabosei48@gmail.com",
     "exclusiveCloudProvider": "RENDER_ONLY",
@@ -16,9 +16,9 @@
     "policyDocument": "docs/GBS_HOSTING_POLICY.md"
   },
   "eightFieldSummary": {
-    "completedChanges": "fix(portal6-owner): complete post-live deepest cross-check (CP-111) and resolve 4 owner alert/PDF/UI issues",
+    "completedChanges": "feat(cp113): intelligent heavy-duty/vehicle fault detector, real channel connection, guided repair workflows & all-dashboard live scan sync",
     "githubPushStatus": "COMMITTED_ON_MAIN",
-    "commitId": "7573ad3 (7573ad3f1b4547d76f274c9f44d6da0175f7a55c)",
+    "commitId": "1aca5d3 (1aca5d3f7483750e0400204e6d2754fdbdd80d9f)",
     "renderDeploymentStatus": "AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN",
     "frontendDeploymentStatus": "COMPILED_READY (2 dist assets)",
     "backendDeploymentStatus": "VERIFIED_LOCAL_OR_CI (migrations=37, pairedRollbacks=37)",
@@ -34,15 +34,31 @@
     "plan": "Render Free Web Service + Neon Free PostgreSQL"
   },
   "release": {
-    "commit": "7573ad3f1b4547d76f274c9f44d6da0175f7a55c",
-    "shortSha": "7573ad3",
+    "commit": "1aca5d3f7483750e0400204e6d2754fdbdd80d9f",
+    "shortSha": "1aca5d3",
     "branch": "main",
-    "commitSubject": "fix(portal6-owner): complete post-live deepest cross-check (CP-111) and resolve 4 owner alert/PDF/UI issues",
+    "commitSubject": "feat(cp113): intelligent heavy-duty/vehicle fault detector, real channel connection, guided repair workflows & all-dashboard live scan sync",
     "recentFilesChanged": [
-      ".build/build-checkpoints.json",
-      ".build/build-progress.json",
       ".build/build-state.json",
-      "frontend/src/pages/dashboards/VehicleOwnerDashboard.jsx"
+      "backend/src/devices/devices.routes.js",
+      "backend/src/devices/vci-bridge.service.js",
+      "backend/src/diagnostics/diagnostics.controller.js",
+      "backend/src/diagnostics/diagnostics.routes.js",
+      "backend/src/diagnostics/diagnostics.service.js",
+      "backend/src/repair/repair.service.js",
+      "backend/src/tests/phase113-intelligent-diagnostics-heavy-duty-and-dashboards.test.js",
+      "frontend/src/components/CableAndDiagnosticsPanel.jsx",
+      "frontend/src/components/HeavyDutyPanel.jsx",
+      "frontend/src/components/RepairAndVerificationPanel.jsx",
+      "frontend/src/components/WorkshopVciBridgePanel.jsx",
+      "frontend/src/pages/dashboards/AdminDashboard.jsx",
+      "frontend/src/pages/dashboards/EngineerDashboard.jsx",
+      "frontend/src/pages/dashboards/ManufacturerTechDashboard.jsx",
+      "frontend/src/pages/dashboards/MechanicDashboard.jsx",
+      "frontend/src/pages/dashboards/OperatorDashboard.jsx",
+      "frontend/src/pages/dashboards/VehicleOwnerDashboard.jsx",
+      "frontend/src/pages/details/FaultDetailPage.jsx",
+      "frontend/src/pages/details/MachineDetailPage.jsx"
     ],
     "nodeVersion": "v24.15.0",
     "ciRunId": null,
@@ -52,7 +68,7 @@
     "compiled": true,
     "status": "COMPILED_READY",
     "assetCount": 2,
-    "totalAssetBytes": 1698502
+    "totalAssetBytes": 1758536
   },
   "migrations": {
     "upCount": 37,

@@ -13,6 +13,12 @@ import {
   onCentralEngineRecovered,
   probeCentralEngineNow
 } from '../services/connectionMonitor';
+import {
+  getPwaInstallState,
+  subscribePwaInstallState,
+  triggerPwaInstall,
+  applyPwaLiveUpgrade
+} from '../services/pwaInstall';
 
 /**
  * Intelligent Central Engine Connection Status, Offline Work Vault & Automatic Cloud Backup Bar
@@ -30,8 +36,7 @@ export default function OfflineSyncBar() {
   const [lastReceipt, setLastReceipt] = useState(() => getLastCloudSyncReceipt());
   const [syncing, setSyncing] = useState(false);
   const [syncMsg, setSyncMsg] = useState('');
-  const [installPrompt, setInstallPrompt] = useState(null);
-  const [swWaiting, setSwWaiting] = useState(null);
+  const [pwaState, setPwaState] = useState(() => getPwaInstallState());
   const [showNoteForm, setShowNoteForm] = useState(false);
   const [noteTitle, setNoteTitle] = useState('');
   const [noteBody, setNoteBody] = useState('');
@@ -62,26 +67,13 @@ export default function OfflineSyncBar() {
       setQueuedCount(getOfflineQueue().length);
       setLastReceipt(getLastCloudSyncReceipt());
     });
-    const onInstallPrompt = (e) => {
-      e.preventDefault();
-      setInstallPrompt(e);
-    };
-    window.addEventListener('beforeinstallprompt', onInstallPrompt);
-
+    const unsubPwa = subscribePwaInstallState(setPwaState);
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistration().then((reg) => {
         if (!reg) return;
-        if (reg.waiting) setSwWaiting(reg.waiting);
         reg.addEventListener('updatefound', () => {
-          const nw = reg.installing;
-          if (!nw) return;
-          nw.addEventListener('statechange', () => {
-            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-              setSwWaiting(nw);
-            }
-          });
+          reg.update().catch(() => {});
         });
-        reg.update().catch(() => {});
       }).catch(() => {});
     }
 
@@ -89,15 +81,15 @@ export default function OfflineSyncBar() {
       unsubConn();
       unsubRecover();
       unsubQueue();
-      window.removeEventListener('beforeinstallprompt', onInstallPrompt);
+      unsubPwa();
     };
   }, [runSync]);
 
   const handleInstallPwa = async () => {
-    if (!installPrompt) return;
-    installPrompt.prompt();
-    await installPrompt.userChoice.catch(() => {});
-    setInstallPrompt(null);
+    const res = await triggerPwaInstall();
+    if (res.outcome === 'accepted') {
+      setSyncMsg('GBS UIMDES installed cleanly on this device with automatic live upgrades enabled.');
+    }
   };
 
   const handleSaveOfflineNote = (e) => {
@@ -115,16 +107,13 @@ export default function OfflineSyncBar() {
   };
 
   const handleUpgradeApp = () => {
-    if (!swWaiting) return;
-    swWaiting.postMessage({ type: 'SKIP_WAITING' });
-    setSwWaiting(null);
-    setTimeout(() => window.location.reload(), 250);
+    applyPwaLiveUpgrade();
   };
 
   const isOnline = conn.overallState === 'ONLINE';
   const isDegraded = conn.overallState === 'DEGRADED';
 
-  if (isOnline && queuedCount === 0 && !syncMsg && !installPrompt && !swWaiting && !showNoteForm) {
+  if (isOnline && queuedCount === 0 && !syncMsg && !pwaState.canNativeInstall && !pwaState.updateAvailable && !showNoteForm) {
     return null;
   }
 
@@ -174,12 +163,12 @@ export default function OfflineSyncBar() {
               <span>{syncing ? 'Backing Up to Cloud...' : `Sync & Cloud Backup (${queuedCount})`}</span>
             </button>
           )}
-          {installPrompt && (
+          {pwaState.canNativeInstall && !pwaState.isInstalled && (
             <button type="button" onClick={handleInstallPwa} className="gbs-btn-secondary py-1 px-2.5 text-[11px] border-sky-500/40 text-sky-300">
-              <Download className="w-3 h-3" /> Install PWA
+              <Download className="w-3 h-3" /> Install App
             </button>
           )}
-          {swWaiting && (
+          {pwaState.updateAvailable && (
             <button type="button" onClick={handleUpgradeApp} className="px-2.5 py-1 rounded bg-[#D49A2A] hover:brightness-110 text-[#28050A] font-bold text-[11px]">
               Upgrade App Ready (Reload)
             </button>
