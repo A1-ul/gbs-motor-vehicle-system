@@ -5,6 +5,7 @@ import {
   getLastCloudSyncReceipt,
   enqueueOfflineNote,
   exportOfflineBackupSnapshot,
+  importOfflineBackupSnapshot,
   subscribeOfflineQueue,
   syncOfflineQueueNow
 } from '../services/offlineQueue';
@@ -106,6 +107,21 @@ export default function OfflineSyncBar() {
     setSyncMsg('Saved to local Offline Vault — will automatically back up to cloud host once Central Engine is ONLINE.');
   };
 
+  const handleImportOfflineBackup = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const res = importOfflineBackupSnapshot(text);
+      setSyncMsg(
+        `Restored ${res.importedCount} offline record(s)${res.skippedDuplicates ? ` (${res.skippedDuplicates} duplicates skipped)` : ''}. ${conn.overallState === 'ONLINE' ? 'Ready to sync to cloud host.' : 'Stored safely for auto-sync when online.'}`
+      );
+    } catch (err) {
+      setSyncMsg(err.message || 'Unable to import offline backup snapshot.');
+    }
+  };
+
   const handleUpgradeApp = () => {
     applyPwaLiveUpgrade();
   };
@@ -157,6 +173,11 @@ export default function OfflineSyncBar() {
               <Download className="w-3 h-3" /> Local Backup (.json)
             </button>
           )}
+          <label className="gbs-btn-secondary py-1 px-2 text-[11px] cursor-pointer inline-flex items-center gap-1">
+            <CloudUpload className="w-3 h-3" />
+            <span>Import Backup</span>
+            <input type="file" accept=".json,application/json" onChange={handleImportOfflineBackup} className="hidden" />
+          </label>
           {isOnline && queuedCount > 0 && (
             <button type="button" onClick={runSync} disabled={syncing} className="gbs-btn-primary py-1 px-2.5 text-[11px]">
               <CloudUpload className={`w-3 h-3 ${syncing ? 'animate-pulse' : ''}`} />

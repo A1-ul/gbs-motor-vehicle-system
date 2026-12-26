@@ -90,6 +90,45 @@ export function exportOfflineBackupSnapshot() {
   return snapshot;
 }
 
+/**
+ * Restores a previously exported GBS offline JSON backup into the local queue
+ * with strict format validation and localId deduplication before cloud sync.
+ */
+export function importOfflineBackupSnapshot(rawJsonText) {
+  const parsed = typeof rawJsonText === 'string' ? JSON.parse(rawJsonText) : rawJsonText;
+  if (!parsed || parsed.format !== 'GBS_UIMDES_OFFLINE_BACKUP_V1' || !Array.isArray(parsed.items)) {
+    throw new Error('Invalid offline backup file. Expected GBS_UIMDES_OFFLINE_BACKUP_V1 JSON snapshot.');
+  }
+  const existing = getOfflineQueue();
+  const existingIds = new Set(existing.map((i) => i.localId));
+  let importedCount = 0;
+  let skippedDuplicates = 0;
+
+  for (const item of parsed.items) {
+    if (!item || !item.localId || !item.itemType || !item.payload) continue;
+    if (existingIds.has(item.localId)) {
+      skippedDuplicates += 1;
+      continue;
+    }
+    existing.push({
+      localId: String(item.localId),
+      itemType: String(item.itemType),
+      payload: item.payload,
+      capturedAt: item.capturedAt || new Date().toISOString()
+    });
+    existingIds.add(item.localId);
+    importedCount += 1;
+  }
+
+  try {
+    localStorage.setItem(QUEUE_KEY, JSON.stringify(existing));
+  } catch (_) {
+    // ignore quota errors
+  }
+  emitUpdate();
+  return { importedCount, skippedDuplicates, totalQueued: existing.length };
+}
+
 export async function syncOfflineQueueNow(deviceLabel = 'GBS PWA Device') {
   const queue = getOfflineQueue();
   if (queue.length === 0) {
