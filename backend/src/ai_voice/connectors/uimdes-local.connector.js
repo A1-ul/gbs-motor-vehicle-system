@@ -28,6 +28,16 @@ const UIMDES_OPERATIONS_META = Object.freeze({
     allowedRoles: ['TENANT_ADMIN'],
     description: 'Retrieve organization subscription status, countdown, and verified paid vs unpaid invoice totals.'
   },
+  get_attendance_summary: {
+    riskLevel: COMMAND_RISK_LEVELS.LEVEL_1_INFO,
+    allowedRoles: ['TENANT_ADMIN', 'ENGINEER', 'MECHANIC', 'MANUFACTURER_TECH', 'OPERATOR'],
+    description: 'Retrieve live geofenced staff attendance clock-in/clock-out counts and active branch sites.'
+  },
+  get_payment_summary: {
+    riskLevel: COMMAND_RISK_LEVELS.LEVEL_1_INFO,
+    allowedRoles: ['TENANT_ADMIN', 'VEHICLE_OWNER'],
+    description: 'Retrieve verified payment totals strictly distinguishing collected (SUCCESSFUL), outstanding, and pending/under-review amounts.'
+  },
   get_reports_and_service_history: {
     riskLevel: COMMAND_RISK_LEVELS.LEVEL_1_INFO,
     allowedRoles: ['TENANT_ADMIN', 'ENGINEER', 'MECHANIC', 'MANUFACTURER_TECH', 'VEHICLE_OWNER'],
@@ -586,6 +596,101 @@ async function executeUimdesOperation({ tenantId, actor, operation, params = {} 
       transactionRef: upd.rows[0].id,
       data: { fault: upd.rows[0] },
       spokenSummary: `Verified: Fault ${upd.rows[0].fault_code} (${upd.rows[0].title}) is now marked as resolved and verified.`
+    };
+  }
+
+  if (operation === 'get_attendance_summary') {
+    const isAdmin = roleCode === 'TENANT_ADMIN';
+    const [attRes, locRes] = await Promise.all([
+      query(
+        isAdmin
+          ? `SELECT
+               COUNT(*) FILTER (WHERE action_type = 'CLOCK_IN' AND recorded_at >= date_trunc('day', NOW()))::int AS today_clock_ins,
+               COUNT(*) FILTER (WHERE action_type = 'CLOCK_OUT' AND recorded_at >= date_trunc('day', NOW()))::int AS today_clock_outs,
+               COUNT(*) FILTER (WHERE within_geofence = FALSE AND recorded_at >= date_trunc('day', NOW()))::int AS today_geofence_denials
+             FROM staff_attendance_logs WHERE tenant_id = $1`
+          : `SELECT
+               COUNT(*) FILTER (WHERE action_type = 'CLOCK_IN' AND recorded_at >= date_trunc('day', NOW()))::int AS today_clock_ins,
+               COUNT(*) FILTER (WHERE action_type = 'CLOCK_OUT' AND recorded_at >= date_trunc('day', NOW()))::int AS today_clock_outs,
+               COUNT(*) FILTER (WHERE within_geofence = FALSE AND recorded_at >= date_trunc('day', NOW()))::int AS today_geofence_denials
+             FROM staff_attendance_logs WHERE tenant_id = $1 AND user_id = $2`,
+        isAdmin ? [tenantId] : [tenantId, actor.id]
+      ),
+      query('SELECT COUNT(*)::int AS active_locations FROM attendance_locations WHERE tenant_id = $1 AND is_active = TRUE', [tenantId])
+        .catch(() => ({ rows: [{ active_locations: 0 }] }))
+    ]);
+    const row = attRes.rows[0] || {};
+    const activeLocations = locRes.rows[0]?.active_locations || 0;
+    const data = {
+      scope: isAdmin ? 'ORGANIZATION' : 'SELF',
+      todayClockIns: Number(row.today_clock_ins || 0),
+      todayClockOuts: Number(row.today_clock_outs || 0),
+      todayGeofenceDenials: Number(row.today_geofence_denials || 0),
+      activeAttendanceLocations: Number(activeLocations)
+    };
+    const navMap = await registrySvc.getAuthorizedNavigationMapForUser(actor, 'gbs-motor-vehicle-system');
+    const attMod = navMap.modules.find((m) => m.moduleId === 'attendance');
+    return {
+      status: ACTION_VERIFICATION_STATUSES.SUCCESS,
+      verified: true,
+      data,
+      navigationTarget: attMod ? attMod.route : null,
+      spokenSummary: isAdmin
+        ? `Today's verified attendance shows ${data.todayClockIns} clock-in(s), ${data.todayClockOuts} clock-out(s), and ${data.todayGeofenceDenials} geofence denial(s) across ${data.activeAttendanceLocations} active attendance location(s).`
+        : `Your verified attendance today shows ${data.todayClockIns} clock-in(s) and ${data.todayClockOuts} clock-out(s).`
+    };
+  }
+
+  if (operation === 'get_payment_summary') {
+    const isAdmin = roleCode === 'TENANT_ADMIN';
+    const [invRes, txRes] = await Promise.all([
+      query(
+        isAdmin
+          ? `SELECT
+               COALESCE(SUM(paid_amount), 0)::numeric(14,2) AS collected_amount,
+               COALESCE(SUM(outstanding_balance), 0)::numeric(14,2) AS outstanding_amount,
+               COUNT(*)::int AS total_invoices
+             FROM payment_invoices WHERE tenant_id = $1`
+          : `SELECT
+               COALESCE(SUM(paid_amount), 0)::numeric(14,2) AS collected_amount,
+               COALESCE(SUM(outstanding_balance), 0)::numeric(14,2) AS outstanding_amount,
+               COUNT(*)::int AS total_invoices
+             FROM payment_invoices WHERE tenant_id = $1 AND payer_user_id = $2`,
+        isAdmin ? [tenantId] : [tenantId, actor.id]
+      ),
+      query(
+        isAdmin
+          ? `SELECT
+               COALESCE(SUM(amount) FILTER (WHERE transaction_status = 'SUCCESSFUL'), 0)::numeric(14,2) AS verified_collected,
+               COALESCE(SUM(amount) FILTER (WHERE transaction_status IN ('CREATED','PENDING','REQUIRES_CUSTOMER_ACTION','PROCESSING')), 0)::numeric(14,2) AS pending_initiated,
+               COALESCE(SUM(amount) FILTER (WHERE transaction_status = 'UNDER_REVIEW'), 0)::numeric(14,2) AS under_review
+             FROM payment_transactions_ledger WHERE tenant_id = $1`
+          : `SELECT
+               COALESCE(SUM(amount) FILTER (WHERE transaction_status = 'SUCCESSFUL'), 0)::numeric(14,2) AS verified_collected,
+               COALESCE(SUM(amount) FILTER (WHERE transaction_status IN ('CREATED','PENDING','REQUIRES_CUSTOMER_ACTION','PROCESSING')), 0)::numeric(14,2) AS pending_initiated,
+               COALESCE(SUM(amount) FILTER (WHERE transaction_status = 'UNDER_REVIEW'), 0)::numeric(14,2) AS under_review
+             FROM payment_transactions_ledger WHERE tenant_id = $1 AND payer_user_id = $2`,
+        isAdmin ? [tenantId] : [tenantId, actor.id]
+      )
+    ]);
+    const inv = invRes.rows[0] || {};
+    const tx = txRes.rows[0] || {};
+    const data = {
+      scope: isAdmin ? 'ORGANIZATION' : 'SELF',
+      verifiedCollectedGhs: Number(tx.verified_collected || inv.collected_amount || 0),
+      outstandingBalanceGhs: Number(inv.outstanding_amount || 0),
+      pendingInitiatedGhs: Number(tx.pending_initiated || 0),
+      underReviewGhs: Number(tx.under_review || 0),
+      totalInvoices: Number(inv.total_invoices || 0)
+    };
+    const navMap = await registrySvc.getAuthorizedNavigationMapForUser(actor, 'gbs-motor-vehicle-system');
+    const billMod = navMap.modules.find((m) => m.moduleId === 'billing' || m.moduleId === 'payments');
+    return {
+      status: ACTION_VERIFICATION_STATUSES.SUCCESS,
+      verified: true,
+      data,
+      navigationTarget: billMod ? billMod.route : null,
+      spokenSummary: `Verified payment summary across ${data.totalInvoices} invoice(s): GHS ${data.verifiedCollectedGhs.toFixed(2)} confirmed collected, GHS ${data.outstandingBalanceGhs.toFixed(2)} outstanding balance, GHS ${data.pendingInitiatedGhs.toFixed(2)} pending/initiated (not yet paid), and GHS ${data.underReviewGhs.toFixed(2)} under verification review.`
     };
   }
 

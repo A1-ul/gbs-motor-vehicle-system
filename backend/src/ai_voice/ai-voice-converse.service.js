@@ -298,6 +298,24 @@ async function converse({
     navigationTarget = gw.navigationTarget || null;
     data = gw.data || null;
     spokenSummary = gw.spokenSummary;
+  } else if (/(today'?s\s+attendance|attendance\s+(summary|report|status|count)|who\s+clocked\s+in|how\s+many\s+(clocked|staff\s+present))/i.test(lower)) {
+    detectedIntent = 'ATTENDANCE_SUMMARY';
+    actionName = 'get_attendance_summary';
+    const gw = await gatewaySvc.executeGatewayOperation({ tenantId, actor, systemId, operation: actionName });
+    actionStatus = gw.status;
+    data = gw.data || null;
+    navigationTarget = gw.navigationTarget || null;
+    spokenSummary = gw.spokenSummary;
+    httpStatus = gw.status === ACTION_VERIFICATION_STATUSES.PERMISSION_DENIED ? 403 : 200;
+  } else if (/(payments?\s+collected|payment\s+summary|outstanding\s+balance|how\s+much.*(collected|paid|owe)|momo\s+payments?)/i.test(lower)) {
+    detectedIntent = 'PAYMENT_SUMMARY';
+    actionName = 'get_payment_summary';
+    const gw = await gatewaySvc.executeGatewayOperation({ tenantId, actor, systemId, operation: actionName });
+    actionStatus = gw.status;
+    data = gw.data || null;
+    navigationTarget = gw.navigationTarget || null;
+    spokenSummary = gw.spokenSummary;
+    httpStatus = gw.status === ACTION_VERIFICATION_STATUSES.PERMISSION_DENIED ? 403 : 200;
   } else if (/(open|go to|switch to|take me to|show me|navigate)/i.test(lower)) {
     detectedIntent = 'NAVIGATE_MODULE';
     actionName = 'navigate_to_module';

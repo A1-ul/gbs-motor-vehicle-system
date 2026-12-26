@@ -20,8 +20,13 @@ const MODULE_METADATA_CATALOG = Object.freeze({
   firmware: { label: 'Firmware Safety & Verification', description: 'OEM firmware compatibility checks, voltage safety gates, and post-flash verification.', aliases: ['firmware', 'flash', 'software', 'ecu update', 'calibration'] },
   repair: { label: 'Repairs & PDF Reports', description: 'Step-by-step repair guidance, spare parts compatibility, verification checks, and PDF reports.', aliases: ['repair', 'repairs', 'fix', 'parts', 'spare parts', 'verification', 'guide'] },
   reports: { label: 'Service History & PDF Reports', description: 'Download certified PDF engineering reports and inspect verified service visits.', aliases: ['reports', 'report', 'pdf', 'service history', 'download'] },
-  migration: { label: 'Data Import & Migration', description: '12-stage Excel/CSV fleet data import with dry-run preview, approval, and rollback.', aliases: ['migration', 'import', 'excel', 'csv', 'upload data'] },
-  billing: { label: 'Subscription & Audit', description: 'Organization subscription status, renewal countdown, invoices, and tenant audit trail.', aliases: ['billing', 'subscription', 'invoices', 'payments', 'audit', 'renewal', 'fees'] },
+  migration: { label: 'Data Import & Migration', description: 'Enterprise institutional data migration with profiling, field/role mapping, backup gate, reconciliation, and official PDF certification.', aliases: ['migration', 'import', 'excel', 'csv', 'upload data', 'data migration'] },
+  billing: { label: 'Subscription & Payments', description: 'Multi-gateway payments (MoMo, Card, Bank), subscription countdown, invoices, and tenant audit trail.', aliases: ['billing', 'subscription', 'invoices', 'payments', 'payment hub', 'momo', 'audit', 'renewal', 'fees'] },
+  payments: { label: 'Service Payments & Receipts', description: 'Pay workshop invoices securely via MoMo, Card, or Bank Transfer and download official PDF receipts.', aliases: ['payments', 'payment hub', 'momo', 'pay invoice', 'receipts'] },
+  attendance: { label: 'Attendance & Clock-In', description: 'Geofenced live-camera staff clock-in/out, multi-branch site management, exceptions, and security monitor.', aliases: ['attendance', 'clock in', 'clock out', 'check in', 'geofence', 'staff attendance'] },
+  cctv: { label: 'Workshop CCTV', description: 'Live workshop surveillance feeds and footage retention controls.', aliases: ['cctv', 'surveillance', 'cameras', 'workshop cameras'] },
+  brandingIds: { label: 'Branding & Staff IDs', description: 'Organization name/logo branding and printable Staff Digital ID cards.', aliases: ['branding', 'logo', 'staff id', 'id card', 'digital id'] },
+  support: { label: 'Developer Support', description: 'Direct secure messaging and voice/video support calls with GBS Platform Support.', aliases: ['developer support', 'platform support', 'support channel', 'contact gbs'] },
   consultation: { label: 'Live Video Consultations', description: 'HD video and voice consultation rooms with certified engineers and OEM specialists.', aliases: ['consultation', 'video', 'call', 'support', 'help', 'engineer help'] }
 });
 
@@ -81,8 +86,21 @@ async function getAuthorizedNavigationMapForUser(actor, systemId = 'gbs-motor-ve
     };
   }
 
-  const homeTabId = (roleEntry.modules || [])[0] || 'home';
-  const modules = (roleEntry.modules || []).map((modId) => {
+  const ROLE_EXTRA_MODULES = {
+    TENANT_ADMIN: ['heavy', 'attendance', 'cctv', 'brandingIds', 'support'],
+    ENGINEER: ['attendance'],
+    MECHANIC: ['heavy', 'attendance'],
+    MANUFACTURER_TECH: ['attendance'],
+    OPERATOR: ['attendance'],
+    VEHICLE_OWNER: ['payments']
+  };
+  const baseModules = Array.isArray(roleEntry.modules) ? [...roleEntry.modules] : [];
+  for (const extra of (ROLE_EXTRA_MODULES[roleCode] || [])) {
+    if (!baseModules.includes(extra)) baseModules.push(extra);
+  }
+
+  const homeTabId = baseModules[0] || 'home';
+  const modules = baseModules.map((modId) => {
     const meta = MODULE_METADATA_CATALOG[modId] || {
       label: modId,
       description: `${modId} module`,
