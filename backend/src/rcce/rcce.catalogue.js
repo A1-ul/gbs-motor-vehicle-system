@@ -308,14 +308,14 @@ const RESPONSE_CATALOGUE = Object.freeze({
   },
   DEMO_TRIAL_LIMIT_REACHED: {
     code: 'DEMO_TRIAL_LIMIT_REACHED',
-    category: 'QUOTA',
+    category: 'AUTHORIZATION',
     httpStatus: 403,
     severity: 'HIGH',
     message: 'You have reached the 10-entry trial limit in the Demo Sandbox. Sign in to a live workspace to continue.'
   },
   DEVELOPER_LOGIN_LOCKED_30M: {
     code: 'DEVELOPER_LOGIN_LOCKED_30M',
-    category: 'SECURITY',
+    category: 'AUTH',
     httpStatus: 423,
     severity: 'CRITICAL',
     message: 'Unauthorized developer login attempts triggered a 30-minute security lockout. All login inputs remain hidden until expiry.'
@@ -340,6 +340,118 @@ const RESPONSE_CATALOGUE = Object.freeze({
     httpStatus: 201,
     severity: 'SUCCESS',
     message: 'Staff clock-out recorded with verified geofence location and timestamp.'
+  },
+  CAMERA_AUTHORIZATION_REQUIRED: {
+    code: 'CAMERA_AUTHORIZATION_REQUIRED',
+    category: 'AUTHORIZATION',
+    httpStatus: 403,
+    severity: 'WARNING',
+    message: 'A verified backend camera capture authorization token is required before submitting official attendance.'
+  },
+  DUPLICATE_ATTENDANCE: {
+    code: 'DUPLICATE_ATTENDANCE',
+    category: 'WORKFLOW',
+    httpStatus: 409,
+    severity: 'WARNING',
+    message: 'An attendance record already exists for this action.'
+  },
+  DUPLICATE_PHOTO_REUSE: {
+    code: 'DUPLICATE_PHOTO_REUSE',
+    category: 'AUTHORIZATION',
+    httpStatus: 409,
+    severity: 'CRITICAL',
+    message: 'A fresh live camera photograph is required. Reusing a previously submitted photograph is not permitted.'
+  },
+  EXPIRED_AUTHORIZATION: {
+    code: 'EXPIRED_AUTHORIZATION',
+    category: 'AUTHORIZATION',
+    httpStatus: 403,
+    severity: 'WARNING',
+    message: 'Your attendance camera authorization has expired. Please verify your location again.'
+  },
+  GPS_ACCURACY_INSUFFICIENT: {
+    code: 'GPS_ACCURACY_INSUFFICIENT',
+    category: 'VALIDATION',
+    httpStatus: 422,
+    severity: 'WARNING',
+    message: 'Your current location cannot be verified accurately. Please move to an area with a clearer location signal and try again.'
+  },
+  STALE_LOCATION_READING: {
+    code: 'STALE_LOCATION_READING',
+    category: 'VALIDATION',
+    httpStatus: 422,
+    severity: 'WARNING',
+    message: 'Your device location reading is too old. Please refresh your live GPS location and try again.'
+  },
+  SUSPICIOUS_LOCATION_DETECTED: {
+    code: 'SUSPICIOUS_LOCATION_DETECTED',
+    category: 'AUTHORIZATION',
+    httpStatus: 403,
+    severity: 'CRITICAL',
+    message: 'Your location verification requires additional security review. Attendance capture is temporarily unavailable.'
+  },
+  UNASSIGNED_ATTENDANCE_LOCATION: {
+    code: 'UNASSIGNED_ATTENDANCE_LOCATION',
+    category: 'AUTHORIZATION',
+    httpStatus: 403,
+    severity: 'WARNING',
+    message: 'You are outside your assigned organization attendance location. Camera attendance capture is unavailable.'
+  },
+  MIGRATION_BACKUP_REQUIRED: {
+    code: 'MIGRATION_BACKUP_REQUIRED',
+    category: 'WORKFLOW',
+    httpStatus: 409,
+    severity: 'WARNING',
+    message: 'A verified pre-migration backup snapshot must be recorded before executing live cutover.'
+  },
+  MIGRATION_ORPHAN_REFERENCE_DETECTED: {
+    code: 'MIGRATION_ORPHAN_REFERENCE_DETECTED',
+    category: 'VALIDATION',
+    httpStatus: 422,
+    severity: 'WARNING',
+    message: 'One or more migrated records reference parent entities that do not exist in this organization.'
+  },
+  MIGRATION_RECONCILIATION_REQUIRED: {
+    code: 'MIGRATION_RECONCILIATION_REQUIRED',
+    category: 'WORKFLOW',
+    httpStatus: 409,
+    severity: 'WARNING',
+    message: 'Post-migration reconciliation must be run before official institutional sign-off.'
+  },
+  MIGRATION_ROLE_ESCALATION_BLOCKED: {
+    code: 'MIGRATION_ROLE_ESCALATION_BLOCKED',
+    category: 'AUTHORIZATION',
+    httpStatus: 403,
+    severity: 'CRITICAL',
+    message: 'Legacy role mapping cannot assign the protected DEVELOPER role or escalate privileges.'
+  },
+  CCTV_FOOTAGE_IGNORED: {
+    code: 'CCTV_FOOTAGE_IGNORED',
+    category: 'WORKFLOW',
+    httpStatus: 200,
+    severity: 'INFO',
+    message: 'CCTV temporary footage was discarded as instructed by operator without storing media bytes.'
+  },
+  CCTV_FOOTAGE_SAVED: {
+    code: 'CCTV_FOOTAGE_SAVED',
+    category: 'RECORD_CRUD',
+    httpStatus: 201,
+    severity: 'SUCCESS',
+    message: 'CCTV footage clip saved to secure organization storage.'
+  },
+  STAFF_ID_CARD_ISSUED: {
+    code: 'STAFF_ID_CARD_ISSUED',
+    category: 'WORKFLOW',
+    httpStatus: 201,
+    severity: 'SUCCESS',
+    message: 'Official staff digital ID card generated and verified.'
+  },
+  TENANT_BRANDING_UPDATED: {
+    code: 'TENANT_BRANDING_UPDATED',
+    category: 'WORKFLOW',
+    httpStatus: 200,
+    severity: 'SUCCESS',
+    message: 'Organization name and custom logo updated across user dashboards and official PDF documents.'
   },
   ACCEPTED_ASYNC: {
     code: 'ACCEPTED_ASYNC',
