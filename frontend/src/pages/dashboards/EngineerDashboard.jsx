@@ -43,6 +43,7 @@ export default function EngineerDashboard() {
   const [selectedMachineId, setSelectedMachineId] = useDashboardContextState('engineer:selectedMachineId', '');
   const [faults, setFaults] = useState([]);
   const [notifications, setNotifications] = useState([]);
+  const [loadErr, setLoadErr] = useState('');
   const { data: machinesRes } = useLiveQuery(() => apiRequest('/machines'), {
     socketNamespace: '/telemetry',
     socketEvents: ['tenant:machine-registered', 'telemetry:repair-verified'],
@@ -55,14 +56,20 @@ export default function EngineerDashboard() {
   }, [machines, selectedMachineId]);
 
   const loadFaultsAndAlerts = () => {
-    apiRequest('/notifications').then((r) => setNotifications(r.notifications || [])).catch(() => {});
+    setLoadErr('');
+    apiRequest('/notifications')
+      .then((r) => setNotifications(r.notifications || []))
+      .catch((e) => setLoadErr((prev) => prev || e.message || 'Unable to load engineering notifications.'));
     if (!selectedMachineId) {
       setFaults([]);
       return;
     }
     apiRequest(`/diagnostics/faults?machineId=${selectedMachineId}`)
       .then((r) => setFaults(r.faults || []))
-      .catch(() => setFaults([]));
+      .catch((e) => {
+        setFaults([]);
+        setLoadErr((prev) => prev || e.message || 'Unable to load machine diagnostic faults.');
+      });
   };
 
   useEffect(() => {
@@ -97,6 +104,8 @@ export default function EngineerDashboard() {
       homePath={homePath}
       machines={machines}
     >
+      {loadErr && <div className="p-3 rounded-lg bg-red-500/15 border border-red-500/40 text-xs text-red-200">{loadErr}</div>}
+
       {tab === 'home' && (
         <div className="space-y-6">
           <KpiStatGrid
@@ -188,7 +197,7 @@ export default function EngineerDashboard() {
         </div>
       )}
 
-      {tab !== 'home' && machines.length === 0 && (
+      {['diagnostics', 'heavy', 'anatomy', 'repair', 'aiMedia'].includes(tab) && machines.length === 0 && (
         <EmptyState
           title="No records available"
           description="No vehicles or heavy machines are registered in your organization yet. Once your Organization Administrator registers a machine, live diagnostics appear here automatically."

@@ -24,26 +24,32 @@ export default function CableAndDiagnosticsPanel({ machines = [], selectedMachin
 
   useEffect(() => {
     Promise.all([
-      apiRequest('/devices/cables').catch(() => ({ cables: [] })),
-      apiRequest('/devices/protocols').catch(() => ({ protocols: [] })),
-      apiRequest('/devices/hardware').catch(() => ({ devices: [] }))
-    ]).then(([c, p, h]) => {
-      setCables(c.cables || []);
-      setProtocols(p.protocols || []);
-      setHardwareDevices(h.devices || []);
-      if (c.cables?.[0]) setSelectedCableId(c.cables[0].id);
-      if (h.devices?.[0]) setSelectedHwId(h.devices[0].id);
-    });
+      apiRequest('/devices/cables'),
+      apiRequest('/devices/protocols'),
+      apiRequest('/devices/hardware')
+    ])
+      .then(([c, p, h]) => {
+        setCables(c.cables || []);
+        setProtocols(p.protocols || []);
+        setHardwareDevices(h.devices || []);
+        if (c.cables?.[0]) setSelectedCableId(c.cables[0].id);
+        if (h.devices?.[0]) setSelectedHwId(h.devices[0].id);
+      })
+      .catch((e) => setErrMsg(e.message || 'Unable to load diagnostic cables, protocols, and hardware interfaces.'));
   }, []);
 
   const loadMachineDiagnostics = async (mId) => {
     if (!mId) return;
-    const [fRes, ehRes] = await Promise.all([
-      apiRequest(`/diagnostics/faults?machineId=${mId}`).catch(() => ({ faults: [] })),
-      apiRequest(`/diagnostics/machines/${mId}/engine-health`).catch(() => null)
-    ]);
-    setFaults(fRes.faults || []);
-    setEngineHealth(ehRes);
+    try {
+      const [fRes, ehRes] = await Promise.all([
+        apiRequest(`/diagnostics/faults?machineId=${mId}`),
+        apiRequest(`/diagnostics/machines/${mId}/engine-health`)
+      ]);
+      setFaults(fRes.faults || []);
+      setEngineHealth(ehRes);
+    } catch (e) {
+      setErrMsg(e.message || 'Unable to load machine diagnostic faults and engine health.');
+    }
   };
 
   useEffect(() => {

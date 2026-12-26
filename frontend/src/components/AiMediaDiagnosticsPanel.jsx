@@ -19,9 +19,13 @@ export default function AiMediaDiagnosticsPanel({ machines = [], selectedMachine
   const [err, setErr] = useState('');
 
   const loadAnalyses = useCallback(async () => {
-    const q = selectedMachineId ? `?machineId=${selectedMachineId}` : '';
-    const res = await apiRequest(`/ai-diagnostics${q}`).catch(() => ({ analyses: [] }));
-    setAnalyses(res.analyses || []);
+    try {
+      const q = selectedMachineId ? `?machineId=${selectedMachineId}` : '';
+      const res = await apiRequest(`/ai-diagnostics${q}`);
+      setAnalyses(res.analyses || []);
+    } catch (e) {
+      setErr(e.message || 'Unable to load AI diagnostic analyses.');
+    }
   }, [selectedMachineId]);
 
   useEffect(() => {

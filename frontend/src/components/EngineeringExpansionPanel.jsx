@@ -55,30 +55,38 @@ export default function EngineeringExpansionPanel({ machines = [], selectedMachi
   const [covStatusFilter, setCovStatusFilter] = useState('');
 
   const loadReferenceData = useCallback(async () => {
-    const [pRes, ffRes, kRes, covRes] = await Promise.all([
-      apiRequest('/engineering/physical-tests/protocols').catch(() => ({ protocols: [] })),
-      apiRequest('/engineering/fault-families').catch(() => ({ faultFamilies: [] })),
-      apiRequest('/engineering/knowledge').catch(() => ({ documents: [] })),
-      apiRequest('/engineering/coverage-matrix').catch(() => null)
-    ]);
-    const pList = pRes.protocols || [];
-    setProtocols(pList);
-    if (pList[0] && !protocolId) setProtocolId(pList[0].id);
-    setFaultFamilies(ffRes.faultFamilies || []);
-    setKnowledgeDocs(kRes.documents || []);
-    setCoverageData(covRes);
+    try {
+      const [pRes, ffRes, kRes, covRes] = await Promise.all([
+        apiRequest('/engineering/physical-tests/protocols'),
+        apiRequest('/engineering/fault-families'),
+        apiRequest('/engineering/knowledge'),
+        apiRequest('/engineering/coverage-matrix')
+      ]);
+      const pList = pRes.protocols || [];
+      setProtocols(pList);
+      if (pList[0] && !protocolId) setProtocolId(pList[0].id);
+      setFaultFamilies(ffRes.faultFamilies || []);
+      setKnowledgeDocs(kRes.documents || []);
+      setCoverageData(covRes);
+    } catch (e) {
+      setErr(e.message || 'Unable to load engineering reference protocols and knowledge base.');
+    }
   }, [protocolId]);
 
   const loadMachineEngineering = useCallback(async () => {
-    const q = selectedMachineId ? `?machineId=${selectedMachineId}` : '';
-    const [ptRes, irRes, wdRes] = await Promise.all([
-      apiRequest(`/engineering/physical-tests/results${q}`).catch(() => ({ results: [] })),
-      apiRequest(`/engineering/instruments/readings${q}`).catch(() => ({ readings: [] })),
-      apiRequest(`/engineering/wiring-diagnostics${q}`).catch(() => null)
-    ]);
-    setTestResults(ptRes.results || []);
-    setInstrumentReadings(irRes.readings || []);
-    setWiringData(wdRes);
+    try {
+      const q = selectedMachineId ? `?machineId=${selectedMachineId}` : '';
+      const [ptRes, irRes, wdRes] = await Promise.all([
+        apiRequest(`/engineering/physical-tests/results${q}`),
+        apiRequest(`/engineering/instruments/readings${q}`),
+        apiRequest(`/engineering/wiring-diagnostics${q}`)
+      ]);
+      setTestResults(ptRes.results || []);
+      setInstrumentReadings(irRes.readings || []);
+      setWiringData(wdRes);
+    } catch (e) {
+      setErr(e.message || 'Unable to load machine physical tests and wiring diagnostics.');
+    }
   }, [selectedMachineId]);
 
   useEffect(() => {

@@ -20,12 +20,16 @@ export default function ConsultationMeshPanel({ machineId, canHost = false }) {
   const streamRef = useRef(null);
 
   const loadList = async () => {
-    const [res, confRes] = await Promise.all([
-      apiRequest('/consultations').catch(() => ({ consultations: [] })),
-      apiRequest('/consultations/conferences').catch(() => ({ conferences: [] }))
-    ]);
-    setConsultations(res.consultations || []);
-    setConferences(confRes.conferences || []);
+    try {
+      const [res, confRes] = await Promise.all([
+        apiRequest('/consultations'),
+        apiRequest('/consultations/conferences')
+      ]);
+      setConsultations(res.consultations || []);
+      setConferences(confRes.conferences || []);
+    } catch (e) {
+      setErr(e.message || 'Unable to load consultation rooms and conferences.');
+    }
   };
 
   const handleStartConference = async (e) => {
@@ -49,7 +53,9 @@ export default function ConsultationMeshPanel({ machineId, canHost = false }) {
     setErr('');
     try {
       await apiRequest(`/consultations/conferences/${encodeURIComponent(roomCode)}/join`, { method: 'POST', body: {} });
-      await handleToggleCamera().catch(() => {});
+      if (!cameraActive) {
+        await handleToggleCamera().catch(() => {});
+      }
       setMsg(`Joined live conference ${roomCode}.`);
       await loadList();
     } catch (e2) {
@@ -59,7 +65,16 @@ export default function ConsultationMeshPanel({ machineId, canHost = false }) {
 
   useEffect(() => {
     loadList();
+    const sock = connectNamespace('/telemetry', false);
+    const onLiveUpdate = () => loadList();
+    sock.on('consultation:requested', onLiveUpdate);
+    sock.on('conference:started', onLiveUpdate);
+    sock.on('conference:participant-joined', onLiveUpdate);
     return () => {
+      sock.off('consultation:requested', onLiveUpdate);
+      sock.off('conference:started', onLiveUpdate);
+      sock.off('conference:participant-joined', onLiveUpdate);
+      sock.disconnect();
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((t) => t.stop());
       }
@@ -67,12 +82,16 @@ export default function ConsultationMeshPanel({ machineId, canHost = false }) {
   }, []);
 
   const openDetails = async (id) => {
-    const d = await apiRequest(`/consultations/${id}`).catch(() => null);
-    setActiveDetails(d);
-    if (d?.consultation?.room_code) {
-      const sock = connectNamespace('/consultation', false);
-      sock.emit('consultation:join-room', { roomCode: d.consultation.room_code });
-      setTimeout(() => sock.disconnect(), 1500);
+    try {
+      const d = await apiRequest(`/consultations/${id}`);
+      setActiveDetails(d);
+      if (d?.consultation?.room_code) {
+        const sock = connectNamespace('/consultation', false);
+        sock.emit('consultation:join-room', { roomCode: d.consultation.room_code });
+        setTimeout(() => sock.disconnect(), 1500);
+      }
+    } catch (e) {
+      setErr(e.message || 'Unable to load consultation details.');
     }
   };
 
