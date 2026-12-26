@@ -63,10 +63,10 @@ export default function MigrationJobDetailPage() {
       }
       breadcrumbs={[
         { label: 'Admin Dashboard', to: '/dashboard/admin' },
-        { label: 'Data Migration', to: '/dashboard/admin?tab=migration' },
+        { label: 'Data Migration', to: '/dashboard/admin/migration' },
         { label: job?.migration_ref_code || job?.original_filename || 'Job Details' }
       ]}
-      fallbackTo="/dashboard/admin?tab=migration"
+      fallbackTo="/dashboard/admin/migration"
       loading={loading}
       error={err}
       isEmpty={!loading && !job}

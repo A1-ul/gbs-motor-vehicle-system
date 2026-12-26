@@ -558,7 +558,7 @@ export default function DataMigrationPanel({ onMigrated }) {
             {projects.length === 0 ? (
               <p className="text-xs text-slate-400">No migration projects initiated yet. Create one to group multi-file cutovers and track acceptance.</p>
             ) : (
-              <div className="space-y-2 max-h-96 overflow-y-auto">
+              <div data-scroll-container="migration-projects-list" className="space-y-2 max-h-96 overflow-y-auto">
                 {projects.map((p) => (
                   <div key={p.id} className="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -815,7 +815,7 @@ export default function DataMigrationPanel({ onMigrated }) {
                   <div key={j.id} className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <Link to={`/migrations/${j.id}`} className="text-xs font-bold text-sky-300 hover:underline">
+                        <Link to={`/dashboard/migrations/${j.id}`} className="text-xs font-bold text-sky-300 hover:underline">
                           {j.original_filename}
                         </Link>
                         <span className="ml-2 font-mono text-[10px] text-slate-400">{j.migration_ref_code || j.id.slice(0, 8)}</span>
@@ -1011,7 +1011,7 @@ export default function DataMigrationPanel({ onMigrated }) {
               </button>
             </form>
 
-            <div className="space-y-2 max-h-56 overflow-y-auto pt-2 border-t border-slate-800">
+            <div data-scroll-container="migration-archives-list" className="space-y-2 max-h-56 overflow-y-auto pt-2 border-t border-slate-800">
               {archives.length === 0 ? (
                 <p className="text-xs text-slate-400">No historical archive documents stored yet.</p>
               ) : (
@@ -1080,7 +1080,7 @@ export default function DataMigrationPanel({ onMigrated }) {
             {issues.length === 0 ? (
               <p className="text-xs text-slate-400">No post-migration issues reported.</p>
             ) : (
-              <div className="space-y-2 max-h-96 overflow-y-auto">
+              <div data-scroll-container="migration-projects-list" className="space-y-2 max-h-96 overflow-y-auto">
                 {issues.map((iss) => (
                   <div key={iss.id} className="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-1.5 text-xs">
                     <div className="flex items-center justify-between gap-2">

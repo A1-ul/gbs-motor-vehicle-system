@@ -56,10 +56,10 @@ export default function UserDetailPage() {
       subtitle={userRecord ? `${userRecord.role_code} • ${userRecord.email}` : 'Organization user record'}
       breadcrumbs={[
         { label: 'Admin Dashboard', to: '/dashboard/admin' },
-        { label: 'Users', to: '/dashboard/admin?tab=overview' },
+        { label: 'Users', to: '/dashboard/admin' },
         { label: userRecord?.full_name || 'User Details' }
       ]}
-      fallbackTo="/dashboard/admin?tab=overview"
+      fallbackTo="/dashboard/admin"
       loading={loading}
       error={err}
       isEmpty={!loading && !userRecord}

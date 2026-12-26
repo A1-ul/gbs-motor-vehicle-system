@@ -40,7 +40,7 @@ export default function AuditHistoryPage() {
         { label: 'Admin Dashboard', to: '/dashboard/admin' },
         { label: 'Audit History' }
       ]}
-      fallbackTo="/dashboard/admin?tab=billing"
+      fallbackTo="/dashboard/admin/billing"
       loading={loading}
       error={err}
       onRefresh={load}
