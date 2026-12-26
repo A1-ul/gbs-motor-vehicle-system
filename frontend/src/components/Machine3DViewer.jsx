@@ -105,8 +105,11 @@ export default function Machine3DViewer({ machineId }) {
 
     const dom = renderer.domElement;
     dom.addEventListener('mousedown', onDown);
+    dom.addEventListener('touchstart', onDown, { passive: true });
     window.addEventListener('mousemove', onMove);
+    window.addEventListener('touchmove', onMove, { passive: true });
     window.addEventListener('mouseup', onUp);
+    window.addEventListener('touchend', onUp);
 
     let frameId;
     const animate = () => {
@@ -119,8 +122,11 @@ export default function Machine3DViewer({ machineId }) {
     return () => {
       cancelAnimationFrame(frameId);
       dom.removeEventListener('mousedown', onDown);
+      dom.removeEventListener('touchstart', onDown);
       window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('touchmove', onMove);
       window.removeEventListener('mouseup', onUp);
+      window.removeEventListener('touchend', onUp);
       renderer.dispose();
     };
   }, [modelData, explodePct, selectedComp]);

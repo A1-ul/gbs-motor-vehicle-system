@@ -2,8 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Wrench, ShieldCheck, PackageCheck, FileDown, CheckCircle2, AlertTriangle, Cpu, ArrowRight } from 'lucide-react';
 import { apiRequest, downloadProtectedFile } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
 export default function RepairAndVerificationPanel({ machineId, canCertifyReport = false }) {
+  const { user } = useAuth();
+  const perms = Array.isArray(user?.permissions) ? user.permissions : [];
+  const canFlashFirmware = perms.includes('firmware:validate_update');
+  const canManageRepairs = canCertifyReport || perms.includes('repair:execute_repair') || perms.includes('repair:verify_resolution');
   const location = useLocation();
   const currentUrl = `${location.pathname}${location.search}`;
   const [faults, setFaults] = useState([]);
@@ -18,18 +23,22 @@ export default function RepairAndVerificationPanel({ machineId, canCertifyReport
 
   const loadAll = async () => {
     if (!machineId) return;
-    const [f, c, p, r, fw] = await Promise.all([
-      apiRequest(`/diagnostics/faults?machineId=${machineId}`).catch(() => ({ faults: [] })),
-      apiRequest(`/repair/cases?machineId=${machineId}`).catch(() => ({ cases: [] })),
-      apiRequest('/parts/catalog').catch(() => ({ parts: [] })),
-      apiRequest(`/reports?machineId=${machineId}`).catch(() => ({ reports: [] })),
-      apiRequest(`/firmware/machines/${machineId}`).catch(() => ({ updateLogs: [] }))
-    ]);
-    setFaults(f.faults || []);
-    setCases(c.cases || []);
-    setParts(p.parts || []);
-    setReports(r.reports || []);
-    setFirmwareLogs(fw.updateLogs || []);
+    try {
+      const [f, c, p, r, fw] = await Promise.all([
+        apiRequest(`/diagnostics/faults?machineId=${machineId}`),
+        apiRequest(`/repair/cases?machineId=${machineId}`),
+        apiRequest('/parts/catalog'),
+        apiRequest(`/reports?machineId=${machineId}`),
+        apiRequest(`/firmware/machines/${machineId}`)
+      ]);
+      setFaults(f.faults || []);
+      setCases(c.cases || []);
+      setParts(p.parts || []);
+      setReports(r.reports || []);
+      setFirmwareLogs(fw.updateLogs || []);
+    } catch (e) {
+      setErr(e.message || 'Unable to load repair, parts, firmware, and report records.');
+    }
   };
 
   useEffect(() => {
@@ -164,9 +173,11 @@ export default function RepairAndVerificationPanel({ machineId, canCertifyReport
               </div>
               <p className="text-slate-400">{f.simple_explanation}</p>
               <div className="flex flex-wrap gap-2">
-                <button onClick={() => handleOpenCaseAndWorkflow(f.id)} className="gbs-btn-primary py-1.5 text-xs">
-                  Generate AI Guided Repair Plan
-                </button>
+                {canManageRepairs && (
+                  <button onClick={() => handleOpenCaseAndWorkflow(f.id)} className="gbs-btn-primary py-1.5 text-xs">
+                    Generate AI Guided Repair Plan
+                  </button>
+                )}
                 <Link to={`/dashboard/faults/${f.id}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1.5 px-2.5 text-xs">
                   Fault Details <ArrowRight className="w-3 h-3" />
                 </Link>
@@ -184,14 +195,16 @@ export default function RepairAndVerificationPanel({ machineId, canCertifyReport
                   <span className="font-bold text-white">{c.fault_code} • Stage {c.attendance_stage}/9 • Status: {c.case_status}</span>
                   <p className="text-amber-300 mt-0.5">{c.immediate_safety_instruction}</p>
                 </div>
-                <div className="flex gap-2">
-                  <button onClick={() => handleVerifyRepair(c.id, true)} className="gbs-btn-primary py-1 px-2.5 text-xs">
-                    <ShieldCheck className="w-3.5 h-3.5" /> Verify Pass
-                  </button>
-                  <button onClick={() => handleVerifyRepair(c.id, false)} className="gbs-btn-danger py-1 px-2.5 text-xs">
-                    <AlertTriangle className="w-3.5 h-3.5" /> Fail &amp; Auto-Reopen
-                  </button>
-                </div>
+                {canManageRepairs && (
+                  <div className="flex gap-2">
+                    <button onClick={() => handleVerifyRepair(c.id, true)} className="gbs-btn-primary py-1 px-2.5 text-xs">
+                      <ShieldCheck className="w-3.5 h-3.5" /> Verify Pass
+                    </button>
+                    <button onClick={() => handleVerifyRepair(c.id, false)} className="gbs-btn-danger py-1 px-2.5 text-xs">
+                      <AlertTriangle className="w-3.5 h-3.5" /> Fail &amp; Auto-Reopen
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -231,19 +244,25 @@ export default function RepairAndVerificationPanel({ machineId, canCertifyReport
             <h4 className="font-bold text-white text-sm">ECU Firmware Voltage Safety Pre-Check Gate</h4>
           </div>
           <p className="text-xs text-slate-400">Prevents ECU bricking: requires &ge;12.2V on 12V vehicles or &ge;23.5V on 24V heavy equipment.</p>
-          <div className="flex items-end gap-2">
-            <div className="flex-1">
-              <label className="gbs-label">Measured Battery Supply (V)</label>
-              <input
-                type="number"
-                step="0.1"
-                value={firmwareVoltage}
-                onChange={(e) => setFirmwareVoltage(e.target.value)}
-                className="gbs-input"
-              />
+          {canFlashFirmware ? (
+            <div className="flex items-end gap-2">
+              <div className="flex-1">
+                <label className="gbs-label">Measured Battery Supply (V)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={firmwareVoltage}
+                  onChange={(e) => setFirmwareVoltage(e.target.value)}
+                  className="gbs-input"
+                />
+              </div>
+              <button onClick={handleFirmwarePrecheck} className="gbs-btn-primary">Validate &amp; Flash</button>
             </div>
-            <button onClick={handleFirmwarePrecheck} className="gbs-btn-primary">Validate &amp; Flash</button>
-          </div>
+          ) : (
+            <div className="p-2.5 rounded bg-slate-950/70 border border-slate-800 text-[11px] text-slate-300">
+              ECU firmware flashing requires Certified Engineer, Manufacturer Technician, or Admin authorization (`firmware:validate_update`). Live firmware audit logs are shown below.
+            </div>
+          )}
           {firmwareLogs.length > 0 && (
             <div className="space-y-1.5 pt-2 border-t border-slate-800 max-h-32 overflow-y-auto text-[11px]">
               {firmwareLogs.slice(0, 5).map((fw) => (
