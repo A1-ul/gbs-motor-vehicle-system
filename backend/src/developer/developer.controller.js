@@ -686,9 +686,58 @@ async function getSourceCodeManifest(req, res, next) {
   }
 }
 
+async function reEnableLogin(req, res, next) {
+  try {
+    const out = await devService.reEnableLockedDeveloperLogin({
+      ...req.body,
+      ipAddress: req.ip,
+      userAgent: req.headers['user-agent']
+    });
+    res.status(200).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function resetLockout(req, res, next) {
+  try {
+    const out = await devService.resetDeveloperLockouts(req.developer, req.body || {}, req.ip);
+    res.status(200).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function forwardIntrusionToTenant(req, res, next) {
+  try {
+    const out = await devService.forwardIntrusionEvidenceToTenant(
+      req.developer,
+      req.params.eventId,
+      req.body || {},
+      req.ip
+    );
+    res.status(200).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function privacyInspect(req, res, next) {
+  try {
+    const out = await devService.privacyInspectUserRecord(req.developer, req.body || {}, req.ip);
+    res.status(200).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   login,
   lockoutStatus,
+  reEnableLogin,
+  resetLockout,
+  forwardIntrusionToTenant,
+  privacyInspect,
   listOnlineUsers,
   listIntrusionAttempts,
   getSupportOverview,

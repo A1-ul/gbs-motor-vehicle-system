@@ -47,7 +47,7 @@ function createCorsMiddleware() {
         origin: true,
         credentials: true,
         methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-        allowedHeaders: ['Content-Type', 'Authorization', 'X-Tenant-Id', 'X-Device-Fingerprint', 'X-Request-Id', 'X-GBS-Mode', 'X-Offline-Sync-Id']
+        allowedHeaders: ['Content-Type', 'Authorization', 'X-Tenant-Id', 'X-Device-Fingerprint', 'X-Request-Id', 'X-GBS-Mode', 'X-System-Mode', 'X-Offline-Sync-Id']
       });
     }
     const err = new Error(`CORS policy blocked unauthorized origin: ${origin}`);

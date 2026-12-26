@@ -71,8 +71,8 @@ function ProtectedDeveloperRoute({ children }) {
   return children;
 }
 
-const DEV_NAV_EXCLUDED_PREFIXES = ['/gbs-dev-portal'];
-const FLOATING_NAV_EXCLUDED_PREFIXES = ['/gbs-dev-portal', '/login', '/signup'];
+const DEV_NAV_EXCLUDED_PREFIXES = ['/gbs-dev-portal', '/developer-control-center', '/developer'];
+const FLOATING_NAV_EXCLUDED_PREFIXES = ['/gbs-dev-portal', '/developer-control-center', '/developer', '/login', '/signup'];
 
 export default function App() {
   return (
@@ -94,6 +94,9 @@ export default function App() {
 
           {/* Hidden Developer Portal & Dedicated Developer Detail Pages (NEVER linked in public/tenant UI) */}
           <Route path="/gbs-dev-portal" element={<HiddenDeveloperPortal />} />
+          <Route path="/developer-control-center" element={<HiddenDeveloperPortal />} />
+          <Route path="/developer-control-center/login" element={<HiddenDeveloperPortal />} />
+          <Route path="/developer" element={<HiddenDeveloperPortal />} />
           <Route
             path="/gbs-dev-portal/tenants/:tenantId"
             element={(

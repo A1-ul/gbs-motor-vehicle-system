@@ -99,6 +99,15 @@ export default function HiddenDeveloperPortal() {
   const [dataAudit, setDataAudit] = useState(null);
   const [auditLogs, setAuditLogs] = useState([]);
   const [devices, setDevices] = useState([]);
+  const [commandSearch, setCommandSearch] = useState('');
+
+  // In-session Lock Console action (returns immediately to Developer login vault)
+  const handleLockConsole = () => {
+    try {
+      sessionStorage.removeItem('gbs_cde_access_token');
+    } catch (_) {}
+    logoutDeveloper();
+  };
 
   // MANDATORY SIGN-OUT RULE: Always return strictly to the Main Login Page (/login).
   const handleDeveloperSignOut = () => {
@@ -108,6 +117,24 @@ export default function HiddenDeveloperPortal() {
     logoutDeveloper();
     navigate('/login', { replace: true });
   };
+
+  useEffect(() => {
+    const onDevUnauthorized = () => {
+      logoutDeveloper();
+    };
+    const onOpenTab = (e) => {
+      const targetTab = e?.detail?.tabId || e?.detail;
+      if (targetTab && DEV_TABS.some((t) => t.id === targetTab)) {
+        setParam('tab', targetTab);
+      }
+    };
+    window.addEventListener('gbs:developer-unauthorized', onDevUnauthorized);
+    window.addEventListener('gbs_open_dashboard_tab', onOpenTab);
+    return () => {
+      window.removeEventListener('gbs:developer-unauthorized', onDevUnauthorized);
+      window.removeEventListener('gbs_open_dashboard_tab', onOpenTab);
+    };
+  }, [logoutDeveloper, setParam]);
 
   useEffect(() => {
     const t = setInterval(() => setNowClock(new Date()), 1000);
@@ -379,7 +406,13 @@ export default function HiddenDeveloperPortal() {
 
   if (!devSession) {
     return (
-      <div className="min-h-screen grid lg:grid-cols-2" style={{ backgroundColor: 'var(--gbs-canvas)', color: 'var(--gbs-text)' }}>
+      <div
+        data-gbs-developer-portal="true"
+        data-gbs-no-translate="true"
+        translate="no"
+        className="min-h-screen grid lg:grid-cols-2"
+        style={{ backgroundColor: 'var(--gbs-canvas)', color: 'var(--gbs-text)' }}
+      >
         <div className="relative hidden lg:block">
           <img src="/assets/images/login-developer-vault.png" alt="Developer Control Vault" className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#3A040A] via-[#580712]/70 to-transparent flex flex-col justify-between p-10">
@@ -470,8 +503,30 @@ export default function HiddenDeveloperPortal() {
   const timeDisplay = nowClock.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const activeTabMeta = DEV_TABS.find((t) => t.id === activeTab) || DEV_TABS[0];
 
+  const searchNeedle = commandSearch.trim().toLowerCase();
+  const quickJumpMatches = searchNeedle
+    ? [
+        ...DEV_TABS.filter((t) => t.label.toLowerCase().includes(searchNeedle) || t.id.includes(searchNeedle))
+          .map((t) => ({ kind: 'Module', label: t.label, onJump: () => { setActiveTab(t.id); setCommandSearch(''); } })),
+        ...(consoleData?.tenants || [])
+          .filter((tn) => String(tn.name || '').toLowerCase().includes(searchNeedle) || String(tn.tenant_code || '').toLowerCase().includes(searchNeedle))
+          .slice(0, 4)
+          .map((tn) => ({ kind: 'Tenant', label: `${tn.name} (${tn.tenant_code})`, onJump: () => { setActiveTab('tenants'); setCommandSearch(''); } })),
+        ...(backups || [])
+          .filter((b) => String(b.backup_type || '').toLowerCase().includes(searchNeedle) || String(b.id || '').toLowerCase().includes(searchNeedle))
+          .slice(0, 3)
+          .map((b) => ({ kind: 'Backup', label: `${b.backup_type} · ${String(b.id).slice(0, 8)}`, onJump: () => { setActiveTab('backups'); setCommandSearch(''); } }))
+      ]
+    : [];
+
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row" style={{ backgroundColor: 'var(--gbs-canvas)', color: 'var(--gbs-text)' }}>
+    <div
+      data-gbs-developer-portal="true"
+      data-gbs-no-translate="true"
+      translate="no"
+      className="min-h-screen flex flex-col lg:flex-row"
+      style={{ backgroundColor: 'var(--gbs-canvas)', color: 'var(--gbs-text)' }}
+    >
       {/* Mobile Backdrop */}
       {sidebarOpen && (
         <div className="fixed inset-0 bg-black/70 z-30 lg:hidden" onClick={() => setSidebarOpen(false)} />
@@ -608,6 +663,31 @@ export default function HiddenDeveloperPortal() {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
+            <div className="relative">
+              <input
+                type="search"
+                value={commandSearch}
+                onChange={(e) => setCommandSearch(e.target.value)}
+                placeholder="Command search (modules, tenants, backups)..."
+                aria-label="Global Developer Command Search"
+                className="gbs-input py-1.5 px-3 text-xs w-56 sm:w-64"
+              />
+              {quickJumpMatches.length > 0 && (
+                <div className="absolute right-0 mt-1 w-72 rounded-xl border shadow-xl z-40 p-2 space-y-1 bg-slate-950 border-slate-700 text-xs">
+                  {quickJumpMatches.map((m, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={m.onJump}
+                      className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-200 flex items-center justify-between gap-2"
+                    >
+                      <span className="truncate">{m.label}</span>
+                      <span className="text-[10px] font-mono text-[#F3CB6E] shrink-0">{m.kind}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             <div className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold" style={{ backgroundColor: 'var(--gbs-surface-soft)', borderColor: 'var(--gbs-border)' }}>
               <Calendar className="w-3.5 h-3.5 text-[#8B1422] dark:text-[#F3CB6E]" />
               <span>{dateDisplay}</span>
@@ -618,6 +698,9 @@ export default function HiddenDeveloperPortal() {
             </div>
             <button onClick={loadDeveloperData} disabled={loadingData} className="gbs-btn-secondary py-1.5 px-3 text-xs">
               <RefreshCw className={`w-3.5 h-3.5 ${loadingData ? 'animate-spin' : ''}`} /> {loadingData ? 'Syncing...' : 'Refresh Live DB'}
+            </button>
+            <button type="button" onClick={handleLockConsole} className="gbs-btn-secondary py-1.5 px-3 text-xs">
+              <Lock className="w-3.5 h-3.5 text-[#8B1422] dark:text-[#F3CB6E]" /> Lock Console
             </button>
             <button type="button" onClick={toggleFullscreen} className="hidden sm:inline-flex p-2 rounded-xl border" style={{ backgroundColor: 'var(--gbs-surface-soft)', borderColor: 'var(--gbs-border)' }}>
               {isFullscreen ? <Minimize2 className="w-4 h-4 text-[#6B0D18] dark:text-[#F3CB6E]" /> : <Maximize2 className="w-4 h-4 text-[#6B0D18] dark:text-[#F3CB6E]" />}

@@ -115,9 +115,22 @@ const sourceUnlockSchema = z.object({
   deviceFingerprint: z.string().max(160).optional()
 });
 
+const reEnableSchema = z.object({
+  email: z.string().email().max(180),
+  password: z.string().min(1).max(200),
+  deviceFingerprint: z.string().max(160).optional().default('web-console-workstation'),
+  deviceLabel: z.string().max(120).optional()
+});
+
+const privacyInspectSchema = z.object({
+  userId: z.string().uuid(),
+  reason: z.string().min(5).max(400)
+});
+
 // Hidden Developer Auth (never exposed in tenant navigation)
 router.get('/auth/lockout-status', controller.lockoutStatus);
 router.post('/auth/login', authRateLimiter, validateRequest(devLoginSchema), controller.login);
+router.post('/security/re-enable', authRateLimiter, validateRequest(reEnableSchema), controller.reEnableLogin);
 router.post('/auth/verify-device', authRateLimiter, validateRequest(verifyDeviceSchema), controller.verifyDevice);
 
 router.use(authenticateDeveloper);
@@ -147,6 +160,9 @@ router.get('/users', controller.listSystemUsers);
 router.get('/users/online', controller.listOnlineUsers);
 router.get('/users/:userId', controller.getSystemUserDetail);
 router.get('/security/intrusion-attempts', controller.listIntrusionAttempts);
+router.post('/security/reset-lockout', controller.resetLockout);
+router.post('/security/intrusions/:eventId/send-to-tenant-admin', controller.forwardIntrusionToTenant);
+router.post('/privacy-inspect', validateRequest(privacyInspectSchema), controller.privacyInspect);
 router.get('/security/source-code/posture', controller.getSourceConfidentialityPosture);
 router.post('/security/source-code/unlock', validateRequest(sourceUnlockSchema), controller.unlockSourceCodeVault);
 router.get('/security/source-code/manifest', controller.getSourceCodeManifest);

@@ -193,6 +193,45 @@ async function clearLockout({ ipAddress, deviceFingerprint }) {
   ).catch(() => {});
 }
 
+async function resetLockouts({ deviceFingerprint = null, ipAddress = null } = {}) {
+  const pool = getPrimaryPool();
+  if (deviceFingerprint && ipAddress) {
+    await clearLockout({ ipAddress, deviceFingerprint });
+    return { scope: 'SPECIFIC_KEY', clearedCount: 1 };
+  }
+  if (deviceFingerprint) {
+    const r = await pool.query(
+      `UPDATE developer_login_lockouts
+       SET failed_attempts = 0, locked_until = NULL, updated_at = NOW()
+       WHERE device_fingerprint = $1`,
+      [String(deviceFingerprint)]
+    );
+    return { scope: 'DEVICE_FINGERPRINT', clearedCount: r.rowCount || 0 };
+  }
+  const r = await pool.query(
+    `UPDATE developer_login_lockouts
+     SET failed_attempts = 0, locked_until = NULL, updated_at = NOW()
+     WHERE locked_until IS NOT NULL OR failed_attempts > 0`
+  );
+  return { scope: 'ALL_ACTIVE_LOCKOUTS', clearedCount: r.rowCount || 0 };
+}
+
+async function getIntrusionAttemptById(eventId) {
+  const pool = getPrimaryPool();
+  const res = await pool.query(
+    `SELECT id, attempt_uid, submitted_email, ip_address, device_fingerprint, user_agent,
+            gps_latitude, gps_longitude, google_maps_url,
+            (captured_image_data_url IS NOT NULL) AS has_captured_photo,
+            matched_user_id, matched_tenant_id, matched_tenant_name, matched_user_role,
+            attempt_outcome, locked_until, created_at
+     FROM developer_intrusion_attempts
+     WHERE id::text = $1 OR attempt_uid::text = $1
+     LIMIT 1`,
+    [String(eventId)]
+  );
+  return res.rows[0] || null;
+}
+
 async function listIntrusionAttempts(limit = 50) {
   const pool = getPrimaryPool();
   const safeLimit = Math.min(200, Math.max(1, Number(limit) || 50));
@@ -217,5 +256,7 @@ module.exports = {
   getLockoutStatus,
   recordIntrusionAndEvaluateLockout,
   clearLockout,
+  resetLockouts,
+  getIntrusionAttemptById,
   listIntrusionAttempts
 };

@@ -1689,8 +1689,161 @@ async function getDeveloperSubscriptionDetail(tenantId) {
   };
 }
 
+async function reEnableLockedDeveloperLogin({
+  email,
+  password,
+  deviceFingerprint = 'web-console-workstation',
+  deviceLabel,
+  ipAddress,
+  userAgent
+}) {
+  const lockoutSvc = require('./developer-security-lockout.service');
+  const dev = await devRepo.findDeveloperByEmail(email);
+  if (!dev || dev.account_status !== 'ACTIVE') {
+    throw httpError(401, 'INVALID_DEVELOPER_CREDENTIALS', 'Authorized root Developer credentials are required to lift a lockout.');
+  }
+  const passwordValid = await verifyPassword(password, dev.password_hash);
+  if (!passwordValid) {
+    throw httpError(401, 'INVALID_DEVELOPER_CREDENTIALS', 'Authorized root Developer credentials are required to lift a lockout.');
+  }
+
+  await lockoutSvc.clearLockout({ ipAddress, deviceFingerprint });
+  await devRepo.recordDeveloperLog({
+    developerId: dev.id,
+    channel: 'SECURITY',
+    action: 'DEVELOPER_LOCKOUT_REENABLED_BY_ROOT',
+    ipAddress,
+    deviceFingerprint,
+    severity: 'INFO',
+    metadata: { email: dev.email }
+  });
+
+  return loginDeveloper({
+    email,
+    password,
+    deviceFingerprint,
+    deviceLabel,
+    ipAddress,
+    userAgent
+  });
+}
+
+async function resetDeveloperLockouts(developer, payload = {}, ipAddress = null) {
+  const lockoutSvc = require('./developer-security-lockout.service');
+  const out = await lockoutSvc.resetLockouts({
+    deviceFingerprint: payload.deviceFingerprint || null,
+    ipAddress: payload.ipAddress || null
+  });
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'SECURITY',
+    action: 'DEVELOPER_LOCKOUT_RESET',
+    ipAddress,
+    severity: 'INFO',
+    metadata: out
+  });
+  return out;
+}
+
+async function forwardIntrusionEvidenceToTenant(developer, eventId, { targetTenantId = null, note = '' } = {}, ipAddress = null) {
+  const lockoutSvc = require('./developer-security-lockout.service');
+  const attempt = await lockoutSvc.getIntrusionAttemptById(eventId);
+  if (!attempt) {
+    throw httpError(404, 'INTRUSION_EVENT_NOT_FOUND', 'Intrusion attempt event not found.');
+  }
+  const tenantId = targetTenantId || attempt.matched_tenant_id;
+  if (!tenantId) {
+    throw httpError(422, 'TARGET_TENANT_REQUIRED', 'Specify targetTenantId because this intrusion attempt has no matched organization.');
+  }
+
+  await notifyTenantAdmins(tenantId, {
+    category: 'SECURITY_ALERT',
+    severity: 'HIGH',
+    title: `GBS Security Notice: Unauthorized Access Attempt (${attempt.attempt_uid})`,
+    message: `Detected unauthorized login attempt from IP ${attempt.ip_address || 'unknown'} (${attempt.submitted_email || 'unknown email'}). ${note ? `Developer note: ${note}` : 'Please review your staff security posture.'}`
+  });
+
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'SECURITY',
+    action: 'INTRUSION_EVIDENCE_FORWARDED_TO_TENANT',
+    targetTenantId: tenantId,
+    ipAddress,
+    severity: 'HIGH',
+    metadata: { attemptUid: attempt.attempt_uid, eventId: attempt.id, note }
+  });
+
+  return {
+    forwarded: true,
+    attemptUid: attempt.attempt_uid,
+    targetTenantId: tenantId
+  };
+}
+
+async function privacyInspectUserRecord(developer, { userId, reason }, ipAddress = null) {
+  const cleanReason = String(reason || '').trim();
+  if (cleanReason.length < 5) {
+    throw httpError(400, 'PRIVACY_REASON_REQUIRED', 'An explicit diagnostic reason (minimum 5 characters) is required for audited privacy inspection.');
+  }
+
+  const uRes = await query(
+    `SELECT u.id, u.tenant_id, t.name AS tenant_name, t.tenant_code, u.role_code,
+            u.full_name, u.email, u.phone, u.approval_status, u.account_status,
+            u.last_login_at, u.created_at
+     FROM users u
+     JOIN tenants t ON t.id = u.tenant_id
+     WHERE u.id = $1
+     LIMIT 1`,
+    [userId]
+  );
+  if (uRes.rows.length === 0) {
+    throw httpError(404, 'USER_NOT_FOUND', 'Target user record not found.');
+  }
+  const u = uRes.rows[0];
+  const maskEmail = (e) => {
+    const [local, dom] = String(e || '').split('@');
+    if (!dom) return '***';
+    return `${local.slice(0, 2)}***@${dom}`;
+  };
+  const maskPhone = (p) => (p ? `${String(p).slice(0, 3)}****${String(p).slice(-2)}` : null);
+
+  await devRepo.recordDeveloperLog({
+    developerId: developer.id,
+    channel: 'AUDIT',
+    action: 'SENSITIVE_RECORD_INSPECTED',
+    targetTenantId: u.tenant_id,
+    ipAddress,
+    severity: 'WARNING',
+    metadata: { inspectedUserId: u.id, reason: cleanReason, redacted: true }
+  });
+
+  return {
+    redactedSummary: {
+      id: u.id,
+      tenantId: u.tenant_id,
+      tenantName: u.tenant_name,
+      tenantCode: u.tenant_code,
+      roleCode: u.role_code,
+      fullName: u.full_name,
+      emailMasked: maskEmail(u.email),
+      phoneMasked: maskPhone(u.phone),
+      approvalStatus: u.approval_status,
+      accountStatus: u.account_status,
+      lastLoginAt: u.last_login_at,
+      createdAt: u.created_at
+    },
+    auditLogged: true,
+    auditAction: 'SENSITIVE_RECORD_INSPECTED',
+    privacyNotice: 'Raw passwords, tokens, PINs, and payment credentials are never exposed.'
+  };
+}
+
 module.exports = {
   loginDeveloper,
+  reEnableLockedDeveloperLogin,
+  resetDeveloperLockouts,
+  forwardIntrusionEvidenceToTenant,
+  privacyInspectUserRecord,
   verifyDeviceWithMfa,
   approveDeviceBySession,
   logoutDeveloper,

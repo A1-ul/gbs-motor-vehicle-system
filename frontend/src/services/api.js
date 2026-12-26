@@ -44,11 +44,19 @@ export async function apiRequest(
     if (authToken) {
       headers.Authorization = `Bearer ${authToken}`;
     }
-    if (!isDeveloper && sessionStorage.getItem('gbs_demo_sandbox')) {
+    if (isDeveloper) {
+      headers['X-GBS-Mode'] = 'LIVE_PRODUCTION';
+      headers['X-System-Mode'] = 'LIVE_PRODUCTION';
+    } else if (sessionStorage.getItem('gbs_demo_sandbox')) {
       headers['X-GBS-Mode'] = 'demo';
     }
     if (!isFormData && body !== null) {
       headers['Content-Type'] = 'application/json';
+    }
+
+    if (typeof window !== 'undefined') {
+      window.__gbsInFlightRequests = (window.__gbsInFlightRequests || 0) + 1;
+      window.__gbsLastNetworkActivityAt = Date.now();
     }
 
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -80,10 +88,23 @@ export async function apiRequest(
       throw netErr;
     } finally {
       if (timerId) clearTimeout(timerId);
+      if (typeof window !== 'undefined') {
+        window.__gbsInFlightRequests = Math.max(0, (window.__gbsInFlightRequests || 1) - 1);
+        window.__gbsLastNetworkActivityAt = Date.now();
+      }
     }
 
     const contentType = res.headers.get('content-type') || '';
     const data = contentType.includes('application/json') ? await res.json() : await res.text();
+
+    // Automatic 401 session eviction for Developer Control Center (Command 12 Section 3.9)
+    if (isDeveloper && res.status === 401 && !String(path).includes('/auth/login')) {
+      try {
+        sessionStorage.removeItem('gbs_dev_token');
+        sessionStorage.removeItem('gbs_cde_access_token');
+        window.dispatchEvent(new CustomEvent('gbs:developer-unauthorized'));
+      } catch (_) {}
+    }
 
     // Never accept success: false even on a 2xx transport payload
     const backendExplicitFailure = typeof data === 'object' && data !== null && data.success === false;
