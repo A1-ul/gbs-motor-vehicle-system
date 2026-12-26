@@ -35,8 +35,10 @@ export default function OperatorDashboard() {
   const [selectedMachineId, setSelectedMachineId] = useDashboardContextState('operator:selectedMachineId', '');
   const [faults, setFaults] = useState([]);
   const [notifications, setNotifications] = useState([]);
+  const [loadErr, setLoadErr] = useState('');
 
   const loadMachinesAndAlerts = () => {
+    setLoadErr('');
     apiRequest('/machines')
       .then((res) => {
         const list = res.machines || [];
@@ -45,8 +47,10 @@ export default function OperatorDashboard() {
           setSelectedMachineId(list[0].id);
         }
       })
-      .catch(() => {});
-    apiRequest('/notifications').then((r) => setNotifications(r.notifications || [])).catch(() => {});
+      .catch((e) => setLoadErr((prev) => prev || e.message || 'Unable to load assigned equipment list.'));
+    apiRequest('/notifications')
+      .then((r) => setNotifications(r.notifications || []))
+      .catch((e) => setLoadErr((prev) => prev || e.message || 'Unable to load operator notifications.'));
   };
 
   const loadSelectedFaults = () => {
@@ -56,7 +60,10 @@ export default function OperatorDashboard() {
     }
     apiRequest(`/diagnostics/faults?machineId=${selectedMachineId}`)
       .then((f) => setFaults(f.faults || []))
-      .catch(() => setFaults([]));
+      .catch((e) => {
+        setFaults([]);
+        setLoadErr((prev) => prev || e.message || 'Unable to verify machine safety faults.');
+      });
   };
 
   useEffect(() => {
@@ -99,14 +106,27 @@ export default function OperatorDashboard() {
       homePath={homePath}
       machines={machines}
     >
+      {loadErr && (
+        <div className="p-3 rounded-lg bg-red-500/15 border border-red-500/40 text-xs text-red-200 flex items-center justify-between gap-2">
+          <span>Safety telemetry warning: {loadErr}</span>
+          <button
+            type="button"
+            onClick={() => { loadMachinesAndAlerts(); loadSelectedFaults(); }}
+            className="gbs-btn-secondary py-1 px-2.5 text-[11px]"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {tab === 'safety' && (
         <div className="space-y-6">
           <KpiStatGrid
             items={[
-              { label: 'Assigned Equipment', value: machines.length, sub: 'Vehicles & Heavy Machines', icon: Truck, accent: 'maroon' },
-              { label: 'Critical Stop Alerts', value: criticalFaults.length, sub: criticalFaults.length > 0 ? 'Stop & Inspect Immediately' : 'No Critical Stop Alerts', icon: ShieldAlert, accent: 'gold' },
+              { label: 'Assigned Equipment', value: machines.length, sub: 'Vehicles & Heavy Machines', icon: Truck, accent: 'maroon', onClick: () => setTab('diagnostics') },
+              { label: 'Critical Stop Alerts', value: loadErr ? 'ERR' : criticalFaults.length, sub: loadErr ? 'Safety Telemetry Unreachable' : (criticalFaults.length > 0 ? 'Stop & Inspect Immediately' : 'No Critical Stop Alerts'), icon: ShieldAlert, accent: 'gold', onClick: () => setTab('heavy') },
               { label: 'Open Warnings', value: openFaults.length, sub: 'Active Equipment Notices', icon: HardHat, accent: 'maroon', onClick: () => setTab('heavy') },
-              { label: 'Operator Status', value: criticalFaults.length === 0 ? 'CLEAR' : 'HOLD', sub: 'Live Safety Evaluation', icon: ShieldCheck, accent: 'gold' }
+              { label: 'Operator Status', value: loadErr ? 'CHECK ERR' : (criticalFaults.length === 0 ? 'CLEAR' : 'HOLD'), sub: loadErr ? 'Verify connection before operating' : 'Live Safety Evaluation', icon: ShieldCheck, accent: 'gold', onClick: () => setTab('diagnostics') }
             ]}
           />
 
@@ -201,7 +221,7 @@ export default function OperatorDashboard() {
               sub: f.simple_explanation || f.status,
               time: f.severity
             }))}
-            activitiesTo="/dashboard/notifications"
+            activitiesTo={selectedMachineId ? `/dashboard/machines/${selectedMachineId}` : '/dashboard/notifications'}
             scheduleItems={machines.slice(0, 3).map((m) => ({
               id: m.id,
               title: `Pre-Op Inspection: ${m.manufacturer_name} ${m.model_name}`,
