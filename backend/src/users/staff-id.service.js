@@ -88,6 +88,25 @@ async function issueOrUpdateStaffIdCard(tenantId, actor, targetUserId, payload =
     [tenantId, targetUserId, staffIdNumber, cardTitle, departmentLabel, cleanPhoto, qrVerificationHash, actor.id, expiresAt]
   );
 
+  // Automatic profile image synchronization (Command 11 Section 6):
+  // If Admin uploaded a valid staff portrait on the Staff ID card, sync it to user_profile_images
+  if (cleanPhoto) {
+    try {
+      const loginBgSvc = require('../login_background/login-background.service');
+      await loginBgSvc.uploadUserProfilePhoto({
+        tenantId,
+        actorUserId: actor.id,
+        targetUserId,
+        actorRole: actor.roleCode,
+        dataUrl: cleanPhoto,
+        captureSource: 'STAFF_ID_SYNC',
+        ipAddress
+      });
+    } catch {
+      // Non-fatal: never block Staff ID issuance if optional login-bg sync fails
+    }
+  }
+
   await recordAuditLog({
     tenantId,
     actorType: 'USER',

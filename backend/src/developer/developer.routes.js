@@ -228,4 +228,15 @@ router.post('/support/:tenantId/calls', validateRequest(devSupportCallSchema), c
 router.post('/support/calls/:callUid/answer', controller.answerSupportCallAsDeveloper);
 router.post('/support/calls/:callUid/end', controller.endSupportCallAsDeveloper);
 
+// Dynamic Personalised Login Background System Monitoring (Command 11)
+router.get('/login-background/health', async (_req, res, next) => {
+  try {
+    const loginBgSvc = require('../login_background/login-background.service');
+    const health = await loginBgSvc.getDeveloperLoginBgHealth();
+    return res.status(200).json({ success: true, health });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 module.exports = router;

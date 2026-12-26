@@ -453,6 +453,34 @@ const RESPONSE_CATALOGUE = Object.freeze({
     severity: 'SUCCESS',
     message: 'Organization name and custom logo updated across user dashboards and official PDF documents.'
   },
+  LOGIN_BG_UPLOADED: {
+    code: 'LOGIN_BG_UPLOADED',
+    category: 'RECORD_CRUD',
+    httpStatus: 201,
+    severity: 'INFO',
+    message: 'Profile photograph saved and synchronized as your personalised login background.'
+  },
+  LOGIN_BG_REMOVED: {
+    code: 'LOGIN_BG_REMOVED',
+    category: 'RECORD_CRUD',
+    httpStatus: 200,
+    severity: 'INFO',
+    message: 'Profile photograph removed. Login background reverted to the standard GBS background.'
+  },
+  LOGIN_BG_INVALID_IMAGE: {
+    code: 'LOGIN_BG_INVALID_IMAGE',
+    category: 'VALIDATION',
+    httpStatus: 400,
+    severity: 'WARNING',
+    message: 'Uploaded file is not a valid JPEG, PNG, or WebP photograph within the 5 MB limit.'
+  },
+  LOGIN_BG_POLICY_UPDATED: {
+    code: 'LOGIN_BG_POLICY_UPDATED',
+    category: 'WORKFLOW',
+    httpStatus: 200,
+    severity: 'INFO',
+    message: 'Organization personalised login background policy updated successfully.'
+  },
   ACCEPTED_ASYNC: {
     code: 'ACCEPTED_ASYNC',
     category: 'WORKFLOW',

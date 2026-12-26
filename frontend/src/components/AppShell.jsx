@@ -23,7 +23,8 @@ import {
   Globe,
   Users,
   Languages,
-  IdCard
+  IdCard,
+  Image as ImageIcon
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, ROLE_META, ROLE_ROUTE_MAP } from '../context/AuthContext';
@@ -39,6 +40,7 @@ import OnlinePresenceModal from './OnlinePresenceModal';
 import TranslatorModal from './TranslatorModal';
 import GlobalCallBanner from './GlobalCallBanner';
 import { MyStaffIdModal } from './StaffIdAndBrandingPanel';
+import PersonalLoginBackgroundModal from './PersonalLoginBackgroundModal';
 
 export default function AppShell({
   title,
@@ -63,6 +65,7 @@ export default function AppShell({
   const [presenceOpen, setPresenceOpen] = useState(false);
   const [translatorOpen, setTranslatorOpen] = useState(false);
   const [staffIdOpen, setStaffIdOpen] = useState(false);
+  const [loginBgOpen, setLoginBgOpen] = useState(false);
   const [telemetrySock, setTelemetrySock] = useState(null);
   const [demoQuota, setDemoQuota] = useState({ used: 0, limit: 10, remaining: 10, limitReached: false });
   const [notifOpen, setNotifOpen] = useState(false);
@@ -553,6 +556,14 @@ export default function AppShell({
                     <IdCard className="w-3.5 h-3.5 text-[#8B1422] dark:text-[#F3CB6E]" />
                     <span>My Official Staff ID Card</span>
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => { setProfileOpen(false); setLoginBgOpen(true); }}
+                    className="w-full text-left py-1.5 px-2 rounded hover:bg-[#D49A2A]/15 font-semibold inline-flex items-center gap-2"
+                  >
+                    <ImageIcon className="w-3.5 h-3.5 text-[#8B1422] dark:text-[#F3CB6E]" />
+                    <span>My Profile Photo &amp; Login Background</span>
+                  </button>
                   <Link
                     to="/dashboard/guides"
                     state={{ from: currentUrl }}
@@ -693,6 +704,12 @@ export default function AppShell({
       <MyStaffIdModal
         open={staffIdOpen}
         onClose={() => setStaffIdOpen(false)}
+      />
+
+      {/* User's Personalised Login Background & Official Profile Photograph Manager (Command 11) */}
+      <PersonalLoginBackgroundModal
+        open={loginBgOpen}
+        onClose={() => setLoginBgOpen(false)}
       />
     </div>
   );

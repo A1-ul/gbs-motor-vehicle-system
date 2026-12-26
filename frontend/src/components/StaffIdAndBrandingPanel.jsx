@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Building2, IdCard, Download, Upload, CheckCircle2, UserCheck, X } from 'lucide-react';
+import { Building2, IdCard, Download, Upload, CheckCircle2, UserCheck, X, Image as ImageIcon } from 'lucide-react';
 import { apiRequest, downloadProtectedFile } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -94,14 +94,16 @@ export default function StaffIdAndBrandingPanel({ users = [] }) {
   const [cardTitle, setCardTitle] = useState('AUTHORIZED WORKSHOP STAFF');
   const [departmentLabel, setDepartmentLabel] = useState('Diagnostics & Engineering');
   const [photoDataUrl, setPhotoDataUrl] = useState('');
+  const [loginBgPolicy, setLoginBgPolicy] = useState(null);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
   const loadAll = useCallback(async () => {
     try {
-      const [bRes, cRes] = await Promise.all([
+      const [bRes, cRes, pRes] = await Promise.all([
         apiRequest('/tenants/me/branding'),
-        apiRequest('/users/staff-ids').catch(() => ({ cards: [] }))
+        apiRequest('/users/staff-ids').catch(() => ({ cards: [] })),
+        apiRequest('/login-background/tenant/policy').catch(() => null)
       ]);
       if (bRes?.branding) {
         setBranding(bRes.branding);
@@ -109,6 +111,9 @@ export default function StaffIdAndBrandingPanel({ users = [] }) {
         setLogoUrl(bRes.branding.logoUrl || '');
       }
       setCards(cRes.cards || []);
+      if (pRes?.policy) {
+        setLoginBgPolicy(pRes.policy);
+      }
       if (users.length > 0 && !selectedUserId) {
         setSelectedUserId(users[0].id);
       }
@@ -116,6 +121,25 @@ export default function StaffIdAndBrandingPanel({ users = [] }) {
       setErr(e.message || 'Unable to load branding and staff IDs.');
     }
   }, [users, selectedUserId]);
+
+  const handleToggleLoginBgPolicy = async (field) => {
+    if (!loginBgPolicy) return;
+    setErr('');
+    setMsg('');
+    try {
+      const payload = {
+        [field]: !loginBgPolicy[field]
+      };
+      const res = await apiRequest('/login-background/tenant/policy', {
+        method: 'PUT',
+        body: payload
+      });
+      setLoginBgPolicy(res.data?.policy || res.policy || loginBgPolicy);
+      setMsg('Organization personalised login background policy updated successfully.');
+    } catch (e) {
+      setErr(e.message || 'Unable to update organization login background policy.');
+    }
+  };
 
   useEffect(() => {
     loadAll();
@@ -234,6 +258,61 @@ export default function StaffIdAndBrandingPanel({ users = [] }) {
           <CheckCircle2 className="w-4 h-4" /> Save Organization Branding Across Dashboards &amp; Documents
         </button>
       </form>
+
+      {/* 1B. Organization Personalised Login Background Policy (Command 11 Section 14) */}
+      {loginBgPolicy && (
+        <div className="gbs-panel p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-extrabold text-sm">
+              <ImageIcon className="w-4 h-4 text-[#8B1422] dark:text-[#F3CB6E]" />
+              <span>Personalised Staff Login Background Policy</span>
+            </div>
+            <span className="font-mono text-[11px] opacity-80">
+              {loginBgPolicy.stats?.usersWithUploadedPhoto || 0} / {loginBgPolicy.stats?.totalActiveUsers || 0} Staff Photos Uploaded
+            </span>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div className="p-3 rounded-xl border flex items-center justify-between gap-3" style={{ backgroundColor: 'var(--gbs-surface-soft)', borderColor: 'var(--gbs-border)' }}>
+              <div>
+                <div className="font-bold">Allow Personalised Login Backgrounds</div>
+                <div className="text-[11px] opacity-80">Display each user’s own uploaded profile photo on their login screen.</div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={Boolean(loginBgPolicy.personalisedLoginBgPolicyEnabled)}
+                aria-label="Allow Personalised Login Backgrounds"
+                onClick={() => handleToggleLoginBgPolicy('personalisedLoginBgPolicyEnabled')}
+                className={`w-10 h-5 rounded-full p-0.5 transition shrink-0 ${
+                  loginBgPolicy.personalisedLoginBgPolicyEnabled ? 'bg-[#D49A2A]' : 'bg-slate-400/50'
+                }`}
+              >
+                <span className={`block w-4 h-4 rounded-full bg-white shadow transform transition ${loginBgPolicy.personalisedLoginBgPolicyEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-xl border flex items-center justify-between gap-3" style={{ backgroundColor: 'var(--gbs-surface-soft)', borderColor: 'var(--gbs-border)' }}>
+              <div>
+                <div className="font-bold">Require Staff Official Profile Photos</div>
+                <div className="text-[11px] opacity-80">Flag staff accounts without an official profile photograph for onboarding completion.</div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={Boolean(loginBgPolicy.requireProfilePhotoForStaff)}
+                aria-label="Require Staff Official Profile Photos"
+                onClick={() => handleToggleLoginBgPolicy('requireProfilePhotoForStaff')}
+                className={`w-10 h-5 rounded-full p-0.5 transition shrink-0 ${
+                  loginBgPolicy.requireProfilePhotoForStaff ? 'bg-[#D49A2A]' : 'bg-slate-400/50'
+                }`}
+              >
+                <span className={`block w-4 h-4 rounded-full bg-white shadow transform transition ${loginBgPolicy.requireProfilePhotoForStaff ? 'translate-x-5' : 'translate-x-0'}`} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 2. Staff Digital ID Card Preparation & Issuance */}
       <div className="grid lg:grid-cols-2 gap-5">

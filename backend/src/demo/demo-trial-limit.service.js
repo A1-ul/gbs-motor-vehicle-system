@@ -38,6 +38,7 @@ const EXCLUDED_POST_PREFIXES = [
   '/realtime',
   '/localization',
   '/payments',
+  '/login-background',
   '/compliance',
   '/dev-control'
 ];

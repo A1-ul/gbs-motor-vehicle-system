@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
@@ -37,6 +37,7 @@ import {
 
 const ROLE_OPTIONS = Object.entries(ROLE_META);
 const REMEMBER_KEY = 'gbs_login_remember_v1';
+const DEFAULT_LOGIN_BG_URL = '/assets/images/login-hero-headquarters.jpg';
 
 const ROLE_GUIDANCE = {
   TENANT_ADMIN: 'Manage staff approvals, fleet records, billing & organization settings.',
@@ -92,6 +93,9 @@ export default function MainLoginPage() {
   const [pwaState, setPwaState] = useState(() => getPwaInstallState());
   const [installFeedback, setInstallFeedback] = useState('');
   const [errInfo, setErrInfo] = useState(null);
+  const [personalBgUrl, setPersonalBgUrl] = useState('');
+  const [personalBgActive, setPersonalBgActive] = useState(false);
+  const resolveSeqRef = useRef(0);
 
   useEffect(() => {
     try {
@@ -105,6 +109,65 @@ export default function MainLoginPage() {
 
   useEffect(() => {
     return subscribePwaInstallState(setPwaState);
+  }, []);
+
+  // Universal Dynamic Personalised Login Background Resolver (Command 11)
+  // Resolves strictly by individual account identity (never role/job title).
+  // Clears immediately on account switch/clear/error/unmount so zero cross-user bleed occurs.
+  useEffect(() => {
+    const trimmed = String(email || '').trim();
+    const seq = ++resolveSeqRef.current;
+
+    if (!trimmed || trimmed.length < 4 || (!trimmed.includes('@') && !/^GBS-/i.test(trimmed))) {
+      setPersonalBgUrl('');
+      setPersonalBgActive(false);
+      return undefined;
+    }
+
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch('/api/v1/login-background/resolve', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier: trimmed, productCode: 'GBS_UIMDES' }),
+          cache: 'no-store',
+          signal: controller ? controller.signal : undefined
+        });
+        if (!res.ok) {
+          if (resolveSeqRef.current === seq) {
+            setPersonalBgUrl('');
+            setPersonalBgActive(false);
+          }
+          return;
+        }
+        const data = await res.json();
+        if (resolveSeqRef.current !== seq) return;
+        if (data?.personalized && data?.imageUrl) {
+          setPersonalBgUrl(data.imageUrl);
+          setPersonalBgActive(true);
+        } else {
+          setPersonalBgUrl('');
+          setPersonalBgActive(false);
+        }
+      } catch {
+        if (resolveSeqRef.current === seq) {
+          setPersonalBgUrl('');
+          setPersonalBgActive(false);
+        }
+      }
+    }, 350);
+
+    return () => {
+      clearTimeout(timer);
+      if (controller) controller.abort();
+    };
+  }, [email]);
+
+  useEffect(() => () => {
+    resolveSeqRef.current += 1;
+    setPersonalBgUrl('');
+    setPersonalBgActive(false);
   }, []);
 
   useEffect(() => {
@@ -176,13 +239,25 @@ export default function MainLoginPage() {
 
   return (
     <div className="min-h-screen flex flex-col relative overflow-x-hidden bg-[#FDF9F2] text-[#221417]">
-      {/* FULL-BLEED SUNLIT GBS HEADQUARTERS ARCHITECTURAL HERO BACKDROP */}
+      {/* FULL-BLEED SUNLIT GBS HEADQUARTERS ARCHITECTURAL HERO BACKDROP (+ Dynamic Personalised User Photograph) */}
       <div aria-hidden="true" className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
         <img
-          src="/assets/images/login-hero-headquarters.jpg"
+          src={DEFAULT_LOGIN_BG_URL}
           alt=""
           className="w-full h-full object-cover object-center scale-[1.01]"
         />
+        {personalBgActive && personalBgUrl && (
+          <img
+            src={personalBgUrl}
+            alt=""
+            data-testid="personalised-login-bg-image"
+            onError={() => {
+              setPersonalBgUrl('');
+              setPersonalBgActive(false);
+            }}
+            className="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-500 opacity-100"
+          />
+        )}
         {/* Soft upper-left bright warm-ivory sky glow so crimson GBS COMPANY logo & Welcome text stay crisp */}
         <div
           className="absolute inset-0"
