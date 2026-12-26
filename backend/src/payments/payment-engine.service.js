@@ -5,6 +5,7 @@ const { getPool, query } = require('../config/database');
 const { config } = require('../config/env');
 const { recordAuditLog, recordSecurityEvent } = require('../audit/audit.service');
 const { emitDomainEvent } = require('../rcce/rcce.events.service');
+const { getSocketServer } = require('../realtime/socket.server');
 const {
   GBS_COMPANY_AGENT_MOMO,
   PAYMENT_STATES_11,
@@ -60,6 +61,18 @@ function sanitizeGatewayPayload(obj) {
     }
   }
   return scrubbed;
+}
+
+function emitDeveloperPaymentRealtime(eventPayload) {
+  try {
+    const io = getSocketServer();
+    if (io) {
+      io.of('/developer').emit('developer:payment-updated', {
+        ...eventPayload,
+        timestamp: new Date().toISOString()
+      });
+    }
+  } catch (_) {}
 }
 
 async function withDbTransaction(work) {
@@ -775,6 +788,13 @@ async function submitBankOrAgentReference({
     }
   }).catch(() => {});
 
+  emitDeveloperPaymentRealtime({
+    eventType: 'BANK_REFERENCE_SUBMITTED',
+    tenantId,
+    submissionUid: result.submission.submission_uid,
+    paymentReference: result.transaction.payment_reference
+  });
+
   return {
     code: 'BANK_REFERENCE_SUBMITTED',
     httpStatus: 202,
@@ -934,6 +954,13 @@ async function reviewBankOrAgentSubmission({
         }
       : null
   }).catch(() => {});
+
+  emitDeveloperPaymentRealtime({
+    eventType: normalizedDecision === 'VERIFIED' ? 'PAYMENT_SETTLED' : 'PAYMENT_FAILED',
+    tenantId: outcome.tenantId,
+    paymentReference: outcome.transaction.payment_reference,
+    status: outcome.transaction.transaction_status
+  });
 
   return outcome;
 }
@@ -1182,6 +1209,13 @@ async function processSignedProviderWebhook({ providerCode, headers, rawBody, bo
       duplicateIgnored: outcome.duplicateIgnored
     }
   }).catch(() => {});
+
+  emitDeveloperPaymentRealtime({
+    eventType: `PAYMENT_WEBHOOK_${outcome.transaction.transaction_status}`,
+    tenantId: outcome.tenantId,
+    paymentReference: outcome.transaction.payment_reference,
+    status: outcome.transaction.transaction_status
+  });
 
   return outcome;
 }

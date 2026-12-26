@@ -1,14 +1,14 @@
 # GBS UIMDES — Automated Deployment Verification Report
 
-> Generated automatically at `2026-12-26T10:24:19.982Z` by `scripts/deploy-report.js` (REQ-070 & Second Command Section 5.5).
+> Generated automatically at `2026-12-26T11:03:21.212Z` by `scripts/deploy-report.js` (REQ-070 & Second Command Section 5.5).
 
 ## 1. Mandatory 8-Field Automatic Deployment Report
 
 | # | Required Field | Verified Value |
 |---|---|---|
-| 1 | **Completed Changes** | Working System Engine & All-7-Portal Surgical Certification (Procedures 92-100 / CP-092 to CP-100) |
+| 1 | **Completed Changes** | fix(portal6-owner): complete post-live deepest cross-check (CP-111) and resolve 4 owner alert/PDF/UI issues |
 | 2 | **GitHub Push Status** | `COMMITTED_ON_MAIN` |
-| 3 | **Commit ID** | `66f43c2 (66f43c23ecad3b175b86ba086ffdb5b9b84bbb7a)` on `main` |
+| 3 | **Commit ID** | `7573ad3 (7573ad3f1b4547d76f274c9f44d6da0175f7a55c)` on `main` |
 | 4 | **Render Deployment Status** | `AUTO_DEPLOY_CONFIGURED_ON_RENDER_MAIN` (`gbs-motor-vehicle-system` / `srv-dchiillg1s2s73ert8ug`) |
 | 5 | **Frontend Deployment Status** | `COMPILED_READY (2 dist assets)` |
 | 6 | **Backend Deployment Status** | `VERIFIED_LOCAL_OR_CI (migrations=37, pairedRollbacks=37)` |
@@ -28,7 +28,7 @@
 
 - **Forward Migrations:** `37` (latest: `037_multi_gateway_payment_engine.sql`)
 - **Paired Rollback Scripts (`database/rollbacks/*_down.sql`):** `37` (all paired: `true`)
-- **Build Phases Completed:** `105 / 105`
+- **Build Phases Completed:** `112 / 112`
 - **Core Requirements Complete:** `131 / 131` (Pending: `0`)
 
 ## 4. Live Production Probe Details

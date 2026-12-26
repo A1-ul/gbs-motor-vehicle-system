@@ -11,6 +11,7 @@ import {
   ToggleRight
 } from 'lucide-react';
 import { apiRequest, downloadProtectedFile } from '../../services/api';
+import { connectNamespace } from '../../services/socket';
 import EmptyState from '../../components/EmptyState';
 
 export default function DeveloperPaymentsConsoleSection({ onFeedback, onError }) {
@@ -25,6 +26,7 @@ export default function DeveloperPaymentsConsoleSection({ onFeedback, onError })
     try {
       const data = await apiRequest('/payments/developer/overview', { isDeveloper: true });
       setOverview(data);
+      onError?.('');
     } catch (e) {
       onError?.(e.message || 'Unable to load Developer Payments Console.');
     } finally {
@@ -34,10 +36,20 @@ export default function DeveloperPaymentsConsoleSection({ onFeedback, onError })
 
   useEffect(() => {
     loadOverview();
+    const sock = connectNamespace('/developer', true);
+    const onPaymentLive = () => loadOverview();
+    sock.on('developer:payment-updated', onPaymentLive);
+    sock.on('developer:tenant-updated', onPaymentLive);
+    return () => {
+      sock.off('developer:payment-updated', onPaymentLive);
+      sock.off('developer:tenant-updated', onPaymentLive);
+      sock.disconnect();
+    };
   }, [loadOverview]);
 
   const handleToggleGateway = async (providerCode, currentEnabled) => {
     setBusy(true);
+    onError?.('');
     try {
       await apiRequest(`/payments/developer/gateways/${providerCode}`, {
         method: 'PATCH',
@@ -55,6 +67,7 @@ export default function DeveloperPaymentsConsoleSection({ onFeedback, onError })
 
   const handleReviewSubmission = async (submissionId, decision) => {
     setBusy(true);
+    onError?.('');
     try {
       const res = await apiRequest(`/payments/developer/bank-submissions/${submissionId}/review`, {
         method: 'POST',
@@ -80,6 +93,7 @@ export default function DeveloperPaymentsConsoleSection({ onFeedback, onError })
       return;
     }
     setBusy(true);
+    onError?.('');
     try {
       const res = await apiRequest(`/payments/developer/transactions/${txId}/refund`, {
         method: 'POST',

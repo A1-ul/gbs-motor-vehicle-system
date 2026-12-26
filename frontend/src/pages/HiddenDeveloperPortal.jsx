@@ -219,6 +219,7 @@ export default function HiddenDeveloperPortal() {
     sock.on('developer:support-message', onLiveUpdate);
     sock.on('developer:support-call-incoming', onSupportCallIncoming);
     sock.on('developer:intrusion-alert', onLiveUpdate);
+    sock.on('developer:payment-updated', onLiveUpdate);
     return () => {
       sock.off('developer:tenant-registered', onLiveUpdate);
       sock.off('developer:tenant-updated', onLiveUpdate);
@@ -230,6 +231,7 @@ export default function HiddenDeveloperPortal() {
       sock.off('developer:support-message', onLiveUpdate);
       sock.off('developer:support-call-incoming', onSupportCallIncoming);
       sock.off('developer:intrusion-alert', onLiveUpdate);
+      sock.off('developer:payment-updated', onLiveUpdate);
       sock.disconnect();
     };
   }, [devSession, loadDeveloperData]);
