@@ -392,6 +392,24 @@ export default function DeveloperSystemOpsSection({
                     </div>
                   </div>
                 ))}
+
+                {/* Live PostgreSQL Server Activity, Cache Hit Ratio & Memory Config */}
+                {telemetry.live.postgresServer && (
+                  <div className="pt-2 border-t border-slate-800/80 font-mono text-[10px] text-slate-300 space-y-1">
+                    <div className="flex flex-wrap justify-between gap-2">
+                      <span className="text-sky-300 font-bold">PostgreSQL Server Backends &amp; Buffer Cache</span>
+                      <span className="text-emerald-300">
+                        {telemetry.live.postgresServer.totalBackends}/{telemetry.live.postgresServer.maxConnections} ({telemetry.live.postgresServer.serverConnectionUtilizationPercent}%) · Cache Hit {telemetry.live.postgresServer.cacheHitRatioPercent}%
+                      </span>
+                    </div>
+                    <div className="text-slate-400">
+                      Active: {telemetry.live.postgresServer.activeBackends} · Idle: {telemetry.live.postgresServer.idleBackends} · Idle-in-Tx: {telemetry.live.postgresServer.idleInTransactionBackends} · Lock-Waiting: {telemetry.live.postgresServer.lockWaitingBackends} · Deadlocks: {telemetry.live.postgresServer.deadlocks}
+                    </div>
+                    <div className="text-slate-500">
+                      shared_buffers: {telemetry.live.postgresServer.memoryConfiguration?.sharedBuffers || 'managed'} · work_mem: {telemetry.live.postgresServer.memoryConfiguration?.workMem || 'managed'} · effective_cache_size: {telemetry.live.postgresServer.memoryConfiguration?.effectiveCacheSize || 'managed'}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* PostgreSQL & Media Storage Utilization */}

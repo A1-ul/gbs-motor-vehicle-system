@@ -1,6 +1,6 @@
 # GBS UIMDES — Enterprise Database Pool, Infrastructure, Scalability & Cost Optimization Report
 
-> Authoritative 11-point implementation report produced in compliance with `DATABASE POOL ENGINE.docx` (Procedures 30–33) for **GBS Motor Vehicle System (`gbs-motor-vehicle-system`)** hosted exclusively on **Render.com** with **Neon PostgreSQL 18**.
+> Authoritative 11-point implementation report produced in compliance with `DATABASE POOL ENGINE.docx` (Procedures 30–33 & Final Command 5 Recheck CP-117) for **GBS Motor Vehicle System (`gbs-motor-vehicle-system`)** hosted exclusively on **Render.com** with **Neon PostgreSQL 18**.
 
 ---
 
@@ -41,7 +41,7 @@ Do **not** blindly over-provision while onboarding initial institutions. Scale i
 | **Isolated Demo Sandbox Database** | `gbs_demo` (`DEMO_DATABASE_URL`, completely separate from production records) |
 | **Current Plan** | **Neon Free Tier** — `512 MB` storage quota, autoscaling compute up to `0.25–2 CU`, built-in PgBouncer pooler |
 | **Live PostgreSQL `max_connections`** | **`901`** (via live Neon compute), **Safe Application Cap:** **`630`** (`70%` safety headroom divided by `APP_INSTANCE_COUNT`) |
-| **Applied Schema Migrations** | **`14 / 14`** (all additive with paired `001_down.sql`–`014_down.sql` rollbacks) |
+| **Applied Schema Migrations** | **`40 / 40`** (all additive with paired `001_down.sql`–`040_down.sql` rollbacks, including composite multi-tenant index Migrations `014` & `040`) |
 
 ---
 
@@ -71,7 +71,8 @@ Do **not** blindly over-provision while onboarding initial institutions. Scale i
 | **Leak Detection** | None | Tracked `pool.connect()` / `client.release()` map flagging clients held `> 15000 ms` |
 | **Utilization Alerts** | None | Real-time **`WARNING` at `>= 80%`** and **`CRITICAL` at `>= 95%`** utilization |
 | **Maintenance Guard Query Caching** | Queried `system_controls` on EVERY API request | **5-second TTL cache** with instant invalidation on Developer toggle (cuts redundant DB queries in half) |
-| **Multi-Tenant Query Indexes** | Base indexes only | Added **11 composite tenant-scoped indexes** via additive Migration `014_performance_indexes.sql` |
+| **Multi-Tenant Query Indexes** | Base indexes only | Added **11 composite tenant-scoped indexes** (`014_performance_indexes.sql`) + **8 high-concurrency indexes** (`040_enterprise_pool_and_query_indexes.sql` covering Attendance, Multi-Gateway Payment Ledger, Data Migration Row Logs, Call Sessions, Reliability Errors & Active User Sessions) |
+| **PostgreSQL Server Telemetry** | Node process CPU/RAM only | Live `pg_stat_activity` (active/idle/idle-in-tx/lock-waiting backends vs `max_connections`), `pg_stat_database` (cache hit ratio, commits, deadlocks) & `pg_settings` (`shared_buffers`, `work_mem`, `effective_cache_size`) surfaced in Developer Control Center with 80%/95% server-connection alerts |
 
 ---
 
@@ -97,7 +98,7 @@ Do **not** blindly over-provision while onboarding initial institutions. Scale i
 
 - **Protected Neon Recovery Branch:** `backup-pre-stage2-20261220` (`br-dark-bird-arohvf9c`, Auto-delete: `Never`).
 - **Persistent Application-Level Encrypted Backups:** AES-256-GCM V2 full-database snapshots stored persistently inside `public.backup_archives` with SHA-256 checksums, scratch-schema **Verify Restore** testing (`POST /api/v1/dev-control/backups/:id/verify-restore`), downloadable encrypted archives, and **TOTP MFA + Confirmation Phrase + Automatic `PRE_RESTORE` Snapshot** protected restores (`POST /api/v1/dev-control/backups/:id/restore`).
-- **Documented Rollback Runbook:** [docs/ROLLBACK.md](./ROLLBACK.md) covering instant Render deploy rollback, `git revert`, paired `npm run migrate:down` (`014_down.sql`–`001_down.sql`), Neon PITR/branch recovery, and V2 backup restore.
+- **Documented Rollback Runbook:** [docs/ROLLBACK.md](./ROLLBACK.md) covering instant Render deploy rollback, `git revert`, paired `npm run migrate:down` (`040_down.sql`–`001_down.sql`), Neon PITR/branch recovery, and V2 backup restore.
 
 ---
 
@@ -111,7 +112,7 @@ Verified via controlled synthetic multi-institution load suite [phase33-pool-loa
 - **Connection Leak Check Post-Burst:** `checkedOutClientsCount = 0`, `suspectedLeaksCount = 0`, `waitingRequests = 0`, `alertLevel = HEALTHY`.
 - **Transient DB Interruption Recovery:** Simulated `ECONNRESET` on first read attempt recovered automatically on retry in **`137 ms`** with zero unhandled exceptions or crashes.
 - **Live Production Neon Latency:** **`9 ms`** verified via `https://gbs-motor-vehicle-system.onrender.com/api/v1/health/startup`.
-- **Full Automated Regression:** **33 / 33 Jest suites, 108 / 108 tests PASSED** (0 failures).
+- **Full Command 5 Pool & Infrastructure Verification:** All 5 pool/performance/monitoring/stress suites (`phase30`, `phase31`, `phase32`, `phase33`, `phase117`) + full `040_down` → `001_down` migration rollback certification PASSED (0 failures, 0 leaks, 0 secret exposures).
 
 ---
 

@@ -9,11 +9,89 @@ function evaluateStorageAlert(utilizationPercent) {
   return 'HEALTHY';
 }
 
+async function collectPostgresServerMetrics(queryFn = query) {
+  const [activityRes, dbStatsRes, settingsRes] = await Promise.all([
+    queryFn(
+      `SELECT
+         COUNT(*)::int AS total_backends,
+         COUNT(*) FILTER (WHERE state = 'active')::int AS active_backends,
+         COUNT(*) FILTER (WHERE state = 'idle')::int AS idle_backends,
+         COUNT(*) FILTER (WHERE state = 'idle in transaction')::int AS idle_in_tx_backends,
+         COUNT(*) FILTER (WHERE wait_event_type = 'Lock')::int AS lock_waiting_backends
+       FROM pg_stat_activity
+       WHERE datname = current_database()`
+    ).catch(() => ({ rows: [{}] })),
+    queryFn(
+      `SELECT
+         numbackends::int AS num_backends,
+         xact_commit::bigint AS xact_commit,
+         xact_rollback::bigint AS xact_rollback,
+         blks_read::bigint AS blks_read,
+         blks_hit::bigint AS blks_hit,
+         deadlocks::bigint AS deadlocks,
+         temp_bytes::bigint AS temp_bytes
+       FROM pg_stat_database
+       WHERE datname = current_database()`
+    ).catch(() => ({ rows: [{}] })),
+    queryFn(
+      `SELECT name, setting, unit
+       FROM pg_settings
+       WHERE name IN ('max_connections', 'shared_buffers', 'work_mem', 'effective_cache_size')`
+    ).catch(() => ({ rows: [] }))
+  ]);
+
+  const act = activityRes.rows[0] || {};
+  const stats = dbStatsRes.rows[0] || {};
+  const settingsMap = {};
+  for (const row of settingsRes.rows || []) {
+    settingsMap[row.name] = row.unit ? `${row.setting} (${row.unit})` : String(row.setting);
+  }
+
+  const maxConnections = Number(settingsRes.rows?.find((r) => r.name === 'max_connections')?.setting || 100);
+  const totalBackends = Number(act.total_backends || stats.num_backends || 0);
+  const serverConnectionUtilizationPercent = maxConnections > 0
+    ? Number(((totalBackends / maxConnections) * 100).toFixed(2))
+    : 0;
+
+  const blksRead = Number(stats.blks_read || 0);
+  const blksHit = Number(stats.blks_hit || 0);
+  const totalBlks = blksRead + blksHit;
+  const cacheHitRatioPercent = totalBlks > 0
+    ? Number(((blksHit / totalBlks) * 100).toFixed(2))
+    : 100;
+
+  const serverAlertLevel = serverConnectionUtilizationPercent >= 95
+    ? 'CRITICAL'
+    : (serverConnectionUtilizationPercent >= 80 ? 'WARNING' : 'HEALTHY');
+
+  return {
+    capturedAt: new Date().toISOString(),
+    maxConnections,
+    totalBackends,
+    activeBackends: Number(act.active_backends || 0),
+    idleBackends: Number(act.idle_backends || 0),
+    idleInTransactionBackends: Number(act.idle_in_tx_backends || 0),
+    lockWaitingBackends: Number(act.lock_waiting_backends || 0),
+    serverConnectionUtilizationPercent,
+    serverAlertLevel,
+    cacheHitRatioPercent,
+    transactionsCommitted: Number(stats.xact_commit || 0),
+    transactionsRolledBack: Number(stats.xact_rollback || 0),
+    deadlocks: Number(stats.deadlocks || 0),
+    tempMB: Number((Number(stats.temp_bytes || 0) / (1024 * 1024)).toFixed(2)),
+    memoryConfiguration: {
+      sharedBuffers: settingsMap.shared_buffers || 'managed',
+      workMem: settingsMap.work_mem || 'managed',
+      effectiveCacheSize: settingsMap.effective_cache_size || 'managed'
+    }
+  };
+}
+
 async function collectDatabaseStorageAndQueueMetrics(queryFn = query) {
   const quotaMB = Number(config.database.storageQuotaMB || 512);
   const quotaBytes = quotaMB * 1024 * 1024;
 
-  const [sizeRes, topTablesRes, mediaRes, backupRes, queueRes, lastBackupRes] = await Promise.all([
+  const [sizeRes, topTablesRes, mediaRes, backupRes, queueRes, lastBackupRes, postgresServer] = await Promise.all([
     queryFn('SELECT pg_database_size(current_database())::bigint AS db_bytes'),
     queryFn(
       `SELECT c.relname AS table_name,
@@ -47,7 +125,8 @@ async function collectDatabaseStorageAndQueueMetrics(queryFn = query) {
        FROM public.backup_records
        ORDER BY created_at DESC
        LIMIT 1`
-    ).catch(() => ({ rows: [] }))
+    ).catch(() => ({ rows: [] })),
+    collectPostgresServerMetrics(queryFn).catch(() => null)
   ]);
 
   const dbBytes = Number(sizeRes.rows[0]?.db_bytes || 0);
@@ -76,6 +155,7 @@ async function collectDatabaseStorageAndQueueMetrics(queryFn = query) {
         estimatedRows: Number(r.estimated_rows || 0)
       }))
     },
+    postgresServer,
     mediaStorage: {
       backend: config.integrations.mediaStorage.backend,
       persistentAcrossRedeploys: true,
@@ -98,5 +178,6 @@ async function collectDatabaseStorageAndQueueMetrics(queryFn = query) {
 
 module.exports = {
   evaluateStorageAlert,
+  collectPostgresServerMetrics,
   collectDatabaseStorageAndQueueMetrics
 };

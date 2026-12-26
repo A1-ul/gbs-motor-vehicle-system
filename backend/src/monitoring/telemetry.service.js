@@ -49,6 +49,22 @@ function buildInfrastructureAlerts({ hostMemPct, pools, storageAndQueue, http })
     });
   }
 
+  const pgServer = storageAndQueue?.postgresServer;
+  if (pgServer && pgServer.serverAlertLevel !== 'HEALTHY') {
+    alerts.push({
+      component: 'POSTGRES_SERVER_CONNECTIONS',
+      level: pgServer.serverAlertLevel,
+      message: `PostgreSQL server backends at ${pgServer.serverConnectionUtilizationPercent}% (${pgServer.totalBackends}/${pgServer.maxConnections}).`
+    });
+  }
+  if (pgServer && pgServer.deadlocks > 0) {
+    alerts.push({
+      component: 'POSTGRES_DEADLOCKS',
+      level: 'WARNING',
+      message: `PostgreSQL reported ${pgServer.deadlocks} deadlock(s) since last stats reset.`
+    });
+  }
+
   const failedJobs = storageAndQueue?.backgroundJobs?.failed || 0;
   if (failedJobs > 0) {
     alerts.push({
@@ -115,6 +131,7 @@ async function collectLiveSystemTelemetry() {
     },
     pools,
     storageAndQueue,
+    postgresServer: storageAndQueue?.postgresServer || null,
     http,
     services: {
       database,
