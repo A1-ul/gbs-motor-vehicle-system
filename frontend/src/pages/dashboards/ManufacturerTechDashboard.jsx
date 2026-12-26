@@ -41,6 +41,7 @@ export default function ManufacturerTechDashboard() {
   const [selectedMachineId, setSelectedMachineId] = useDashboardContextState('oem-tech:selectedMachineId', '');
   const [faults, setFaults] = useState([]);
   const [notifications, setNotifications] = useState([]);
+  const [loadErr, setLoadErr] = useState('');
   const { data: machinesRes } = useLiveQuery(() => apiRequest('/machines'), {
     socketNamespace: '/telemetry',
     socketEvents: ['tenant:machine-registered', 'telemetry:repair-verified'],
@@ -53,14 +54,20 @@ export default function ManufacturerTechDashboard() {
   }, [machines, selectedMachineId]);
 
   const loadFaultsAndAlerts = () => {
-    apiRequest('/notifications').then((r) => setNotifications(r.notifications || [])).catch(() => {});
+    setLoadErr('');
+    apiRequest('/notifications')
+      .then((r) => setNotifications(r.notifications || []))
+      .catch((e) => setLoadErr((prev) => prev || e.message || 'Unable to load OEM technical notifications.'));
     if (!selectedMachineId) {
       setFaults([]);
       return;
     }
     apiRequest(`/diagnostics/faults?machineId=${selectedMachineId}`)
       .then((r) => setFaults(r.faults || []))
-      .catch(() => setFaults([]));
+      .catch((e) => {
+        setFaults([]);
+        setLoadErr((prev) => prev || e.message || 'Unable to load machine OEM faults.');
+      });
   };
 
   useEffect(() => {
@@ -94,6 +101,8 @@ export default function ManufacturerTechDashboard() {
       homePath={homePath}
       machines={machines}
     >
+      {loadErr && <div className="p-3 rounded-lg bg-red-500/15 border border-red-500/40 text-xs text-red-200">{loadErr}</div>}
+
       {tab === 'home' && (
         <div className="space-y-6">
           <KpiStatGrid
@@ -157,7 +166,7 @@ export default function ManufacturerTechDashboard() {
         </div>
       )}
 
-      {tab !== 'home' && machines.length === 0 && (
+      {['protocols', 'firmware', 'heavy', 'anatomy', 'aiMedia'].includes(tab) && machines.length === 0 && (
         <EmptyState
           title="No records available"
           description="No OEM-covered vehicles or heavy machines are registered yet. Once registered, live protocols and firmware verification appear here."

@@ -8,7 +8,7 @@ export default function RepairAndVerificationPanel({ machineId, canCertifyReport
   const { user } = useAuth();
   const perms = Array.isArray(user?.permissions) ? user.permissions : [];
   const canFlashFirmware = perms.includes('firmware:validate_update');
-  const canManageRepairs = canCertifyReport || perms.includes('repair:execute_repair') || perms.includes('repair:verify_resolution');
+  const canManageRepairs = canCertifyReport || perms.includes('repair:approved_standard') || perms.includes('diagnostics:verify_repair');
   const location = useLocation();
   const currentUrl = `${location.pathname}${location.search}`;
   const [faults, setFaults] = useState([]);

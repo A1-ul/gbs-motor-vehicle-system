@@ -131,12 +131,16 @@ export default function WorkshopVciBridgePanel({ selectedMachineId, onScanIngest
   const handleDisconnect = async () => {
     stopLiveStream();
     setBusy(true);
+    setErrMsg('');
     try {
       if (activeConnection?.transportType === 'WEBSERIAL_USB') await serialRef.current?.disconnect();
       if (activeConnection?.transportType === 'WEBBLUETOOTH_BLE') await bleRef.current?.disconnect();
       if (activeConnection?.transportType?.startsWith('LOCAL_BRIDGE')) await disconnectLocalBridge();
       setActiveConnection(null);
       setStatusMsg('Physical VCI adapter disconnected cleanly.');
+    } catch (e) {
+      setActiveConnection(null);
+      setErrMsg(e.message || 'Physical VCI adapter disconnected with transport warning.');
     } finally {
       setBusy(false);
     }
