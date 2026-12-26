@@ -21,6 +21,7 @@ export default function DeveloperSystemOpsSection({
   maintenanceMode,
   crashReports = [],
   deployments = null,
+  loginBgHealth = null,
   onRefresh,
   onFeedback,
   onError
@@ -733,6 +734,41 @@ export default function DeveloperSystemOpsSection({
           ))}
         </div>
       </div>
+
+      {/* Command 11: Dynamic Personalised Login Background System Health Monitor */}
+      {loginBgHealth && (
+        <div className="gbs-panel p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-emerald-300 font-bold text-sm">
+              <ShieldCheck className="w-4 h-4" />
+              <span>Dynamic Personalised Login Background System ({loginBgHealth.contractVersion || 'GBS-DLBS-V1'})</span>
+            </div>
+            <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[11px]">
+              {loginBgHealth.serviceStatus || 'HEALTHY'}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800">
+              <div className="text-slate-400">Active Profile Photos</div>
+              <div className="font-bold text-white text-sm font-mono">{loginBgHealth.activeProfileImages ?? 0}</div>
+            </div>
+            <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800">
+              <div className="text-slate-400">Orgs Using Personal BG</div>
+              <div className="font-bold text-sky-300 text-sm font-mono">{loginBgHealth.organizationsUsingPersonalBackground ?? 0}</div>
+            </div>
+            <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800">
+              <div className="text-slate-400">Image Storage Used</div>
+              <div className="font-bold text-amber-300 text-sm font-mono">
+                {((Number(loginBgHealth.totalStorageBytes || 0)) / 1024).toFixed(1)} KB
+              </div>
+            </div>
+            <div className="p-2.5 rounded bg-slate-950/75 border border-slate-800">
+              <div className="text-slate-400">Supported GBS Products</div>
+              <div className="font-bold text-emerald-300 text-sm font-mono">{(loginBgHealth.supportedProducts || []).length}</div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Section 16: Source Code Confidentiality & Encrypted Lock Vault */}
       <div className="gbs-panel p-4 space-y-3">

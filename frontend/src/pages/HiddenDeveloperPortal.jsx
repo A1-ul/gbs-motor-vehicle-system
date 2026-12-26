@@ -99,6 +99,7 @@ export default function HiddenDeveloperPortal() {
   const [dataAudit, setDataAudit] = useState(null);
   const [auditLogs, setAuditLogs] = useState([]);
   const [devices, setDevices] = useState([]);
+  const [loginBgHealth, setLoginBgHealth] = useState(null);
   const [commandSearch, setCommandSearch] = useState('');
 
   // In-session Lock Console action (returns immediately to Developer login vault)
@@ -162,7 +163,8 @@ export default function HiddenDeveloperPortal() {
         apiRequest('/dev-control/backups', { isDeveloper: true }),
         apiRequest('/dev-control/data-audit', { isDeveloper: true }),
         apiRequest('/dev-control/logs?limit=100', { isDeveloper: true }),
-        apiRequest('/dev-control/devices', { isDeveloper: true })
+        apiRequest('/dev-control/devices', { isDeveloper: true }),
+        apiRequest('/dev-control/login-background/health', { isDeveloper: true })
       ]);
 
       const unwrap = (idx, fallback = {}) => (
@@ -195,6 +197,7 @@ export default function HiddenDeveloperPortal() {
       const audRes = unwrap(15);
       const logRes = unwrap(16, { logs: [] });
       const devRes = unwrap(17, { devices: [] });
+      const dlbsRes = unwrap(18, { health: null });
 
       setEnvInfo(envRes.environment || null);
       setConsoleData({ summary: sumRes.summary, tenants: tenRes.tenants || [] });
@@ -213,6 +216,7 @@ export default function HiddenDeveloperPortal() {
       setDataAudit(audRes.audit || null);
       setAuditLogs(logRes.logs || []);
       setDevices(devRes.devices || []);
+      setLoginBgHealth(dlbsRes.health || null);
     } catch (e) {
       setErr(e.message);
     } finally {
@@ -249,6 +253,7 @@ export default function HiddenDeveloperPortal() {
     sock.on('developer:support-call-incoming', onSupportCallIncoming);
     sock.on('developer:intrusion-alert', onLiveUpdate);
     sock.on('developer:payment-updated', onLiveUpdate);
+    sock.on('developer:migration-progress', onLiveUpdate);
     return () => {
       sock.off('developer:tenant-registered', onLiveUpdate);
       sock.off('developer:tenant-updated', onLiveUpdate);
@@ -261,6 +266,7 @@ export default function HiddenDeveloperPortal() {
       sock.off('developer:support-call-incoming', onSupportCallIncoming);
       sock.off('developer:intrusion-alert', onLiveUpdate);
       sock.off('developer:payment-updated', onLiveUpdate);
+      sock.off('developer:migration-progress', onLiveUpdate);
       sock.disconnect();
     };
   }, [devSession, loadDeveloperData]);
@@ -802,7 +808,13 @@ export default function HiddenDeveloperPortal() {
           )}
 
           {activeTab === 'users' && (
-            <DeveloperUsersSection users={systemUsers} onlineUsers={onlineUsers} intrusionAttempts={intrusionAttempts} />
+            <DeveloperUsersSection
+              users={systemUsers}
+              onlineUsers={onlineUsers}
+              intrusionAttempts={intrusionAttempts}
+              onFeedback={setMsg}
+              onError={setErr}
+            />
           )}
 
           {activeTab === 'countdowns' && (
@@ -834,6 +846,7 @@ export default function HiddenDeveloperPortal() {
               maintenanceMode={maintenanceMode}
               crashReports={crashReports}
               deployments={deployments}
+              loginBgHealth={loginBgHealth}
               onRefresh={loadDeveloperData}
               onFeedback={setMsg}
               onError={setErr}

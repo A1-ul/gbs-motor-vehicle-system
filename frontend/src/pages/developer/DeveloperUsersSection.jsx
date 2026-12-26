@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Users, Search, ArrowRight, Building2, ShieldAlert, MapPin } from 'lucide-react';
+import { Users, Search, ArrowRight, Building2, ShieldAlert, MapPin, Send } from 'lucide-react';
 import EmptyState from '../../components/EmptyState';
 import { useListState } from '../../hooks/useListState';
+import { apiRequest } from '../../services/api';
 
 const ROLE_OPTIONS = [
   'TENANT_ADMIN',
@@ -13,9 +14,27 @@ const ROLE_OPTIONS = [
   'VEHICLE_OWNER'
 ];
 
-export default function DeveloperUsersSection({ users = [], onlineUsers = [], intrusionAttempts = [] }) {
+export default function DeveloperUsersSection({ users = [], onlineUsers = [], intrusionAttempts = [], onFeedback, onError }) {
   const { getParam, setParam, currentUrl } = useListState({ uq: '', urole: '', ustatus: '' });
+  const [forwardingId, setForwardingId] = useState('');
   const onlineIdSet = new Set(onlineUsers.map((u) => u.id));
+
+  const handleForwardIntrusion = async (att) => {
+    const eventId = att.attempt_uid || att.id;
+    setForwardingId(eventId);
+    try {
+      await apiRequest(`/dev-control/security/intrusions/${encodeURIComponent(eventId)}/send-to-tenant-admin`, {
+        method: 'POST',
+        isDeveloper: true,
+        body: { note: 'Escalated from Developer Control Center Security Monitor.' }
+      });
+      onFeedback?.(`Intrusion evidence forwarded to ${att.matched_tenant_name || 'organization'} Administrator.`);
+    } catch (e) {
+      onError?.(e.message || 'Unable to forward intrusion evidence.');
+    } finally {
+      setForwardingId('');
+    }
+  };
   const search = getParam('uq') || '';
   const roleFilter = getParam('urole') || '';
   const statusFilter = getParam('ustatus') || '';
@@ -178,6 +197,17 @@ export default function DeveloperUsersSection({ users = [], onlineUsers = [], in
                     >
                       <MapPin className="w-3 h-3 text-emerald-400" /> View Map Pin
                     </a>
+                  )}
+                  {att.matched_tenant_id && (
+                    <button
+                      type="button"
+                      disabled={forwardingId === (att.attempt_uid || att.id)}
+                      onClick={() => handleForwardIntrusion(att)}
+                      className="gbs-btn-secondary py-1 px-2.5 text-[11px] inline-flex items-center gap-1"
+                    >
+                      <Send className="w-3 h-3 text-amber-400" />
+                      <span>{forwardingId === (att.attempt_uid || att.id) ? 'Sending...' : 'Notify Org Admin'}</span>
+                    </button>
                   )}
                   {att.captured_image_data_url && (
                     <img
