@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Home, Cpu, Wrench, Box, HardHat, Video, ArrowRight, Gauge, Camera, Truck, AlertTriangle, ShieldCheck, MapPin } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import { KpiStatGrid, AnalyticsOverviewCard, QuickActionsCard, SystemStatusCard, BottomActivityRow } from '../../components/DashboardOverviewWidgets';
@@ -33,6 +33,7 @@ const NAV = [
 ];
 
 export default function ManufacturerTechDashboard() {
+  const navigate = useNavigate();
   const { tab, setTab, homePath, homeTab, currentUrl } = useDashboardModuleRoute({
     basePath: '/dashboard/oem-tech',
     homeTab: 'home',
@@ -42,12 +43,13 @@ export default function ManufacturerTechDashboard() {
   const [faults, setFaults] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [loadErr, setLoadErr] = useState('');
-  const { data: machinesRes } = useLiveQuery(() => apiRequest('/machines'), {
+  const { data: machinesRes, error: machinesErr } = useLiveQuery(() => apiRequest('/machines'), {
     socketNamespace: '/telemetry',
     socketEvents: ['tenant:machine-registered', 'telemetry:scan-completed', 'telemetry:heavy-safety-alert', 'telemetry:repair-verified'],
     initialData: { machines: [] }
   });
   const machines = machinesRes?.machines || [];
+  const selectedMachine = machines.find((m) => m.id === selectedMachineId) || machines[0] || null;
 
   useEffect(() => {
     if (machines[0] && !selectedMachineId) setSelectedMachineId(machines[0].id);
@@ -107,7 +109,11 @@ export default function ManufacturerTechDashboard() {
       homePath={homePath}
       machines={machines}
     >
-      {loadErr && <div className="p-3 rounded-lg bg-red-500/15 border border-red-500/40 text-xs text-red-200">{loadErr}</div>}
+      {(loadErr || machinesErr) && (
+        <div className="p-3 rounded-lg bg-red-500/15 border border-red-500/40 text-xs text-red-200">
+          {loadErr || machinesErr}
+        </div>
+      )}
 
       {tab === 'home' && (
         <div className="space-y-6">
@@ -116,7 +122,7 @@ export default function ManufacturerTechDashboard() {
               { label: 'OEM-Covered Fleet', value: machines.length, sub: 'Registered Machines', icon: Truck, accent: 'maroon', onClick: () => setTab('protocols') },
               { label: 'Open OEM Faults', value: openFaults.length, sub: 'Active Diagnostics Queue', icon: AlertTriangle, accent: 'gold', onClick: () => setTab('protocols') },
               { label: 'Verified Certs', value: verifiedFixes.length, sub: 'Firmware & Repair Cleared', icon: ShieldCheck, accent: 'maroon', onClick: () => setTab('firmware') },
-              { label: 'OEM Alerts', value: notifications.length, sub: 'Live Technical Notices', icon: Cpu, accent: 'gold', onClick: () => setTab('consultation') }
+              { label: 'OEM Alerts', value: notifications.length, sub: 'Live Technical Notices', icon: Cpu, accent: 'gold', onClick: () => navigate('/dashboard/notifications', { state: { from: currentUrl } }) }
             ]}
           />
 
@@ -178,11 +184,34 @@ export default function ManufacturerTechDashboard() {
           description="No OEM-covered vehicles or heavy machines are registered yet. Once registered, live protocols and firmware verification appear here."
         />
       )}
-      {tab !== 'home' && selectedMachineId && (
-        <div className="flex justify-end">
-          <Link to={`/dashboard/machines/${selectedMachineId}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1.5 px-3 text-xs">
-            Open Selected Machine Details Page <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+      {tab !== 'home' && machines.length > 0 && (
+        <div className="gbs-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+          {['firmware', 'heavy', 'anatomy', 'consultation'].includes(tab) ? (
+            <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
+              <span className="font-bold text-white shrink-0">Active OEM Machine:</span>
+              <select
+                aria-label="Select Active OEM Machine"
+                value={selectedMachineId}
+                onChange={(e) => setSelectedMachineId(e.target.value)}
+                className="gbs-input max-w-md py-1.5 text-xs"
+              >
+                {machines.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.manufacturer_name} {m.model_name} ({m.production_year}) — {m.vin_or_serial}{m.registration_plate ? ` [${m.registration_plate}]` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <span className="text-slate-400">
+              Active OEM Machine: <strong className="text-white">{selectedMachine ? `${selectedMachine.manufacturer_name} ${selectedMachine.model_name} (${selectedMachine.vin_or_serial})` : 'None'}</strong>
+            </span>
+          )}
+          {selectedMachineId && (
+            <Link to={`/dashboard/machines/${selectedMachineId}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1.5 px-3 text-xs shrink-0">
+              Open Selected Machine Details Page <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          )}
         </div>
       )}
       {tab === 'protocols' && <CableAndDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
