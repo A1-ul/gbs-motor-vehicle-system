@@ -110,7 +110,44 @@ export default function DeveloperPaymentsConsoleSection({ onFeedback, onError })
     }
   };
 
+  const handleDeveloperReconcile = async (paymentRef) => {
+    setBusy(true);
+    onError?.('');
+    try {
+      const res = await apiRequest(`/payments/developer/transactions/${encodeURIComponent(paymentRef)}/reconcile`, {
+        method: 'POST',
+        isDeveloper: true,
+        body: {}
+      });
+      onFeedback?.(`Reconciliation (${paymentRef}): ${res.verified ? 'SETTLED' : res.transaction?.transaction_status} — ${res.message}`);
+      await loadOverview();
+    } catch (e) {
+      onError?.(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRetryWebhook = async (deliveryId) => {
+    setBusy(true);
+    onError?.('');
+    try {
+      const res = await apiRequest(`/payments/developer/webhooks/${deliveryId}/retry`, {
+        method: 'POST',
+        isDeveloper: true,
+        body: {}
+      });
+      onFeedback?.(`Webhook delivery retried cleanly (${res.webhook.delivery_status}, retry #${res.webhook.retry_count}).`);
+      await loadOverview();
+    } catch (e) {
+      onError?.(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const invSummary = overview?.summary?.invoices || {};
+  const periodBreakdown = overview?.summary?.periodBreakdown || {};
   const agentMomo = overview?.channels?.companyAgentMomo || {
     number: '0554594193',
     accountName: 'Gabriel Kubi Osei-Appiah'
@@ -163,7 +200,9 @@ export default function DeveloperPaymentsConsoleSection({ onFeedback, onError })
         <div className="gbs-panel p-3">
           <div className="text-[11px] text-slate-400">Verified Collections</div>
           <div className="text-lg font-extrabold font-mono text-emerald-300">GHS {Number(invSummary.total_collected || 0).toFixed(2)}</div>
-          <div className="text-[10px] text-emerald-200/80">{invSummary.paid_invoices || 0} settled • {invSummary.partial_invoices || 0} partial</div>
+          <div className="text-[10px] text-emerald-200/80">
+            Today: {Number(periodBreakdown.daily?.amount || 0).toFixed(2)} · Week: {Number(periodBreakdown.weekly?.amount || 0).toFixed(2)} · Month: {Number(periodBreakdown.monthly?.amount || 0).toFixed(2)}
+          </div>
         </div>
         <div className="gbs-panel p-3">
           <div className="text-[11px] text-slate-400">Pending Bank / MoMo Approvals</div>
@@ -272,6 +311,16 @@ export default function DeveloperPaymentsConsoleSection({ onFeedback, onError })
                     {tx.organization_name} • {tx.channel_type} • {tx.provider_code}/{tx.payment_method} • {tx.currency} {Number(tx.amount).toFixed(2)}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
+                    {['CREATED', 'PENDING', 'REQUIRES_CUSTOMER_ACTION', 'PROCESSING', 'UNDER_REVIEW'].includes(tx.transaction_status) && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleDeveloperReconcile(tx.payment_reference)}
+                        className="gbs-btn-secondary py-1 px-2 text-[10px]"
+                      >
+                        <RefreshCw className="w-3 h-3" /> Reconcile
+                      </button>
+                    )}
                     {['SUCCESSFUL', 'REFUNDED'].includes(tx.transaction_status) && (
                       <button
                         type="button"
@@ -327,6 +376,16 @@ export default function DeveloperPaymentsConsoleSection({ onFeedback, onError })
                     Signature: {wh.signature_valid ? 'VALID' : 'REJECTED'} • {wh.created_at ? new Date(wh.created_at).toLocaleString() : ''}
                     {wh.error_message ? ` • ${wh.error_message}` : ''}
                   </div>
+                  {wh.signature_valid && wh.delivery_status === 'FAILED_RETRY_SCHEDULED' && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => handleRetryWebhook(wh.id)}
+                      className="mt-1.5 gbs-btn-secondary py-1 px-2 text-[10px]"
+                    >
+                      <RefreshCw className="w-3 h-3" /> Retry Webhook Delivery
+                    </button>
+                  )}
                 </div>
               ))}
             </div>

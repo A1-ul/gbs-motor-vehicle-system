@@ -205,6 +205,43 @@ router.post(
   }
 );
 
+router.post('/developer/transactions/:idOrRef/reconcile', authenticateDeveloper, async (req, res, next) => {
+  try {
+    const outcome = await paymentEngine.reconcileDeveloperTransaction({
+      idOrRef: req.params.idOrRef,
+      developerId: req.developer.id
+    });
+    return res.status(200).json({
+      success: true,
+      code: outcome.code,
+      verified: outcome.verified,
+      message: outcome.message,
+      transaction: outcome.transaction,
+      invoice: outcome.invoice || null
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.post('/developer/webhooks/:deliveryId/retry', authenticateDeveloper, async (req, res, next) => {
+  try {
+    const outcome = await paymentEngine.retryFailedWebhookDelivery({
+      deliveryId: req.params.deliveryId,
+      developerId: req.developer.id
+    });
+    return res.status(200).json({
+      success: true,
+      code: outcome.code,
+      webhook: outcome.webhook,
+      transaction: outcome.transaction,
+      invoice: outcome.invoice
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 router.get('/developer/transactions/:idOrRef/receipt.pdf', authenticateDeveloper, async (req, res, next) => {
   try {
     const tx = await paymentEngine.getTransactionByIdOrReference({

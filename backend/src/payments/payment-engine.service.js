@@ -663,9 +663,57 @@ async function settleTransactionAtomically(client, {
     ).catch(() => {});
   }
 
+  // Command 6 Section 3: Automatic Tenant Billing Access Recalculation upon verified GBS_SUBSCRIPTION full settlement.
+  // Strictly restores only billing-expired/grace/trial states (including data-preserved expiry locks) —
+  // NEVER overrides administrative SUSPENDED / CANCELLED / manual security LOCKED restrictions!
+  let accessRecalculated = false;
+  if (invoice.channel_type === 'GBS_SUBSCRIPTION' && newInvoiceStatus === 'PAID') {
+    const tRes = await client.query(
+      `SELECT t.id, t.status, t.is_locked, s.data_preserved_locked_at
+       FROM tenants t
+       LEFT JOIN subscriptions s ON s.tenant_id = t.id
+       WHERE t.id = $1
+       FOR UPDATE OF t`,
+      [invoice.tenant_id]
+    );
+    const tRow = tRes.rows[0];
+    const currentTenantStatus = tRow?.status || '';
+    const isBillingEligible =
+      ['ACTIVE_TRIAL', 'TRIAL_EXPIRING', 'TRIAL_EXPIRED', 'GRACE_PERIOD', 'ACTIVE_PAID'].includes(currentTenantStatus) ||
+      (currentTenantStatus === 'LOCKED' && Boolean(tRow?.data_preserved_locked_at));
+
+    if (isBillingEligible) {
+      await client.query(
+        `UPDATE tenants
+         SET status = 'ACTIVE_PAID',
+             is_locked = FALSE,
+             lock_reason = NULL,
+             updated_at = NOW()
+         WHERE id = $1`,
+        [invoice.tenant_id]
+      );
+      await client.query(
+        `UPDATE subscriptions
+         SET status = 'ACTIVE_PAID',
+             data_preserved_locked_at = NULL,
+             subscription_start_at = COALESCE(subscription_start_at, NOW()),
+             subscription_end_at = GREATEST(COALESCE(subscription_end_at, NOW()), NOW()) +
+               CASE WHEN billing_cycle IN ('ANNUAL', '12_MONTHS') THEN INTERVAL '365 days'
+                    WHEN billing_cycle = '8_MONTHS' THEN INTERVAL '240 days'
+                    WHEN billing_cycle = '4_MONTHS' THEN INTERVAL '120 days'
+                    ELSE INTERVAL '30 days' END,
+             updated_at = NOW()
+         WHERE tenant_id = $1`,
+        [invoice.tenant_id]
+      );
+      accessRecalculated = true;
+    }
+  }
+
   return {
     duplicateIgnored: false,
     code: newInvoiceStatus === 'PAID' ? 'PAYMENT_SUCCESSFUL' : 'PAYMENT_PARTIAL_RECORDED',
+    accessRecalculated,
     transaction: updatedTxRes.rows[0],
     invoice: updatedInvRes.rows[0]
   };
@@ -1579,7 +1627,7 @@ async function getFinancialReportSummary({ tenantId = null, isDeveloper = false,
   const txClause = txWhere.length ? `WHERE ${txWhere.join(' AND ')}` : '';
   const subClause = subWhere.length ? `WHERE ${subWhere.join(' AND ')}` : '';
 
-  const [invAgg, txByStatus, txByMethod, txByChannel, pendingSubs, webhookStats] = await Promise.all([
+  const [invAgg, txByStatus, txByMethod, txByChannel, pendingSubs, webhookStats, periodAgg] = await Promise.all([
     query(
       `SELECT COUNT(*)::int AS total_invoices,
               COALESCE(SUM(total_amount), 0)::numeric(14,2) AS total_invoiced,
@@ -1627,13 +1675,30 @@ async function getFinancialReportSummary({ tenantId = null, isDeveloper = false,
            FROM payment_webhook_deliveries
            GROUP BY delivery_status`
         )
-      : Promise.resolve({ rows: [] })
+      : Promise.resolve({ rows: [] }),
+    query(
+      `SELECT
+         COALESCE(SUM(amount) FILTER (WHERE transaction_status = 'SUCCESSFUL' AND confirmed_at >= date_trunc('day', NOW())), 0)::numeric(14,2) AS daily_collected,
+         COUNT(*) FILTER (WHERE transaction_status = 'SUCCESSFUL' AND confirmed_at >= date_trunc('day', NOW()))::int AS daily_count,
+         COALESCE(SUM(amount) FILTER (WHERE transaction_status = 'SUCCESSFUL' AND confirmed_at >= date_trunc('week', NOW())), 0)::numeric(14,2) AS weekly_collected,
+         COUNT(*) FILTER (WHERE transaction_status = 'SUCCESSFUL' AND confirmed_at >= date_trunc('week', NOW()))::int AS weekly_count,
+         COALESCE(SUM(amount) FILTER (WHERE transaction_status = 'SUCCESSFUL' AND confirmed_at >= date_trunc('month', NOW())), 0)::numeric(14,2) AS monthly_collected,
+         COUNT(*) FILTER (WHERE transaction_status = 'SUCCESSFUL' AND confirmed_at >= date_trunc('month', NOW()))::int AS monthly_count
+       FROM payment_transactions_ledger ${txClause}`,
+      params
+    )
   ]);
 
+  const pRow = periodAgg.rows[0] || {};
   return {
     scope: isDeveloper ? 'PLATFORM_DEVELOPER_GLOBAL' : 'TENANT_FINANCE',
     companyAgentMomo: GBS_COMPANY_AGENT_MOMO,
     invoices: invAgg.rows[0],
+    periodBreakdown: {
+      daily: { amount: Number(pRow.daily_collected || 0), count: Number(pRow.daily_count || 0) },
+      weekly: { amount: Number(pRow.weekly_collected || 0), count: Number(pRow.weekly_count || 0) },
+      monthly: { amount: Number(pRow.monthly_collected || 0), count: Number(pRow.monthly_count || 0) }
+    },
     byStatus: txByStatus.rows,
     byMethod: txByMethod.rows,
     byChannel: txByChannel.rows,
@@ -1758,6 +1823,102 @@ async function updateDeveloperGatewayConfig({ providerCode, isEnabled, companyAg
   return res.rows[0];
 }
 
+async function reconcileDeveloperTransaction({ idOrRef, developerId }) {
+  const tx = await getTransactionByIdOrReference({ idOrRef, isDeveloper: true });
+  const verification = await verifyTransactionStatus({
+    tenantId: tx.tenant_id,
+    roleCode: 'TENANT_ADMIN',
+    userId: tx.payer_user_id,
+    reference: tx.payment_reference
+  });
+
+  await recordAuditLog({
+    tenantId: tx.tenant_id,
+    actorDeveloperId: developerId,
+    actorRole: 'DEVELOPER',
+    action: 'DEVELOPER_TRANSACTION_RECONCILED',
+    entityType: 'payment_transaction',
+    entityId: tx.id,
+    details: {
+      paymentReference: tx.payment_reference,
+      verified: verification.verified,
+      statusAfter: verification.transaction?.transaction_status || tx.transaction_status
+    }
+  }).catch(() => {});
+
+  return verification;
+}
+
+async function retryFailedWebhookDelivery({ deliveryId, developerId }) {
+  const whRes = await query(
+    `SELECT * FROM payment_webhook_deliveries WHERE id = $1 LIMIT 1`,
+    [deliveryId]
+  );
+  if (whRes.rows.length === 0) {
+    throw httpError(404, 'RECORD_NOT_FOUND', 'Webhook delivery record not found.');
+  }
+  const wh = whRes.rows[0];
+  if (!wh.signature_valid) {
+    throw httpError(403, 'INVALID_WEBHOOK_SIGNATURE', 'Unsigned or invalid-signature webhook deliveries cannot be replayed.');
+  }
+  if (!wh.payment_reference) {
+    throw httpError(422, 'BUSINESS_RULE_VIOLATION', 'Webhook delivery has no payment reference to reconcile.');
+  }
+
+  const txRes = await query(
+    'SELECT * FROM payment_transactions_ledger WHERE payment_reference = $1 LIMIT 1',
+    [wh.payment_reference]
+  );
+  if (txRes.rows.length === 0) {
+    throw httpError(404, 'RECORD_NOT_FOUND', `Transaction ${wh.payment_reference} not found.`);
+  }
+
+  const outcome = await withDbTransaction(async (client) => {
+    const lockRes = await client.query('SELECT * FROM payment_transactions_ledger WHERE id = $1 FOR UPDATE', [txRes.rows[0].id]);
+    const tx = lockRes.rows[0];
+    const settled = await settleTransactionAtomically(client, {
+      txRow: tx,
+      providerTxRef: wh.external_event_id || tx.payment_reference,
+      gatewayPayload: wh.payload_json || {},
+      settledByActorType: 'DEVELOPER_WEBHOOK_RETRY',
+      settledByActorId: developerId
+    });
+    const updWh = await client.query(
+      `UPDATE payment_webhook_deliveries
+       SET delivery_status = 'RECONCILED',
+           retry_count = retry_count + 1,
+           error_message = NULL
+       WHERE id = $1
+       RETURNING *`,
+      [wh.id]
+    );
+    return { settled, webhook: updWh.rows[0] };
+  });
+
+  await recordAuditLog({
+    tenantId: txRes.rows[0].tenant_id,
+    actorDeveloperId: developerId,
+    actorRole: 'DEVELOPER',
+    action: 'PAYMENT_WEBHOOK_RETRY_RECONCILED',
+    entityType: 'payment_webhook_delivery',
+    entityId: wh.id,
+    details: { paymentReference: wh.payment_reference, retryCount: outcome.webhook.retry_count }
+  }).catch(() => {});
+
+  emitDeveloperPaymentRealtime({
+    eventType: 'WEBHOOK_RECONCILED',
+    tenantId: txRes.rows[0].tenant_id,
+    paymentReference: wh.payment_reference
+  });
+
+  return {
+    code: outcome.settled.code,
+    webhook: outcome.webhook,
+    transaction: outcome.settled.transaction,
+    invoice: outcome.settled.invoice
+  };
+}
+
 module.exports = {
   getPaymentChannelsAndConfig,
   createPaymentInvoice,
@@ -1776,5 +1937,7 @@ module.exports = {
   getFinancialReportSummary,
   exportTransactionsCsv,
   getDeveloperPaymentOverview,
-  updateDeveloperGatewayConfig
+  updateDeveloperGatewayConfig,
+  reconcileDeveloperTransaction,
+  retryFailedWebhookDelivery
 };

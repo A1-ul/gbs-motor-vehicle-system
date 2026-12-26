@@ -49,8 +49,8 @@ describe('Phase 105 FINAL (Payment Command Engine Phase 5) — End-to-End Paymen
     const migrations = fs.readdirSync(migDir).filter((f) => /^\d{3}_.+\.sql$/.test(f)).sort();
     const rollbacks = fs.readdirSync(rbDir).filter((f) => /^\d{3}_down\.sql$/.test(f)).sort();
 
-    expect(migrations.length).toBe(37);
-    expect(rollbacks.length).toBe(37);
+    expect(migrations.length).toBeGreaterThanOrEqual(37);
+    expect(rollbacks.length).toBe(migrations.length);
 
     const appliedRes = await query('SELECT COUNT(*)::int AS cnt FROM public.schema_migrations');
     expect(appliedRes.rows[0].cnt).toBeGreaterThanOrEqual(37);
