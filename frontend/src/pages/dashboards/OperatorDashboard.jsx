@@ -129,7 +129,7 @@ export default function OperatorDashboard() {
             items={[
               { label: 'Assigned Equipment', value: machines.length, sub: 'Vehicles & Heavy Machines', icon: Truck, accent: 'maroon', onClick: () => setTab('diagnostics') },
               { label: 'Critical Stop Alerts', value: loadErr ? 'ERR' : criticalFaults.length, sub: loadErr ? 'Safety Telemetry Unreachable' : (criticalFaults.length > 0 ? 'Stop & Inspect Immediately' : 'No Critical Stop Alerts'), icon: ShieldAlert, accent: 'gold', onClick: () => setTab('heavy') },
-              { label: 'Open Warnings', value: openFaults.length, sub: 'Active Equipment Notices', icon: HardHat, accent: 'maroon', onClick: () => setTab('heavy') },
+              { label: 'Open Warnings', value: loadErr ? 'ERR' : openFaults.length, sub: loadErr ? 'Safety Telemetry Unreachable' : 'Active Equipment Notices', icon: HardHat, accent: 'maroon', onClick: () => setTab('heavy') },
               { label: 'Operator Status', value: loadErr ? 'CHECK ERR' : (criticalFaults.length === 0 ? 'CLEAR' : 'HOLD'), sub: loadErr ? 'Verify connection before operating' : 'Live Safety Evaluation', icon: ShieldCheck, accent: 'gold', onClick: () => setTab('diagnostics') }
             ]}
           />
@@ -200,7 +200,9 @@ export default function OperatorDashboard() {
                 >
                   <div>
                     <div className="font-bold text-white">{m.manufacturer_name} {m.model_name} ({m.production_year})</div>
-                    <div className="text-slate-400 font-mono">{m.vin_or_serial}</div>
+                    <div className="text-slate-400 font-mono">
+                      {m.vin_or_serial}{m.registration_plate ? ` • Plate: ${m.registration_plate}` : ''}
+                    </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="px-2.5 py-1 rounded bg-slate-800 text-amber-300 font-bold">{m.diagnostic_status}</span>
@@ -236,6 +238,31 @@ export default function OperatorDashboard() {
             notificationsTo="/dashboard/notifications"
             fromUrl={currentUrl}
           />
+        </div>
+      )}
+
+      {['heavy', 'consultation'].includes(tab) && machines.length > 0 && (
+        <div className="gbs-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
+            <span className="font-bold text-white shrink-0">Active Equipment:</span>
+            <select
+              aria-label="Select Active Operator Equipment"
+              value={selectedMachineId}
+              onChange={(e) => setSelectedMachineId(e.target.value)}
+              className="gbs-input max-w-md py-1.5 text-xs"
+            >
+              {machines.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.manufacturer_name} {m.model_name} ({m.production_year}) — {m.vin_or_serial}{m.registration_plate ? ` [${m.registration_plate}]` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+          {selectedMachineId && (
+            <Link to={`/dashboard/machines/${selectedMachineId}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1.5 px-3 text-xs shrink-0">
+              Open Equipment Details <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          )}
         </div>
       )}
 
