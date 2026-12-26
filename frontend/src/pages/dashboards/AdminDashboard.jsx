@@ -423,7 +423,9 @@ export default function AdminDashboard() {
                 >
                   <div>
                     <div className="font-bold text-white">{m.manufacturer_name} {m.model_name} ({m.production_year})</div>
-                    <div className="text-slate-400 font-mono">{m.vin_or_serial} • Gen: {m.generation_code}</div>
+                    <div className="text-slate-400 font-mono">
+                      {m.vin_or_serial} • Gen: {m.generation_code}{m.registration_plate ? ` • Plate: ${m.registration_plate}` : ''}
+                    </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="px-2 py-0.5 rounded bg-slate-800 text-sky-300 font-semibold">{m.diagnostic_status}</span>
@@ -440,6 +442,24 @@ export default function AdminDashboard() {
               ))
             )}
           </div>
+        </div>
+      )}
+
+      {['heavy', 'anatomy', 'repair'].includes(tab) && machines.length > 0 && (
+        <div className="gbs-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="font-bold text-white">Active Vehicle / Machine Context</div>
+          <select
+            aria-label="Select Active Machine"
+            value={selectedMachineId}
+            onChange={(e) => setSelectedMachineId(e.target.value)}
+            className="gbs-input max-w-md py-1.5 text-xs"
+          >
+            {machines.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.manufacturer_name} {m.model_name} ({m.production_year}) — {m.vin_or_serial}{m.registration_plate ? ` [${m.registration_plate}]` : ''}
+              </option>
+            ))}
+          </select>
         </div>
       )}
 
@@ -473,7 +493,11 @@ export default function AdminDashboard() {
                   <div>Plan: <strong className="text-sky-300">{subInfo.tenant.planName || subInfo.tenant.planCode}</strong> ({subInfo.tenant.billingCycle})</div>
                   <div>Status: <strong className="text-emerald-300">{subInfo.tenant.status}</strong></div>
                   <div>Quota: {subInfo.tenant.maxUsers} users / {subInfo.tenant.maxMachines} machines</div>
-                  <div>Countdown: {subInfo.countdown?.remainingDays ?? 0}d {subInfo.countdown?.remainingHours ?? 0}h</div>
+                  <div>
+                    Countdown: {subInfo.countdown?.isLifetime
+                      ? 'LIFETIME (No Expiry)'
+                      : `${subInfo.countdown?.remainingDays ?? 0}d ${subInfo.countdown?.remainingHours ?? 0}h`}
+                  </div>
                 </div>
               ) : <p className="text-slate-400">Loading subscription...</p>}
             </div>
