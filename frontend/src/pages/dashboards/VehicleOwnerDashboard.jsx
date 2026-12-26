@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Home, Car, HeartPulse, FileDown, Video, Wrench, ArrowRight, Camera, ShieldCheck, AlertTriangle } from 'lucide-react';
+import { Home, Car, HeartPulse, FileDown, Video, Wrench, ArrowRight, Camera, ShieldCheck, AlertTriangle, CreditCard } from 'lucide-react';
 import AppShell from '../../components/AppShell';
 import { KpiStatGrid, AnalyticsOverviewCard, QuickActionsCard, SystemStatusCard, BottomActivityRow } from '../../components/DashboardOverviewWidgets';
 import RepairAndVerificationPanel from '../../components/RepairAndVerificationPanel';
@@ -18,6 +18,7 @@ const NAV = [
   { id: 'aiMedia', label: 'Photo / Sound AI Check', icon: Camera },
   { id: 'repair', label: 'Simple Repair & Cost Guide', icon: Wrench },
   { id: 'reports', label: 'Service History & PDF Reports', icon: FileDown },
+  { id: 'payments', label: 'Payments & Receipts', icon: CreditCard },
   { id: 'consultation', label: 'Talk to Certified Engineer', icon: Video }
 ];
 
@@ -165,9 +166,9 @@ export default function VehicleOwnerDashboard() {
                   { label: 'Photo / Sound Check', icon: Camera, onClick: () => setTab('aiMedia') },
                   { label: 'Cost & Repair Info', icon: Wrench, onClick: () => setTab('repair') },
                   { label: 'Download Reports', icon: FileDown, onClick: () => setTab('reports') },
+                  { label: 'Pay Service Bill', icon: CreditCard, onClick: () => setTab('payments') },
                   { label: 'Talk to Engineer', icon: Video, onClick: () => setTab('consultation') },
-                  { label: 'Owner Guide', icon: HeartPulse, to: '/dashboard/guides', state: { from: currentUrl } },
-                  { label: 'All Notices', icon: ShieldCheck, to: '/dashboard/notifications', state: { from: currentUrl } }
+                  { label: 'Owner Guide', icon: HeartPulse, to: '/dashboard/guides', state: { from: currentUrl } }
                 ]}
               />
             </div>
@@ -198,7 +199,7 @@ export default function VehicleOwnerDashboard() {
                   </div>
                   <div className="flex items-center justify-between gap-2 pt-1">
                     <div className="text-xs text-slate-400 font-mono">
-                      VIN: {m.vin_or_serial} • Health Score: {m.health_score != null ? `${m.health_score}%` : 'Not yet scanned'}
+                      VIN: {m.vin_or_serial}{m.registration_plate ? ` • Plate: ${m.registration_plate}` : ''} • Health Score: {m.health_score != null ? `${m.health_score}%` : 'Not yet scanned'}
                     </div>
                     <Link
                       to={`/dashboard/machines/${m.id}`}
@@ -256,6 +257,31 @@ export default function VehicleOwnerDashboard() {
         </div>
       )}
 
+      {['repair', 'reports', 'payments', 'consultation'].includes(tab) && machines.length > 0 && (
+        <div className="gbs-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
+            <span className="font-bold text-white shrink-0">Active Vehicle:</span>
+            <select
+              aria-label="Select Active Owner Vehicle"
+              value={selectedMachineId}
+              onChange={(e) => setSelectedMachineId(e.target.value)}
+              className="gbs-input max-w-md py-1.5 text-xs"
+            >
+              {machines.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.manufacturer_name} {m.model_name} ({m.production_year}) — {m.vin_or_serial}{m.registration_plate ? ` [${m.registration_plate}]` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+          {selectedMachineId && (
+            <Link to={`/dashboard/machines/${selectedMachineId}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1.5 px-3 text-xs shrink-0">
+              Vehicle Details <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          )}
+        </div>
+      )}
+
       {tab === 'aiMedia' && <AiMediaDiagnosticsPanel machines={machines} selectedMachineId={selectedMachineId} onSelectMachine={setSelectedMachineId} />}
       {tab === 'repair' && <RepairAndVerificationPanel machineId={selectedMachineId} canCertifyReport={false} />}
 
@@ -292,10 +318,10 @@ export default function VehicleOwnerDashboard() {
               ))}
             </div>
           </div>
-
-          <PaymentCommandHubPanel roleMode="OWNER" machines={machines} defaultChannel="WORKSHOP_SERVICE" />
         </div>
       )}
+
+      {tab === 'payments' && <PaymentCommandHubPanel roleMode="OWNER" machines={machines} defaultChannel="WORKSHOP_SERVICE" />}
 
       {tab === 'consultation' && <ConsultationMeshPanel machineId={selectedMachineId} canHost={false} />}
     </AppShell>
