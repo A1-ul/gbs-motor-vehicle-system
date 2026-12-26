@@ -23,11 +23,13 @@ import DeveloperSystemOpsSection from './developer/DeveloperSystemOpsSection';
 import DeveloperBackupsSection from './developer/DeveloperBackupsSection';
 import DeveloperDataAuditSection from './developer/DeveloperDataAuditSection';
 import DeveloperOnboardingSection from './developer/DeveloperOnboardingSection';
+import DeveloperMigrationsSection from './developer/DeveloperMigrationsSection';
 import DeveloperSupportPanel from './developer/DeveloperSupportPanel';
 
 const DEV_TABS = [
   { id: 'tenants', label: 'Organizations & Commands', icon: Building2 },
   { id: 'onboarding', label: 'Onboarding Engine (UIOE)', icon: Layers },
+  { id: 'migrations', label: 'Data Migration Engine', icon: Database },
   { id: 'users', label: 'System Users', icon: Users },
   { id: 'countdowns', label: 'Countdowns & Revenue', icon: Clock },
   { id: 'map', label: 'Live GPS & Geofences', icon: MapPin },
@@ -706,6 +708,14 @@ export default function HiddenDeveloperPortal() {
 
           {activeTab === 'onboarding' && (
             <DeveloperOnboardingSection setMsg={setMsg} setErr={setErr} />
+          )}
+
+          {activeTab === 'migrations' && (
+            <DeveloperMigrationsSection
+              tenants={consoleData?.tenants || []}
+              onFeedback={setMsg}
+              onError={setErr}
+            />
           )}
 
           {activeTab === 'users' && (

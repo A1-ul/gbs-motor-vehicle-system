@@ -188,6 +188,7 @@ router.get('/data-audit', controller.getDataAudit);
 router.post('/data-audit/authorized-cleanup', validateRequest(authorizedCleanupSchema), controller.authorizedDataCleanup);
 
 const developerOnboardingRoutes = require('../onboarding/developer-onboarding.routes');
+const developerMigrationRoutes = require('../migration/developer-migration.routes');
 
 // Five-Channel Developer Audit Trail
 router.get('/logs', controller.logs);
@@ -195,6 +196,9 @@ router.get('/logs/:logId', controller.getLogDetail);
 
 // Universal Institutional Onboarding Engine (UIOE) Developer Control Center
 router.use('/onboarding', developerOnboardingRoutes);
+
+// Enterprise Institutional Data Migration & Continuity Oversight (Command 4)
+router.use('/migrations', developerMigrationRoutes);
 
 // Universal AI Voice Assistant Monitoring & Versioned Knowledge Centre (Developer-only)
 router.get('/ai-voice/monitoring', controller.getAiVoiceMonitoring);
