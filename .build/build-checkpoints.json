@@ -1162,8 +1162,18 @@
       "testsPassed": 9,
       "testsFailed": 0,
       "summary": "Post-Live Deepest Cross-Check Phase 5 (Portal 5 OPERATOR): Audited all 7 OperatorDashboard tabs & live role_permissions; fixed false CLEAR safety status on telemetry error (CHECK ERR + Retry), wired KPI navigation & machine detail links, rebuilt Vite (1709 modules), verified 3/3 Jest suites (9/9 tests) + 22/22 HTTP matrix."
+    },
+    {
+      "id": "CP-111",
+      "phase": 111,
+      "procedure": 111,
+      "timestamp": "2026-12-26T10:59:20.458Z",
+      "status": "VERIFIED_COMPLETE",
+      "testsPassed": 9,
+      "testsFailed": 0,
+      "summary": "Post-Live Deepest Cross-Check Phase 6 (Portal 6 VEHICLE_OWNER): Audited all 5 VehicleOwnerDashboard tabs & Owner Payment Hub; fixed activeIssues filtering, fetch error surfacing with Retry, PDF download error handling & payment Socket.IO sync, rebuilt Vite (1709 modules), verified 3/3 Jest suites (9/9 tests) + 22/22 HTTP matrix."
     }
   ],
-  "latestCheckpoint": "CP-110",
-  "lastCheckpoint": "CP-110"
+  "latestCheckpoint": "CP-111",
+  "lastCheckpoint": "CP-111"
 }

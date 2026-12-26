@@ -33,8 +33,10 @@ export default function VehicleOwnerDashboard() {
   const [reports, setReports] = useState([]);
   const [history, setHistory] = useState([]);
   const [notifications, setNotifications] = useState([]);
+  const [loadErr, setLoadErr] = useState('');
 
   const loadMachinesAndAlerts = () => {
+    setLoadErr('');
     apiRequest('/machines')
       .then((res) => {
         const list = res.machines || [];
@@ -43,8 +45,10 @@ export default function VehicleOwnerDashboard() {
           setSelectedMachineId(list[0].id);
         }
       })
-      .catch(() => {});
-    apiRequest('/notifications').then((r) => setNotifications(r.notifications || [])).catch(() => {});
+      .catch((e) => setLoadErr((prev) => prev || e.message || 'Unable to load your registered vehicles.'));
+    apiRequest('/notifications')
+      .then((r) => setNotifications(r.notifications || []))
+      .catch((e) => setLoadErr((prev) => prev || e.message || 'Unable to load notifications.'));
   };
 
   const loadSelectedVehicleRecords = () => {
@@ -54,9 +58,24 @@ export default function VehicleOwnerDashboard() {
       setHistory([]);
       return;
     }
-    apiRequest(`/diagnostics/faults?machineId=${selectedMachineId}`).then((f) => setFaults(f.faults || [])).catch(() => setFaults([]));
-    apiRequest(`/reports?machineId=${selectedMachineId}`).then((r) => setReports(r.reports || [])).catch(() => setReports([]));
-    apiRequest(`/maintenance/machines/${selectedMachineId}/service-history`).then((h) => setHistory(h.serviceHistory || [])).catch(() => setHistory([]));
+    apiRequest(`/diagnostics/faults?machineId=${selectedMachineId}`)
+      .then((f) => setFaults(f.faults || []))
+      .catch((e) => {
+        setFaults([]);
+        setLoadErr((prev) => prev || e.message || 'Unable to load vehicle fault alerts.');
+      });
+    apiRequest(`/reports?machineId=${selectedMachineId}`)
+      .then((r) => setReports(r.reports || []))
+      .catch((e) => {
+        setReports([]);
+        setLoadErr((prev) => prev || e.message || 'Unable to load PDF engineering reports.');
+      });
+    apiRequest(`/maintenance/machines/${selectedMachineId}/service-history`)
+      .then((h) => setHistory(h.serviceHistory || []))
+      .catch((e) => {
+        setHistory([]);
+        setLoadErr((prev) => prev || e.message || 'Unable to load verified service history.');
+      });
   };
 
   useEffect(() => {
@@ -75,9 +94,11 @@ export default function VehicleOwnerDashboard() {
     };
     sock.on('tenant:machine-registered', refresh);
     sock.on('telemetry:repair-verified', refresh);
+    sock.on('billing:payment-successful', refresh);
     return () => {
       sock.off('tenant:machine-registered', refresh);
       sock.off('telemetry:repair-verified', refresh);
+      sock.off('billing:payment-successful', refresh);
       sock.disconnect();
     };
   }, [selectedMachineId]);
@@ -96,12 +117,25 @@ export default function VehicleOwnerDashboard() {
       homePath={homePath}
       machines={machines}
     >
+      {loadErr && (
+        <div className="p-3 rounded-lg bg-red-500/15 border border-red-500/40 text-xs text-red-200 flex items-center justify-between gap-2">
+          <span>{loadErr}</span>
+          <button
+            type="button"
+            onClick={() => { loadMachinesAndAlerts(); loadSelectedVehicleRecords(); }}
+            className="gbs-btn-secondary py-1 px-2.5 text-[11px]"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {tab === 'summary' && (
         <div className="space-y-6">
           <KpiStatGrid
             items={[
-              { label: 'My Vehicles', value: machines.length, sub: 'Registered under your account', icon: Car, accent: 'maroon' },
-              { label: 'Active Warnings', value: activeIssues.length, sub: activeIssues.length === 0 ? 'All Clear' : 'Plain-English Guide Below', icon: AlertTriangle, accent: 'gold' },
+              { label: 'My Vehicles', value: machines.length, sub: 'Registered under your account', icon: Car, accent: 'maroon', onClick: () => setTab('summary') },
+              { label: 'Active Warnings', value: loadErr ? 'ERR' : activeIssues.length, sub: loadErr ? 'Unable to verify vehicle alerts' : (activeIssues.length === 0 ? 'All Clear' : 'Plain-English Guide Below'), icon: AlertTriangle, accent: 'gold', onClick: () => setTab('repair') },
               { label: 'Certified Reports', value: reports.length, sub: 'Ready to Download', icon: FileDown, accent: 'maroon', onClick: () => setTab('reports') },
               { label: 'Service Visits', value: history.length, sub: 'Verified Workshop History', icon: ShieldCheck, accent: 'gold', onClick: () => setTab('reports') }
             ]}
@@ -177,11 +211,13 @@ export default function VehicleOwnerDashboard() {
           )}
 
           <div className="gbs-panel p-4 space-y-3">
-            <h4 className="font-bold text-white text-sm">Plain-Language Explanation of Active Issues</h4>
-            {faults.length === 0 ? (
+            <h4 className="font-bold text-white text-sm">
+              Plain-Language Explanation of Active Issues ({activeIssues.length})
+            </h4>
+            {activeIssues.length === 0 ? (
               <EmptyState title="No records available" description="No active fault warnings detected for the selected vehicle." />
             ) : (
-              faults.map((f) => (
+              activeIssues.map((f) => (
                 <div key={f.id} className="p-3 rounded-lg bg-slate-950/75 border border-slate-800 text-xs flex flex-wrap items-center justify-between gap-2">
                   <div className="space-y-1">
                     <div className="font-bold text-amber-300">{f.title} ({f.severity})</div>
@@ -202,7 +238,7 @@ export default function VehicleOwnerDashboard() {
               sub: h.verified_resolved ? 'Verified Resolved' : 'Recorded Service Entry',
               time: ''
             }))}
-            activitiesTo="/dashboard/notifications"
+            activitiesTo={selectedMachineId ? `/dashboard/machines/${selectedMachineId}` : '/dashboard/notifications'}
             scheduleItems={reports.slice(0, 3).map((r) => ({
               id: r.id,
               title: `Certified Report ${r.report_number}`,
@@ -240,7 +276,11 @@ export default function VehicleOwnerDashboard() {
                     <Link to={`/dashboard/reports/${r.id}`} state={{ from: currentUrl }} className="gbs-btn-secondary py-1 px-2 text-xs">
                       View Details <ArrowRight className="w-3 h-3" />
                     </Link>
-                    <button onClick={() => downloadProtectedFile(`/reports/${r.id}/download`, `${r.report_number}.pdf`)} className="gbs-btn-secondary py-1 px-2 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => downloadProtectedFile(`/reports/${r.id}/download`, `${r.report_number}.pdf`).catch((e) => setLoadErr(e.message || 'Failed to download PDF report.'))}
+                      className="gbs-btn-secondary py-1 px-2 text-xs"
+                    >
                       Download PDF
                     </button>
                   </div>
