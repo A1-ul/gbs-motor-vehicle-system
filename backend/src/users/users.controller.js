@@ -146,11 +146,30 @@ async function updateAttendancePolicy(req, res, next) {
 
 async function checkAttendanceGeofence(req, res, next) {
   try {
-    const check = await attendanceService.checkGeofenceAccess(req.tenantId, {
-      latitude: req.query.latitude,
-      longitude: req.query.longitude
-    });
+    const check = await attendanceService.checkGeofenceAccess(
+      req.tenantId,
+      {
+        latitude: req.query.latitude,
+        longitude: req.query.longitude,
+        gpsAccuracyMeters: req.query.gpsAccuracyMeters !== undefined ? Number(req.query.gpsAccuracyMeters) : null,
+        locationTimestampMs: req.query.locationTimestampMs !== undefined ? Number(req.query.locationTimestampMs) : null,
+        isMockLocation: req.query.isMockLocation === 'true'
+      },
+      req.user
+    );
     res.status(200).json({ success: true, ...check });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function authorizeAttendanceCapture(req, res, next) {
+  try {
+    const out = await attendanceService.requestCaptureAuthorization(req.tenantId, req.user, req.body, {
+      ipAddress: req.ip,
+      deviceFingerprint: req.body.deviceFingerprint || null
+    });
+    res.status(200).json({ success: true, ...out });
   } catch (err) {
     next(err);
   }
@@ -160,9 +179,116 @@ async function recordAttendanceClock(req, res, next) {
   try {
     const out = await attendanceService.recordAttendanceClock(req.tenantId, req.user, req.body, {
       ipAddress: req.ip,
-      deviceFingerprint: req.body.deviceFingerprint || null
+      deviceFingerprint: req.body.deviceFingerprint || null,
+      requireCaptureToken: false
     });
     res.status(201).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function recordVerifiedAttendanceClock(req, res, next) {
+  try {
+    const out = await attendanceService.recordAttendanceClock(req.tenantId, req.user, req.body, {
+      ipAddress: req.ip,
+      deviceFingerprint: req.body.deviceFingerprint || null,
+      requireCaptureToken: true
+    });
+    res.status(201).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function listAttendanceLocations(req, res, next) {
+  try {
+    const locations = await attendanceService.listAttendanceLocations(req.tenantId, req.user);
+    res.status(200).json({ success: true, count: locations.length, locations });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function createAttendanceLocation(req, res, next) {
+  try {
+    const location = await attendanceService.createAttendanceLocation(req.tenantId, req.user, req.body, {
+      ipAddress: req.ip
+    });
+    res.status(201).json({ success: true, location });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function updateAttendanceLocation(req, res, next) {
+  try {
+    const location = await attendanceService.updateAttendanceLocation(req.tenantId, req.user, req.params.locationId, req.body, {
+      ipAddress: req.ip
+    });
+    res.status(200).json({ success: true, location });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function assignAttendanceLocation(req, res, next) {
+  try {
+    const assignment = await attendanceService.assignStaffToLocation(req.tenantId, req.user, req.params.locationId, req.body, {
+      ipAddress: req.ip
+    });
+    res.status(201).json({ success: true, assignment });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function listAttendanceAssignments(req, res, next) {
+  try {
+    const assignments = await attendanceService.listLocationAssignments(req.tenantId);
+    res.status(200).json({ success: true, count: assignments.length, assignments });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function submitAttendanceException(req, res, next) {
+  try {
+    const exception = await attendanceService.submitAttendanceException(req.tenantId, req.user, req.body, {
+      ipAddress: req.ip
+    });
+    res.status(201).json({ success: true, exception });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function listAttendanceExceptions(req, res, next) {
+  try {
+    const exceptions = await attendanceService.listAttendanceExceptions(req.tenantId, req.user);
+    res.status(200).json({ success: true, count: exceptions.length, exceptions });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function reviewAttendanceException(req, res, next) {
+  try {
+    const out = await attendanceService.reviewAttendanceException(req.tenantId, req.user, req.params.exceptionId, req.body, {
+      ipAddress: req.ip
+    });
+    res.status(200).json({ success: true, ...out });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function listAttendanceSecurityEvents(req, res, next) {
+  try {
+    const events = await attendanceService.listAttendanceSecurityEvents(req.tenantId, {
+      limit: req.query.limit
+    });
+    res.status(200).json({ success: true, count: events.length, events });
   } catch (err) {
     next(err);
   }
@@ -235,7 +361,18 @@ module.exports = {
   getAttendancePolicy,
   updateAttendancePolicy,
   checkAttendanceGeofence,
+  authorizeAttendanceCapture,
   recordAttendanceClock,
+  recordVerifiedAttendanceClock,
+  listAttendanceLocations,
+  createAttendanceLocation,
+  updateAttendanceLocation,
+  assignAttendanceLocation,
+  listAttendanceAssignments,
+  submitAttendanceException,
+  listAttendanceExceptions,
+  reviewAttendanceException,
+  listAttendanceSecurityEvents,
   listAttendanceLogs,
   getMyStaffIdCard,
   listStaffIdCards,

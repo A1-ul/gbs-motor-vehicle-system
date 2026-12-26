@@ -38,15 +38,86 @@ const attendancePolicySchema = z.object({
   siteLatitude: z.number().min(-90).max(90),
   siteLongitude: z.number().min(-180).max(180),
   allowedRadiusMeters: z.number().int().min(10).max(50000).optional().default(150),
-  requireCameraPhoto: z.boolean().optional().default(true)
+  requireCameraPhoto: z.boolean().optional().default(true),
+  maxGpsAccuracyMeters: z.number().int().min(5).max(5000).optional().default(100),
+  maxLocationAgeSeconds: z.number().int().min(10).max(600).optional().default(90),
+  enforceGeofence: z.boolean().optional().default(true),
+  requireClockOutPhoto: z.boolean().optional().default(true),
+  detectMockLocations: z.boolean().optional().default(true),
+  allowManualOverride: z.boolean().optional().default(true),
+  allowOfflineExceptionQueue: z.boolean().optional().default(true)
+});
+
+const attendanceAuthorizeSchema = z.object({
+  actionType: z.enum(['CLOCK_IN', 'CLOCK_OUT']),
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  gpsAccuracyMeters: z.number().nonnegative().optional().nullable(),
+  locationTimestampMs: z.number().optional().nullable(),
+  isMockLocation: z.boolean().optional().default(false),
+  deviceFingerprint: z.string().max(255).optional().nullable(),
+  ttlSeconds: z.number().int().min(15).max(180).optional()
 });
 
 const attendanceClockSchema = z.object({
   actionType: z.enum(['CLOCK_IN', 'CLOCK_OUT']),
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
+  gpsAccuracyMeters: z.number().nonnegative().optional().nullable(),
+  locationTimestampMs: z.number().optional().nullable(),
+  isMockLocation: z.boolean().optional().default(false),
+  captureToken: z.string().max(200).optional().nullable(),
   photoDataUrl: z.string().max(1300000).optional().nullable(),
   deviceFingerprint: z.string().max(255).optional().nullable()
+});
+
+const attendanceLocationCreateSchema = z.object({
+  locationCode: z.string().min(2).max(64).optional(),
+  locationName: z.string().min(2).max(180),
+  branchName: z.string().min(2).max(140).optional(),
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  allowedRadiusMeters: z.number().int().min(10).max(50000).optional().default(150),
+  maxGpsAccuracyMeters: z.number().int().min(5).max(5000).optional().default(100),
+  maxLocationAgeSeconds: z.number().int().min(10).max(600).optional().default(90),
+  status: z.enum(['ACTIVE', 'INACTIVE', 'SUSPENDED']).optional().default('ACTIVE'),
+  isPrimary: z.boolean().optional().default(false)
+});
+
+const attendanceLocationUpdateSchema = z.object({
+  locationName: z.string().min(2).max(180).optional(),
+  branchName: z.string().min(2).max(140).optional(),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+  allowedRadiusMeters: z.number().int().min(10).max(50000).optional(),
+  maxGpsAccuracyMeters: z.number().int().min(5).max(5000).optional(),
+  maxLocationAgeSeconds: z.number().int().min(10).max(600).optional(),
+  status: z.enum(['ACTIVE', 'INACTIVE', 'SUSPENDED']).optional()
+});
+
+const attendanceAssignSchema = z.object({
+  userId: z.string().uuid(),
+  isActive: z.boolean().optional().default(true)
+});
+
+const attendanceExceptionCreateSchema = z.object({
+  locationId: z.string().uuid().optional().nullable(),
+  actionType: z.enum(['CLOCK_IN', 'CLOCK_OUT']),
+  exceptionCategory: z.enum([
+    'GPS_SIGNAL_FAILURE', 'DEVICE_MALFUNCTION', 'CAMERA_MALFUNCTION',
+    'INTERNET_INTERRUPTION', 'EMERGENCY_OFFSITE_DUTY', 'AUTHORIZED_OFFSITE', 'APPROVED_REMOTE_WORK'
+  ]),
+  reason: z.string().min(5).max(1000),
+  requestedForDate: z.string().max(20).optional().nullable(),
+  supportingNotes: z.string().max(1000).optional().nullable(),
+  offlineCapturedAt: z.string().optional().nullable(),
+  reportedLatitude: z.number().min(-90).max(90).optional().nullable(),
+  reportedLongitude: z.number().min(-180).max(180).optional().nullable()
+});
+
+const attendanceExceptionReviewSchema = z.object({
+  decision: z.enum(['APPROVED', 'REJECTED']),
+  reviewNotes: z.string().max(1000).optional()
 });
 
 // Live Online Presence & Profile Directory (accessible to all 6 approved organization roles)
@@ -54,11 +125,22 @@ router.get('/online', authenticate, enforceTenantIsolation, controller.getOnline
 router.get('/online/:id/profile', authenticate, enforceTenantIsolation, controller.getOnlineUserProfile);
 router.post('/presence/heartbeat', authenticate, enforceTenantIsolation, validateRequest(presenceHeartbeatSchema), controller.presenceHeartbeat);
 
-// Geofenced Staff Attendance & Camera Picture Proof (Admin sets hours & site map coords; all staff clock in/out)
+// Universal Geolocation & Camera Attendance Security Engine (Command 3 — Multi-Branch, Single-Use Camera Tokens, Anti-Spoofing, Exceptions)
 router.get('/attendance/policy', authenticate, enforceTenantIsolation, controller.getAttendancePolicy);
 router.put('/attendance/policy', authenticate, enforceTenantIsolation, requireRole(ROLES.TENANT_ADMIN), validateRequest(attendancePolicySchema), controller.updateAttendancePolicy);
+router.get('/attendance/locations', authenticate, enforceTenantIsolation, controller.listAttendanceLocations);
+router.post('/attendance/locations', authenticate, enforceTenantIsolation, requireRole(ROLES.TENANT_ADMIN), validateRequest(attendanceLocationCreateSchema), controller.createAttendanceLocation);
+router.patch('/attendance/locations/:locationId', authenticate, enforceTenantIsolation, requireRole(ROLES.TENANT_ADMIN), validateRequest(attendanceLocationUpdateSchema), controller.updateAttendanceLocation);
+router.get('/attendance/assignments', authenticate, enforceTenantIsolation, requireRole(ROLES.TENANT_ADMIN), controller.listAttendanceAssignments);
+router.post('/attendance/locations/:locationId/assign', authenticate, enforceTenantIsolation, requireRole(ROLES.TENANT_ADMIN), validateRequest(attendanceAssignSchema), controller.assignAttendanceLocation);
 router.get('/attendance/geofence-check', authenticate, enforceTenantIsolation, controller.checkAttendanceGeofence);
+router.post('/attendance/authorize-capture', authenticate, enforceTenantIsolation, validateRequest(attendanceAuthorizeSchema), controller.authorizeAttendanceCapture);
+router.post('/attendance/clock-verified', authenticate, enforceTenantIsolation, validateRequest(attendanceClockSchema), controller.recordVerifiedAttendanceClock);
 router.post('/attendance/clock', authenticate, enforceTenantIsolation, validateRequest(attendanceClockSchema), controller.recordAttendanceClock);
+router.get('/attendance/exceptions', authenticate, enforceTenantIsolation, controller.listAttendanceExceptions);
+router.post('/attendance/exceptions', authenticate, enforceTenantIsolation, validateRequest(attendanceExceptionCreateSchema), controller.submitAttendanceException);
+router.patch('/attendance/exceptions/:exceptionId/review', authenticate, enforceTenantIsolation, requireRole(ROLES.TENANT_ADMIN), validateRequest(attendanceExceptionReviewSchema), controller.reviewAttendanceException);
+router.get('/attendance/security-events', authenticate, enforceTenantIsolation, requireRole(ROLES.TENANT_ADMIN), controller.listAttendanceSecurityEvents);
 router.get('/attendance/logs', authenticate, enforceTenantIsolation, controller.listAttendanceLogs);
 
 const issueStaffIdSchema = z.object({
